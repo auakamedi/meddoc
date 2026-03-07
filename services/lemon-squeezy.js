@@ -61,7 +61,6 @@ async function createCheckout({ email, name, userId, redirectUrl }) {
                         user_id: String(userId)
                     }
                 },
-                checkout_data_preview: null,
                 test_mode: config.testMode
             },
             relationships: {
@@ -107,3 +106,4 @@ module.exports = {
     getConfig,
     verifyWebhookSignature
 };
+
