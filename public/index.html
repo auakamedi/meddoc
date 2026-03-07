@@ -1127,12 +1127,10 @@
                             Aboneliğiniz <strong>${endDate.toLocaleDateString('tr-TR')}</strong> tarihinde sona erecek.
                         </div>`;
                     } else {
-                        const manageLabel = me.subscription_provider === 'lemon_squeezy' ? 'Yönet' : 'İptal Et';
-                        const manageIcon = me.subscription_provider === 'lemon_squeezy' ? 'bi-box-arrow-up-right' : 'bi-x-circle';
                         cancelInfo.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between">
-                            <span style="color:var(--text-dim);font-size:13px;font-weight:700">Abonelik Yönetimi</span>
+                            <span style="color:var(--text-dim);font-size:13px;font-weight:700">Abonelik İptali</span>
                             <button class="btn-ghost" onclick="cancelSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--danger);border-color:rgba(239,71,111,0.3)">
-                                <i class="bi ${manageIcon}" style="margin-right:4px"></i>${manageLabel}
+                                <i class="bi bi-x-circle" style="margin-right:4px"></i>İptal Et
                             </button>
                         </div>`;
 
@@ -1412,23 +1410,22 @@
 
         // â”€â”€â”€â”€ CANCEL SUBSCRIPTION â”€â”€â”€â”€
         async function cancelSubscription() {
-            if (!confirm('Premium abonelik yönetimi açılacak. Devam etmek istiyor musunuz?')) return;
+            if (!confirm('Aboneliğiniz süre sonunda iptal edilecek. O tarihe kadar erişiminiz devam eder, sonrasında yenilenmez ve tekrar ücret alınmaz. Devam etmek istiyor musunuz?')) return;
             try {
                 const res = await API('/api/subscription/cancel', { method: 'POST' });
                 if (res.error) {
-                    showToast('Abonelik yonetimi acilamadi: ' + res.error, 'danger');
-                } else if (res.redirectUrl) {
-                    window.location.href = res.redirectUrl;
-                } else {
-                    showToast(res.message || 'Abonelik guncellendi.', 'success');
-                    setTimeout(() => window.location.reload(), 1500);
+                    showToast('Abonelik iptal edilemedi: ' + res.error, 'danger');
+                    return;
                 }
+
+                showToast(res.message || 'Abonelik iptal edildi.', 'success');
+                setTimeout(() => window.location.reload(), 1500);
             } catch (err) {
-                showToast('Abonelik yonetimi acilamadi.', 'danger');
+                showToast('Abonelik iptal edilemedi.', 'danger');
             }
         }
 
-        // ──── COURSES (DERSLER) ────
+        // ???????????? COURSES (DERSLER) ???????????? ???????????? ────
 
         // â”€â”€â”€â”€ COURSES (DERSLER) â”€â”€â”€â”€
         // â”€â”€â”€â”€ COURSES (DERSLER) â”€â”€â”€â”€
@@ -1810,7 +1807,7 @@
             }
 
             btn.disabled = true;
-            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> YÃ¼kleniyor...';
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Yükleniyor...';
             try {
                 // Keep the user on the page if checkout auth fails instead of forcing a login redirect.
                 const response = await fetch('/api/payment/initialize', {
@@ -1842,7 +1839,7 @@
                 showToast('Odeme baslatilamadi: ' + e.message, 'danger');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a GeÃ§';
+                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Geç';
             }
         }
 

@@ -83,6 +83,18 @@ async function createCheckout({ email, name, userId, redirectUrl }) {
     return response.data?.data;
 }
 
+async function cancelSubscription(subscriptionId) {
+    const config = assertCheckoutConfig();
+
+    const response = await api.delete(`/subscriptions/${subscriptionId}`, {
+        headers: {
+            Authorization: `Bearer ${config.apiKey}`
+        }
+    });
+
+    return response.data?.data;
+}
+
 function verifyWebhookSignature(rawBody, signature) {
     const { webhookSecret } = getConfig();
     if (!webhookSecret) {
@@ -102,6 +114,7 @@ function verifyWebhookSignature(rawBody, signature) {
 }
 
 module.exports = {
+    cancelSubscription,
     createCheckout,
     getConfig,
     verifyWebhookSignature

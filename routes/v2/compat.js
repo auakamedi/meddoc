@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { query } = require('../../db-v2');
-const { createCheckout, verifyWebhookSignature } = require('../../services/lemon-squeezy');
+const { cancelSubscription: cancelLemonSubscription, createCheckout, verifyWebhookSignature } = require('../../services/lemon-squeezy');
 const { config } = require('../../config');
 
 const JWT_SECRET = config.jwtSecret;
@@ -379,7 +379,7 @@ router.post('/subscription/cancel', async (req, res) => {
         const decoded = jwt.verify(token, JWT_SECRET);
 
         const subResult = await query(`
-            SELECT id, provider, customer_portal_url
+            SELECT id, provider, provider_subscription_id, end_date
             FROM subscriptions
             WHERE user_id = $1 AND status = 'active' AND end_date > NOW()
             ORDER BY end_date DESC
@@ -391,14 +391,15 @@ router.post('/subscription/cancel', async (req, res) => {
 
         const activeSub = subResult.rows[0];
         if (activeSub.provider === 'lemon_squeezy') {
-            if (!activeSub.customer_portal_url) {
-                return res.status(409).json({ error: 'Lemon abonelik yönetim bağlantısı henüz hazır değil. İlk webhook senkronizasyonunu kontrol edin.' });
+            if (!activeSub.provider_subscription_id) {
+                return res.status(409).json({ error: 'Abonelik sa\u011flay\u0131c\u0131 kimli\u011fi bulunamad\u0131. L\u00fctfen destek ile ileti\u015fime ge\u00e7in.' });
             }
-            return res.json({ success: true, redirectUrl: activeSub.customer_portal_url, message: 'Abonelik yönetimi Lemon müşteri portalında açılıyor.' });
+
+            await cancelLemonSubscription(activeSub.provider_subscription_id);
         }
 
-        await query(`UPDATE subscriptions SET auto_renew = false, cancelled_at = NOW() WHERE id = $1`, [activeSub.id]);
-        res.json({ success: true, message: 'Abonelik iptal edildi. Süresi dolana kadar aktif kalacaktır.' });
+        await query(`UPDATE subscriptions SET auto_renew = false, cancelled_at = COALESCE(cancelled_at, NOW()) WHERE id = $1`, [activeSub.id]);
+        res.json({ success: true, message: 'Abonelik iptal edildi. Eri\u015fiminiz s\u00fcre sonuna kadar devam edecek, sonras\u0131nda yenileme yap\u0131lmayacak ve tekrar \u00fccret al\u0131nmayacak.' });
     } catch (err) {
         console.error('Cancel subscription error:', err);
         res.status(500).json({ error: 'Abonelik iptal edilemedi.' });
