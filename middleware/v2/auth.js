@@ -1,8 +1,8 @@
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
+const { config } = require('../../config');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'meddoc-super-secret-key-change-me';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'meddoc-super-secret-refresh-key-change-me';
+const JWT_SECRET = config.jwtSecret;
+const JWT_REFRESH_SECRET = config.jwtRefreshSecret;
 
 function authMiddleware(req, res, next) {
     const authHeader = req.headers['authorization'];

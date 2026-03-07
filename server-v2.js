@@ -4,26 +4,53 @@ const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const { migrateV2, query } = require('./db-v2');
+const { migrateV2, query, closePool } = require('./db-v2');
+const { config, validateRuntimeConfig } = require('./config');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = config.port;
 
-app.use(cors());
-app.use(express.json({ limit: '200mb' }));
-app.use(express.urlencoded({ extended: true, limit: '200mb' }));
+if (config.trustProxy) {
+    app.set('trust proxy', 1);
+}
+
+const corsOptions = config.allowedOrigins.length === 0
+    ? { origin: true }
+    : {
+        origin(origin, callback) {
+            if (!origin || config.allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+            return callback(new Error('Origin not allowed by CORS'));
+        }
+    };
+
+app.use(cors(corsOptions));
+app.use(express.json({
+    limit: '200mb',
+    verify: (req, res, buf) => {
+        req.rawBody = buf.toString('utf8');
+    }
+}));
+app.use(express.urlencoded({
+    extended: true,
+    limit: '200mb',
+    verify: (req, res, buf) => {
+        req.rawBody = buf.toString('utf8');
+    }
+}));
 
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
-            scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net", "https://sandbox-api.iyzipay.com", "https://api.iyzipay.com"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://cdn.jsdelivr.net', 'https://app.lemonsqueezy.com'],
             scriptSrcAttr: ["'unsafe-inline'"],
-            styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://fonts.googleapis.com"],
-            fontSrc: ["'self'", "https://cdn.jsdelivr.net", "https://fonts.gstatic.com"],
-            imgSrc: ["'self'", "data:", "https:"],
-            connectSrc: ["'self'", "https://sandbox-api.iyzipay.com", "https://api.iyzipay.com"],
-            frameSrc: ["'self'", "https://sandbox-api.iyzipay.com", "https://api.iyzipay.com"]
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'],
+            fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com'],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            connectSrc: ["'self'", 'https://api.lemonsqueezy.com', 'https://app.lemonsqueezy.com'],
+            frameSrc: ["'self'", 'https://app.lemonsqueezy.com']
         }
     },
     crossOriginEmbedderPolicy: false
@@ -33,9 +60,23 @@ app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 200, message: { erro
 app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: 'Çok fazla giriş denemesi.' } }));
 app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Çok fazla kayıt denemesi.' } }));
 
+app.get('/healthz', (req, res) => {
+    res.status(200).json({ status: 'ok' });
+});
+
+app.get('/readyz', async (req, res) => {
+    try {
+        await query('SELECT 1');
+        res.status(200).json({ status: 'ready' });
+    } catch (err) {
+        res.status(503).json({ status: 'degraded', error: 'database_unreachable' });
+    }
+});
+
 let maintenanceCache = { value: false, checkedAt: 0 };
 app.use(async (req, res, next) => {
     try {
+        if (req.path === '/healthz' || req.path === '/readyz') return next();
         if (req.path.startsWith('/admin') || req.path.startsWith('/api/v1/admin')) return next();
         const now = Date.now();
         if (now - maintenanceCache.checkedAt > 30000) {
@@ -88,14 +129,32 @@ app.use((err, req, res, next) => {
 
 async function start() {
     try {
-        await migrateV2();
-        // Start subscription cron job
-        const { startSubscriptionCron } = require('./cron/subscription');
-        startSubscriptionCron();
-        app.listen(PORT, () => {
-            console.log(`\n🚀 Açık ve Uzaktan Akademi V2`);
+        validateRuntimeConfig();
+
+        if (config.autoMigrate) {
+            await migrateV2();
+        }
+
+        const server = app.listen(PORT, () => {
+            console.log(`\nAçık ve Uzaktan Akademi V2`);
             console.log(`   http://localhost:${PORT}\n`);
         });
+
+        if (config.runSubscriptionCron) {
+            const { startSubscriptionCron } = require('./cron/subscription');
+            startSubscriptionCron();
+        }
+
+        const shutdown = async (signal) => {
+            console.log(`${signal} received, shutting down...`);
+            server.close(async () => {
+                await closePool().catch(() => { });
+                process.exit(0);
+            });
+        };
+
+        process.on('SIGINT', () => shutdown('SIGINT'));
+        process.on('SIGTERM', () => shutdown('SIGTERM'));
     } catch (e) {
         console.error('Başlatma hatası:', e);
         process.exit(1);

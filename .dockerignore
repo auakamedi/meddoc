@@ -1,0 +1,17 @@
+node_modules
+admin-panel/node_modules
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+!.env.production.example
+platform.db
+platform.db-shm
+platform.db-wal
+payload*.json
+temp*.js
+data_summary.md
+test_dom.html
+docker-compose.yml
+netlify

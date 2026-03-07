@@ -2,12 +2,15 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { query } = require('../../db-v2');
+const { createCheckout, verifyWebhookSignature } = require('../../services/lemon-squeezy');
+const { config } = require('../../config');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'meddoc-super-secret-key-change-me';
+const JWT_SECRET = config.jwtSecret;
 
 // ============================================================
-// COMPATIBILITY ROUTES — bridges old frontend API → V2 backend
+// COMPATIBILITY ROUTES í¢ââ€šÂ¬ââ‚¬Â bridges old frontend API -> V2 backend
 // ============================================================
 
 // POST /api/login
@@ -22,7 +25,7 @@ router.post('/login', async (req, res) => {
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {
             return res.status(401).json({ error: 'Geçersiz e-posta veya şifre' });
         }
-        if (!user.is_active) return res.status(403).json({ error: 'Hesabınız askıya alınmış.' });
+        if (!user.is_active) return res.status(403).json({ error: 'HesabÇÂÂ±nÇÂÂ±z askÇÂÂ±ya alÇÂÂ±nmÇÂÂ±ş.' });
 
         const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
 
@@ -32,7 +35,7 @@ router.post('/login', async (req, res) => {
         res.json({ token, user });
     } catch (err) {
         console.error('Login error:', err);
-        res.status(500).json({ error: 'Giriş sırasında bir hata oluştu' });
+        res.status(500).json({ error: 'Giriş sÇÂÂ±rasÇÂÂ±nda bir hata oluştu' });
     }
 });
 
@@ -45,15 +48,15 @@ router.post('/register', async (req, res) => {
         const regSetting = await query("SELECT value FROM settings WHERE key = 'registration_enabled'").catch(() => ({ rows: [] }));
         const isRegEnabled = String(regSetting.rows[0]?.value || 'true').toLowerCase() !== 'false';
         if (!isRegEnabled) {
-            return res.status(403).json({ error: 'Yeni kullanıcı kaydı geçici olarak kapatılmıştır.' });
+            return res.status(403).json({ error: 'Yeni kullanÇÂÂ±cÇÂÂ± kaydÇÂÂ± geçici olarak kapatÇÂÂ±lmÇÂÂ±ştÇÂÂ±r.' });
         }
 
         const checkUser = await query('SELECT id FROM users WHERE email = $1', [email]);
-        if (checkUser.rows.length > 0) return res.status(400).json({ error: 'Bu e-posta adresiyle kayıtlı bir hesap zaten var.' });
+        if (checkUser.rows.length > 0) return res.status(400).json({ error: 'Bu e-posta adresiyle kayÇÂÂ±tlÇÂÂ± bir hesap zaten var.' });
 
         // Split name into first/last
         const parts = (name || '').trim().split(' ');
-        const first_name = parts[0] || 'Kullanıcı';
+        const first_name = parts[0] || 'KullanÇÂÂ±cÇÂÂ±';
         const last_name = parts.slice(1).join(' ') || '';
 
         const password_hash = await bcrypt.hash(password, 10);
@@ -92,11 +95,11 @@ router.post('/register', async (req, res) => {
         });
     } catch (err) {
         console.error('Register error:', err);
-        res.status(500).json({ error: 'Kayıt sırasında bir hata oluştu' });
+        res.status(500).json({ error: 'KayÇÂÂ±t sÇÂÂ±rasÇÂÂ±nda bir hata oluştu' });
     }
 });
 
-// GET /api/data/schools — returns university→department→course hierarchy
+// GET /api/data/schools í¢ââ€šÂ¬ââ‚¬Â returns university->department->course hierarchy
 router.get('/data/schools', async (req, res) => {
     try {
         const universities = await query('SELECT id, name, source_url FROM universities ORDER BY name');
@@ -111,7 +114,7 @@ router.get('/data/schools', async (req, res) => {
             const upperName = uni.name.toUpperCase();
             if (upperName.includes('AUZEF')) key = 'AUZEF';
             else if (upperName.includes('ANADOLU')) key = 'ANADOLU_AOF';
-            else if (upperName.includes('ATATÜRK') || upperName.includes('ATATURK')) key = 'ATATURK_AOF';
+            else if (upperName.includes('ATATÃƒÆ’Ã…“RK') || upperName.includes('ATATURK')) key = 'ATATURK_AOF';
             result[key] = {
                 name: uni.name,
                 departments: uniDepts.map(dept => ({
@@ -125,25 +128,25 @@ router.get('/data/schools', async (req, res) => {
         if (Object.keys(result).length === 0) {
             return res.json({
                 AUZEF: {
-                    name: 'İstanbul Üniversitesi AUZEF',
+                    name: 'ÇÂÂ°stanbul ÃƒÆ’Ã…“niversitesi AUZEF',
                     departments: [
-                        { name: 'Tıp Fakültesi', courses: [{ name: 'Anatomi' }, { name: 'Fizyoloji' }, { name: 'Biyokimya' }] },
-                        { name: 'Eczacılık Fakültesi', courses: [{ name: 'Farmakoloji' }, { name: 'Farmakognozi' }] },
-                        { name: 'Diş Hekimliği', courses: [{ name: 'Oral Patoloji' }, { name: 'Periodontoloji' }] },
+                        { name: 'TÇÂÂ±p Fakültesi', courses: [{ name: 'Anatomi' }, { name: 'Fizyoloji' }, { name: 'Biyokimya' }] },
+                        { name: 'EczacÇÂÂ±lÇÂÂ±k Fakültesi', courses: [{ name: 'Farmakoloji' }, { name: 'Farmakognozi' }] },
+                        { name: 'Diş HekimliÇÃ…Â¸i', courses: [{ name: 'Oral Patoloji' }, { name: 'Periodontoloji' }] },
                     ]
                 },
                 ANADOLU_AOF: {
-                    name: 'Anadolu Üniversitesi AÖF',
+                    name: 'Anadolu ÃƒÆ’Ã…“niversitesi AÃƒÆ’ââ‚¬“F',
                     departments: [
-                        { name: 'Hemşirelik', courses: [{ name: 'Temel Hemşirelik' }, { name: 'Cerrahi Hemşireliği' }] },
-                        { name: 'Sağlık Yönetimi', courses: [{ name: 'Sağlık Ekonomisi' }] },
-                        { name: 'Laborant ve Veteriner Sağlık', courses: [{ name: 'Mikrobiyoloji' }] },
+                        { name: 'Hemşirelik', courses: [{ name: 'Temel Hemşirelik' }, { name: 'Cerrahi HemşireliÇÃ…Â¸i' }] },
+                        { name: 'SaÇÃ…Â¸lÇÂÂ±k Yönetimi', courses: [{ name: 'SaÇÃ…Â¸lÇÂÂ±k Ekonomisi' }] },
+                        { name: 'Laborant ve Veteriner SaÇÃ…Â¸lÇÂÂ±k', courses: [{ name: 'Mikrobiyoloji' }] },
                     ]
                 },
                 ATATURK_AOF: {
-                    name: 'Atatürk Üniversitesi AÖF',
+                    name: 'Atatürk ÃƒÆ’Ã…“niversitesi AÃƒÆ’ââ‚¬“F',
                     departments: [
-                        { name: 'Tıbbi Laboratuvar', courses: [{ name: 'Biyokimya' }, { name: 'Hematoloji' }] },
+                        { name: 'TÇÂÂ±bbi Laboratuvar', courses: [{ name: 'Biyokimya' }, { name: 'Hematoloji' }] },
                         { name: 'Fizyoterapi', courses: [{ name: 'Rehabilitasyon' }] },
                     ]
                 }
@@ -157,7 +160,7 @@ router.get('/data/schools', async (req, res) => {
     }
 });
 
-// GET /api/user — returns current user from token
+// GET /api/user í¢ââ€šÂ¬ââ‚¬Â returns current user from token
 router.get('/user', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -165,7 +168,7 @@ router.get('/user', async (req, res) => {
 
         const decoded = jwt.verify(token, JWT_SECRET);
         const result = await query('SELECT id, email, first_name, last_name, role, university_id FROM users WHERE id = $1', [decoded.id]);
-        if (result.rows.length === 0) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+        if (result.rows.length === 0) return res.status(404).json({ error: 'KullanÇÂÂ±cÇÂÂ± bulunamadÇÂÂ±' });
 
         const user = result.rows[0];
         user.name = `${user.first_name} ${user.last_name}`.trim();
@@ -175,7 +178,7 @@ router.get('/user', async (req, res) => {
     }
 });
 
-// GET /api/data/exams — returns exams for user's department with question counts
+// GET /api/data/exams í¢ââ€šÂ¬ââ‚¬Â returns exams for user's department with question counts
 router.get('/data/exams', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -183,7 +186,7 @@ router.get('/data/exams', async (req, res) => {
 
         const decoded = jwt.verify(token, JWT_SECRET);
         const userResult = await query('SELECT university_id, department_id FROM users WHERE id = $1', [decoded.id]);
-        if (userResult.rows.length === 0) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+        if (userResult.rows.length === 0) return res.status(404).json({ error: 'KullanÇÂÂ±cÇÂÂ± bulunamadÇÂÂ±' });
 
         const uniId = userResult.rows[0].university_id;
 
@@ -236,11 +239,11 @@ router.get('/data/exams', async (req, res) => {
         res.json(exams.rows);
     } catch (err) {
         console.error('Exams data error:', err);
-        res.status(500).json({ error: 'Sınav verileri yüklenemedi' });
+        res.status(500).json({ error: 'SÇÂÂ±nav verileri yüklenemedi' });
     }
 });
 
-// GET /api/data/departments — returns departments for a university
+// GET /api/data/departments í¢ââ€šÂ¬ââ‚¬Â returns departments for a university
 router.get('/data/departments', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -248,7 +251,7 @@ router.get('/data/departments', async (req, res) => {
 
         const decoded = jwt.verify(token, JWT_SECRET);
         const userResult = await query('SELECT university_id FROM users WHERE id = $1', [decoded.id]);
-        if (userResult.rows.length === 0) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+        if (userResult.rows.length === 0) return res.status(404).json({ error: 'KullanÇÂÂ±cÇÂÂ± bulunamadÇÂÂ±' });
 
         const uniId = userResult.rows[0].university_id;
         if (!uniId) return res.json([]);
@@ -261,7 +264,7 @@ router.get('/data/departments', async (req, res) => {
     }
 });
 
-// GET /api/quiz/exam/:examId — returns questions for a specific exam
+// GET /api/quiz/exam/:examId í¢ââ€šÂ¬ââ‚¬Â returns questions for a specific exam
 router.get('/quiz/exam/:examId', async (req, res) => {
     try {
         const { examId } = req.params;
@@ -290,10 +293,10 @@ router.get('/quiz/exam/:examId', async (req, res) => {
         res.json(formatted);
     } catch (err) {
         console.error('Exam questions error:', err);
-        res.status(500).json({ error: 'Sınav soruları yüklenemedi' });
+        res.status(500).json({ error: 'SÇÂÂ±nav sorularÇÂÂ± yüklenemedi' });
     }
 });
-// GET /api/me — returns current user profile + subscription info
+// GET /api/me í¢ââ€šÂ¬ââ‚¬Â returns current user profile + subscription info
 router.get('/me', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -307,7 +310,7 @@ router.get('/me', async (req, res) => {
             LEFT JOIN departments dep ON dep.id = u.department_id
             WHERE u.id = $1
         `, [decoded.id]);
-        if (result.rows.length === 0) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+        if (result.rows.length === 0) return res.status(404).json({ error: 'KullanÇÂÂ±cÇÂÂ± bulunamadÇÂÂ±' });
         const user = result.rows[0];
         user.name = `${user.first_name} ${user.last_name}`.trim();
 
@@ -317,14 +320,20 @@ router.get('/me', async (req, res) => {
             const upperName = user.university_name.toUpperCase();
             if (upperName.includes('AUZEF')) key = 'AUZEF';
             else if (upperName.includes('ANADOLU')) key = 'ANADOLU_AOF';
-            else if (upperName.includes('ATATÜRK') || upperName.includes('ATATURK')) key = 'ATATURK_AOF';
+            else if (upperName.includes('ATATÃƒÆ’Ã…“RK') || upperName.includes('ATATURK')) key = 'ATATURK_AOF';
             user.school_key = key;
         } else {
             user.school_key = null;
         }
 
         // Subscription check (active and NOT expired)
-        const subCheck = await query(`SELECT id, end_date, auto_renew, cancelled_at FROM subscriptions WHERE user_id = $1 AND status = 'active' AND end_date > NOW() ORDER BY end_date DESC LIMIT 1`, [user.id]);
+        const subCheck = await query(`
+            SELECT id, provider, end_date, auto_renew, cancelled_at, customer_portal_url, update_payment_method_url
+            FROM subscriptions
+            WHERE user_id = $1 AND status = 'active' AND end_date > NOW()
+            ORDER BY end_date DESC
+            LIMIT 1
+        `, [user.id]);
         const hasActiveSubscription = subCheck.rows.length > 0;
         const activeSub = subCheck.rows[0] || null;
 
@@ -332,9 +341,15 @@ router.get('/me', async (req, res) => {
         let subscription_end_date = null;
         let subscription_cancelled = false;
         let subscription_days_remaining = 0;
+        let subscription_provider = null;
+        let subscription_manage_url = null;
+        let subscription_update_payment_url = null;
         if (activeSub) {
             subscription_end_date = activeSub.end_date;
             subscription_cancelled = activeSub.cancelled_at !== null || activeSub.auto_renew === false;
+            subscription_provider = activeSub.provider || null;
+            subscription_manage_url = activeSub.customer_portal_url || null;
+            subscription_update_payment_url = activeSub.update_payment_method_url || null;
             const endDate = new Date(activeSub.end_date);
             const now = new Date();
             subscription_days_remaining = Math.max(0, Math.ceil((endDate - now) / (1000 * 60 * 60 * 24)));
@@ -348,27 +363,41 @@ router.get('/me', async (req, res) => {
         const settingsResult = await query("SELECT value FROM settings WHERE key = 'trial_seconds'").catch(() => ({ rows: [] }));
         const trialSeconds = parseInt(settingsResult.rows[0]?.value || 600);
 
-        res.json({ user, hasActiveSubscription, trialSeconds, todayUsage, subscription_end_date, subscription_cancelled, subscription_days_remaining });
+        res.json({ user, hasActiveSubscription, trialSeconds, todayUsage, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
         res.status(401).json({ error: 'Geçersiz token' });
     }
 });
 
-// POST /api/subscription/cancel — soft cancel (keeps active until expiry)
+// POST /api/subscription/cancel í¢ââ€šÂ¬ââ‚¬Â soft cancel (keeps active until expiry)
+// POST /api/subscription/cancel — subscription management entrypoint
 router.post('/subscription/cancel', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
 
-        const subResult = await query(`SELECT id FROM subscriptions WHERE user_id = $1 AND status = 'active' AND end_date > NOW() ORDER BY end_date DESC LIMIT 1`, [decoded.id]);
+        const subResult = await query(`
+            SELECT id, provider, customer_portal_url
+            FROM subscriptions
+            WHERE user_id = $1 AND status = 'active' AND end_date > NOW()
+            ORDER BY end_date DESC
+            LIMIT 1
+        `, [decoded.id]);
         if (subResult.rows.length === 0) {
             return res.status(404).json({ error: 'Aktif abonelik bulunamadı.' });
         }
 
-        await query(`UPDATE subscriptions SET auto_renew = false, cancelled_at = NOW() WHERE id = $1`, [subResult.rows[0].id]);
+        const activeSub = subResult.rows[0];
+        if (activeSub.provider === 'lemon_squeezy') {
+            if (!activeSub.customer_portal_url) {
+                return res.status(409).json({ error: 'Lemon abonelik yönetim bağlantısı henüz hazır değil. İlk webhook senkronizasyonunu kontrol edin.' });
+            }
+            return res.json({ success: true, redirectUrl: activeSub.customer_portal_url, message: 'Abonelik yönetimi Lemon müşteri portalında açılıyor.' });
+        }
 
+        await query(`UPDATE subscriptions SET auto_renew = false, cancelled_at = NOW() WHERE id = $1`, [activeSub.id]);
         res.json({ success: true, message: 'Abonelik iptal edildi. Süresi dolana kadar aktif kalacaktır.' });
     } catch (err) {
         console.error('Cancel subscription error:', err);
@@ -376,7 +405,8 @@ router.post('/subscription/cancel', async (req, res) => {
     }
 });
 
-// GET /api/data/settings — returns monthly price and trial settings
+
+// GET /api/data/settings í¢ââ€šÂ¬ââ‚¬Â returns monthly price and trial settings
 router.get('/data/settings', async (req, res) => {
     try {
         const result = await query("SELECT key, value FROM settings WHERE key IN ('monthly_price', 'trial_seconds', 'site_name', 'maintenance_mode', 'registration_enabled', 'max_daily_questions', 'site_logo_url', 'site_favicon_url')").catch(() => ({ rows: [] }));
@@ -385,7 +415,7 @@ router.get('/data/settings', async (req, res) => {
         res.json({
             monthly_price: settings.monthly_price || '49.99',
             trial_seconds: parseInt(settings.trial_seconds || 600),
-            site_name: settings.site_name || 'Açık ve Uzaktan Akademi',
+            site_name: settings.site_name || 'AçÇÂÂ±k ve Uzaktan Akademi',
             maintenance_mode: settings.maintenance_mode || 'false',
             registration_enabled: settings.registration_enabled || 'true',
             max_daily_questions: settings.max_daily_questions || '100',
@@ -396,7 +426,7 @@ router.get('/data/settings', async (req, res) => {
         res.json({
             monthly_price: '49.99',
             trial_seconds: 600,
-            site_name: 'Açık ve Uzaktan Akademi',
+            site_name: 'AçÇÂÂ±k ve Uzaktan Akademi',
             maintenance_mode: 'false',
             registration_enabled: 'true',
             max_daily_questions: '100',
@@ -406,7 +436,7 @@ router.get('/data/settings', async (req, res) => {
     }
 });
 
-// POST /api/quiz/answer — answer a question
+// POST /api/quiz/answer í¢ââ€šÂ¬ââ‚¬Â answer a question
 router.post('/quiz/answer', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -416,7 +446,7 @@ router.post('/quiz/answer', async (req, res) => {
 
         // Get question
         const qResult = await query('SELECT id, question_text, options, explanation FROM questions WHERE id = $1', [question_id]);
-        if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadı' });
+        if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadÇÂÂ±' });
         const q = qResult.rows[0];
         let opts = q.options;
         if (typeof opts === 'string') opts = JSON.parse(opts);
@@ -439,7 +469,7 @@ router.post('/quiz/answer', async (req, res) => {
         res.json({
             correct: isCorrect,
             correct_idx: correctIdx,
-            explanation: q.explanation || (isCorrect ? '' : `Doğru cevap: ${correctLetter}`)
+            explanation: q.explanation || (isCorrect ? '' : `DoÇÃ…Â¸ru cevap: ${correctLetter}`)
         });
     } catch (err) {
         console.error('Answer error:', err);
@@ -447,7 +477,7 @@ router.post('/quiz/answer', async (req, res) => {
     }
 });
 
-// GET /api/quiz/mistakes — wrong answers
+// GET /api/quiz/mistakes í¢ââ€šÂ¬ââ‚¬Â wrong answers
 router.get('/quiz/mistakes', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -484,7 +514,7 @@ router.get('/quiz/mistakes', async (req, res) => {
     }
 });
 
-// GET /api/quiz/mistakes/review — get wrong answers as quiz questions
+// GET /api/quiz/mistakes/review í¢ââ€šÂ¬ââ‚¬Â get wrong answers as quiz questions
 router.get('/quiz/mistakes/review', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -514,7 +544,7 @@ router.get('/quiz/mistakes/review', async (req, res) => {
     }
 });
 
-// GET /api/quiz/questions — random questions fallback
+// GET /api/quiz/questions í¢ââ€šÂ¬ââ‚¬Â random questions fallback
 router.get('/quiz/questions', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -552,7 +582,7 @@ router.get('/quiz/questions', async (req, res) => {
     }
 });
 
-// POST /api/usage/tick — track usage time
+// POST /api/usage/tick í¢ââ€šÂ¬ââ‚¬Â track usage time
 router.post('/usage/tick', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -574,7 +604,7 @@ router.post('/usage/tick', async (req, res) => {
         const trialSeconds = parseInt(settingsResult.rows[0]?.value || 600);
 
         if (totalUsed >= trialSeconds) {
-            return res.status(402).json({ error: 'Günlük ücretsiz kullanım süreniz doldu.' });
+            return res.status(402).json({ error: 'Günlük ücretsiz kullanÇÂÂ±m süreniz doldu.' });
         }
 
         res.json({ used: totalUsed, remaining: trialSeconds - totalUsed });
@@ -584,7 +614,7 @@ router.post('/usage/tick', async (req, res) => {
     }
 });
 
-// GET /api/analytics — performance stats
+// GET /api/analytics í¢ââ€šÂ¬ââ‚¬Â performance stats
 router.get('/analytics', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -628,18 +658,18 @@ router.post('/user/change-password', async (req, res) => {
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
         const { currentPassword, newPassword } = req.body;
-        if (!currentPassword || !newPassword) return res.json({ error: 'Tüm alanları doldurun.' });
-        if (newPassword.length < 6) return res.json({ error: 'Yeni şifre en az 6 karakter olmalı.' });
+        if (!currentPassword || !newPassword) return res.json({ error: 'Tüm alanlarÇÂÂ± doldurun.' });
+        if (newPassword.length < 6) return res.json({ error: 'Yeni şifre en az 6 karakter olmalÇÂÂ±.' });
         const userResult = await query('SELECT password_hash FROM users WHERE id = $1', [decoded.id]);
-        if (!userResult.rows.length) return res.json({ error: 'Kullanıcı bulunamadı.' });
+        if (!userResult.rows.length) return res.json({ error: 'KullanÇÂÂ±cÇÂÂ± bulunamadÇÂÂ±.' });
         const valid = await bcrypt.compare(currentPassword, userResult.rows[0].password_hash);
-        if (!valid) return res.json({ error: 'Mevcut şifre yanlış.' });
+        if (!valid) return res.json({ error: 'Mevcut şifre yanlÇÂÂ±ş.' });
         const newHash = await bcrypt.hash(newPassword, 10);
         await query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, decoded.id]);
         res.json({ success: true });
     } catch (err) {
         console.error('Change password error:', err);
-        res.json({ error: 'Şifre değiştirilemedi.' });
+        res.json({ error: 'Ç¦ÂÂifre deÇÃ…Â¸iştirilemedi.' });
     }
 });
 
@@ -664,79 +694,239 @@ router.post('/feedback', async (req, res) => {
     }
 });
 
-// POST /api/payment/initialize — iyzico checkout form
+function pickFirstDate(...values) {
+    for (const value of values) {
+        if (!value) continue;
+        const parsed = new Date(value);
+        if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+    }
+    return null;
+}
+
+async function resolveUserIdForWebhook(customData, email) {
+    if (customData?.user_id) return String(customData.user_id);
+    if (!email) return null;
+    const result = await query('SELECT id FROM users WHERE email = $1 LIMIT 1', [email]);
+    return result.rows[0]?.id || null;
+}
+
+async function upsertLemonSubscription({ userId, subscriptionId, attributes, eventName }) {
+    if (!userId || !subscriptionId) return;
+
+    const status = eventName === 'subscription_cancelled'
+        ? 'cancelled'
+        : eventName === 'subscription_expired'
+            ? 'expired'
+            : (attributes.status || 'active');
+
+    const endDate = pickFirstDate(attributes.renews_at, attributes.ends_at, attributes.trial_ends_at);
+    const startDate = pickFirstDate(attributes.created_at, attributes.updated_at, new Date().toISOString());
+    const cancelledAt = pickFirstDate(attributes.cancelled_at, eventName === 'subscription_cancelled' ? new Date().toISOString() : null);
+    const autoRenew = !(eventName === 'subscription_cancelled' || eventName === 'subscription_expired' || attributes.cancelled === true || attributes.status === 'cancelled');
+    const variantId = attributes.variant_id ? String(attributes.variant_id) : null;
+    const orderId = attributes.order_id ? String(attributes.order_id) : null;
+    const customerId = attributes.customer_id ? String(attributes.customer_id) : null;
+    const updatePaymentMethodUrl = attributes.urls?.update_payment_method || null;
+    const customerPortalUrl = attributes.urls?.customer_portal || null;
+
+    const existing = await query(
+        'SELECT id FROM subscriptions WHERE provider = $1 AND provider_subscription_id = $2 LIMIT 1',
+        ['lemon_squeezy', String(subscriptionId)]
+    );
+
+    if (existing.rows.length) {
+        await query(`
+            UPDATE subscriptions
+            SET user_id = $1,
+                plan = $2,
+                status = $3,
+                start_date = COALESCE($4, start_date),
+                end_date = COALESCE($5, end_date),
+                auto_renew = $6,
+                cancelled_at = $7,
+                provider_variant_id = COALESCE($8, provider_variant_id),
+                provider_order_id = COALESCE($9, provider_order_id),
+                provider_customer_id = COALESCE($10, provider_customer_id),
+                update_payment_method_url = COALESCE($11, update_payment_method_url),
+                customer_portal_url = COALESCE($12, customer_portal_url)
+            WHERE id = $13
+        `, [
+            userId,
+            'premium',
+            status,
+            startDate,
+            endDate,
+            autoRenew,
+            cancelledAt,
+            variantId,
+            orderId,
+            customerId,
+            updatePaymentMethodUrl,
+            customerPortalUrl,
+            existing.rows[0].id
+        ]);
+        return;
+    }
+
+    await query(`
+        INSERT INTO subscriptions (
+            user_id, plan, status, start_date, end_date, auto_renew, cancelled_at,
+            provider, provider_subscription_id, provider_variant_id, provider_order_id,
+            provider_customer_id, update_payment_method_url, customer_portal_url
+        )
+        VALUES ($1, 'premium', $2, $3, $4, $5, $6, 'lemon_squeezy', $7, $8, $9, $10, $11, $12)
+    `, [
+        userId,
+        status,
+        startDate,
+        endDate,
+        autoRenew,
+        cancelledAt,
+        String(subscriptionId),
+        variantId,
+        orderId,
+        customerId,
+        updatePaymentMethodUrl,
+        customerPortalUrl
+    ]);
+}
+
+async function recordLemonPayment({ userId, orderId, subscriptionId, customerId, checkoutId, attributes, eventName }) {
+    if (!userId || !orderId) return;
+
+    const amount = attributes.total ?? attributes.subtotal ?? attributes.first_order_total ?? attributes.grand_total ?? '';
+    const currency = attributes.currency || attributes.currency_code || 'USD';
+    const providerStatus = attributes.status || 'paid';
+    const existing = await query(
+        'SELECT id FROM payments WHERE provider = $1 AND provider_order_id = $2 LIMIT 1',
+        ['lemon_squeezy', String(orderId)]
+    );
+
+    if (existing.rows.length) {
+        await query(`
+            UPDATE payments
+            SET user_id = $1,
+                provider_subscription_id = COALESCE($2, provider_subscription_id),
+                provider_customer_id = COALESCE($3, provider_customer_id),
+                checkout_id = COALESCE($4, checkout_id),
+                paid_price = $5,
+                currency = $6,
+                status = 'SUCCESS',
+                provider_status = $7,
+                event_name = $8
+            WHERE id = $9
+        `, [
+            userId,
+            subscriptionId,
+            customerId,
+            checkoutId,
+            String(amount),
+            currency,
+            providerStatus,
+            eventName,
+            existing.rows[0].id
+        ]);
+        return;
+    }
+
+    await query(`
+        INSERT INTO payments (
+            user_id, iyzi_payment_id, paid_price, currency, status, provider,
+            provider_order_id, provider_subscription_id, checkout_id,
+            provider_customer_id, provider_status, event_name
+        )
+        VALUES ($1, $2, $3, $4, 'SUCCESS', 'lemon_squeezy', $5, $6, $7, $8, $9, $10)
+    `, [
+        userId,
+        `lemon_order_${orderId}`,
+        String(amount),
+        currency,
+        String(orderId),
+        subscriptionId,
+        checkoutId,
+        customerId,
+        providerStatus,
+        eventName
+    ]);
+}
+
+// POST /api/payment/initialize — Lemon Squeezy hosted checkout
 router.post('/payment/initialize', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
+
         const decoded = jwt.verify(token, JWT_SECRET);
-        const Iyzipay = require('iyzipay');
-        const iyzipayClient = require('../../services/iyzico');
-        const crypto = require('crypto');
         const userResult = await query('SELECT id, email, first_name, last_name FROM users WHERE id = $1', [decoded.id]);
         if (!userResult.rows.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+
         const user = userResult.rows[0];
-        const priceResult = await query("SELECT value FROM settings WHERE key = 'monthly_price'").catch(() => ({ rows: [] }));
-        const price = priceResult.rows[0]?.value || '49.99';
-        const conversationId = crypto.randomBytes(16).toString('hex');
+        const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Meddoc Kullanıcısı';
         const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
-        const request = {
-            locale: Iyzipay.LOCALE.TR,
-            conversationId,
-            price, paidPrice: price,
-            currency: Iyzipay.CURRENCY.TRY,
-            basketId: 'PREMIUM_' + user.id,
-            paymentGroup: Iyzipay.PAYMENT_GROUP.SUBSCRIPTION,
-            callbackUrl: `${baseUrl}/api/payment/callback`,
-            enabledInstallments: [1],
-            buyer: { id: String(user.id), name: user.first_name || 'User', surname: user.last_name || 'Name', gsmNumber: '+905000000000', email: user.email, identityNumber: '11111111111', lastLoginDate: '2015-10-05 12:43:35', registrationDate: '2013-04-21 15:12:09', registrationAddress: 'Istanbul', ip: req.ip || '85.34.78.112', city: 'Istanbul', country: 'Turkey', zipCode: '34732' },
-            shippingAddress: { contactName: `${user.first_name} ${user.last_name}`, city: 'Istanbul', country: 'Turkey', address: 'Istanbul', zipCode: '34732' },
-            billingAddress: { contactName: `${user.first_name} ${user.last_name}`, city: 'Istanbul', country: 'Turkey', address: 'Istanbul', zipCode: '34732' },
-            basketItems: [{ id: 'PREMIUM', name: '1 Aylık Premium Abonelik', category1: 'Subscription', itemType: Iyzipay.BASKET_ITEM_TYPE.VIRTUAL, price }]
-        };
-        iyzipayClient.checkoutFormInitialize.create(request, (err, result) => {
-            if (err || result.status !== 'success') {
-                console.error('iyzico error:', err || result);
-                return res.status(500).json({ error: 'Ödeme formu oluşturulamadı', details: result?.errorMessage });
-            }
-            res.json({ status: 'success', checkoutFormContent: result.checkoutFormContent, token: result.token });
+        const redirectUrl = `${baseUrl}/?checkout=success`;
+        const checkout = await createCheckout({
+            email: user.email,
+            name: fullName,
+            userId: user.id,
+            redirectUrl
+        });
+
+        const checkoutUrl = checkout?.attributes?.url;
+        if (!checkoutUrl) {
+            return res.status(502).json({ error: 'Checkout URL alınamadı.' });
+        }
+
+        res.json({
+            status: 'success',
+            provider: 'lemon_squeezy',
+            checkoutUrl
         });
     } catch (err) {
-        console.error('Payment init error:', err);
-        res.status(500).json({ error: 'Ödeme başlatılamadı' });
+        let statusCode = err.statusCode || err.response?.status || 500;
+        if (statusCode === 401) statusCode = 502; // Preserve frontend session by not returning 401 on external auth error
+        const details = err.response?.data?.errors?.[0]?.detail || err.message;
+        console.error('Lemon checkout init error:', details);
+        res.status(statusCode).json({ error: 'Ödeme başlatılamadı', details });
     }
 });
 
-// POST /api/payment/callback — iyzico callback
-router.post('/payment/callback', async (req, res) => {
+// POST /api/payment/webhook — Lemon Squeezy webhook
+router.post('/payment/webhook', async (req, res) => {
     try {
-        const paymentToken = req.body.token;
-        if (!paymentToken) return res.redirect('/#status=error&message=Token_bulunamadi');
-        const Iyzipay = require('iyzipay');
-        const iyzipayClient = require('../../services/iyzico');
-        iyzipayClient.checkoutForm.retrieve({ locale: Iyzipay.LOCALE.TR, token: paymentToken }, async (err, result) => {
-            if (err || result.paymentStatus !== 'SUCCESS') {
-                console.error('Payment failed:', err || result);
-                return res.redirect(`/#status=error&message=${encodeURIComponent(result?.errorMessage || 'Ödeme başarısız')}`);
-            }
-            try {
-                const userId = result.buyerId;
-                // Log payment
-                await query(`INSERT INTO payments (user_id, iyzi_payment_id, paid_price, currency, status) VALUES ($1, $2, $3, $4, $5)`,
-                    [userId, result.paymentId, result.paidPrice, result.currency, result.paymentStatus]).catch(() => { });
-                // Deactivate old subscriptions
-                await query("UPDATE subscriptions SET status = 'expired' WHERE user_id = $1 AND status = 'active'", [userId]).catch(() => { });
-                // Create new subscription
-                await query("INSERT INTO subscriptions (user_id, plan, status, start_date, end_date) VALUES ($1, 'premium', 'active', NOW(), NOW() + INTERVAL '1 month')", [userId]);
-                return res.redirect('/#status=success');
-            } catch (dbErr) {
-                console.error('DB Error:', dbErr);
-                return res.redirect('/#status=error&message=DB_Error');
-            }
-        });
+        verifyWebhookSignature(req.rawBody || JSON.stringify(req.body || {}), req.headers['x-signature']);
+
+        const eventName = req.body?.meta?.event_name || req.headers['x-event-name'] || '';
+        const attributes = req.body?.data?.attributes || {};
+        const customData = req.body?.meta?.custom_data || attributes.custom_data || {};
+        const subscriptionId = req.body?.data?.type === 'subscriptions'
+            ? String(req.body.data.id)
+            : (attributes.subscription_id ? String(attributes.subscription_id) : null);
+        const orderId = req.body?.data?.type === 'orders'
+            ? String(req.body.data.id)
+            : (attributes.order_id ? String(attributes.order_id) : null);
+        const checkoutId = attributes.checkout_id ? String(attributes.checkout_id) : null;
+        const customerId = attributes.customer_id ? String(attributes.customer_id) : null;
+        const email = attributes.user_email || attributes.customer_email || attributes.email || null;
+        const userId = await resolveUserIdForWebhook(customData, email);
+
+        if (!userId) {
+            console.warn('Lemon webhook user match failed:', eventName, email, customData);
+            return res.status(202).json({ received: true, matched: false });
+        }
+
+        if (eventName.startsWith('subscription_')) {
+            await upsertLemonSubscription({ userId, subscriptionId, attributes, eventName });
+        }
+
+        if (eventName === 'order_created' || eventName === 'subscription_payment_success' || eventName === 'subscription_payment_failed') {
+            await recordLemonPayment({ userId, orderId, subscriptionId, customerId, checkoutId, attributes, eventName });
+        }
+
+        res.json({ received: true });
     } catch (err) {
-        console.error('Callback error:', err);
-        res.redirect('/#status=error');
+        const statusCode = err.statusCode || 500;
+        console.error('Lemon webhook error:', err.message);
+        res.status(statusCode).json({ error: 'Webhook işlenemedi' });
     }
 });
 
@@ -748,7 +938,7 @@ router.post('/forgot-password', async (req, res) => {
         const userResult = await query('SELECT id, email FROM users WHERE email = $1', [email]);
         if (!userResult.rows.length) {
             // Don't reveal if email exists or not (security best practice)
-            return res.json({ message: 'Eğer bu e-posta kayıtlıysa, şifre sıfırlama bağlantısı gönderildi.' });
+            return res.json({ message: 'EÇÃ…Â¸er bu e-posta kayÇÂÂ±tlÇÂÂ±ysa, şifre sÇÂÂ±fÇÂÂ±rlama baÇÃ…Â¸lantÇÂÂ±sÇÂÂ± gönderildi.' });
         }
         // Generate temporary password
         const crypto = require('crypto');
@@ -756,12 +946,13 @@ router.post('/forgot-password', async (req, res) => {
         const tempHash = await bcrypt.hash(tempPassword, 10);
         await query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
         // In production, send email with temp password
-        console.log(`[FORGOT PASSWORD] ${email} → Geçici şifre: ${tempPassword}`);
-        res.json({ message: `Geçici şifre oluşturuldu. (Konsola yazdırıldı: ${tempPassword})` });
+        console.log(`[FORGOT PASSWORD] ${email} -> Geçici şifre: ${tempPassword}`);
+        res.json({ message: `Geçici şifre oluşturuldu. (Konsola yazdÇÂÂ±rÇÂÂ±ldÇÂÂ±: ${tempPassword})` });
     } catch (err) {
         console.error('Forgot password error:', err);
-        res.json({ error: 'Şifre sıfırlanamadı.' });
+        res.json({ error: 'Ç¦ÂÂifre sÇÂÂ±fÇÂÂ±rlanamadÇÂÂ±.' });
     }
 });
 
 module.exports = router;
+

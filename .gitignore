@@ -42,3 +42,7 @@ temp_check*.js
 
 # Netlify
 .netlify/
+
+server.out.log
+server.err.log
+fix_*.js

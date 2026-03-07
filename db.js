@@ -1,6 +1,7 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 const bcrypt = require('bcryptjs');
+const { config } = require('./config');
 
 const DB_PATH = path.join(__dirname, 'platform.db');
 
@@ -138,14 +139,15 @@ function migrate() {
     upsert.run(k, v);
   }
 
-  // Create default admin if not exists
-  const adminExists = db.prepare("SELECT id FROM users WHERE role = 'admin'").get();
-  if (!adminExists) {
-    const hash = bcrypt.hashSync('admin123', 10);
-    db.prepare(
-      "INSERT INTO users (email, password_hash, name, school_key, department_idx, role) VALUES (?, ?, ?, ?, ?, ?)"
-    ).run('admin@meddoc.com', hash, 'Admin', 'AUZEF', 0, 'admin');
-    console.log('Default admin created: admin@meddoc.com / admin123');
+  if (config.seedDefaultAdmin) {
+    const adminExists = db.prepare('SELECT id FROM users WHERE email = ?').get(config.seedAdminEmail);
+    if (!adminExists) {
+      const hash = bcrypt.hashSync(config.seedAdminPassword, 10);
+      db.prepare(
+        "INSERT INTO users (email, password_hash, name, school_key, department_idx, role) VALUES (?, ?, ?, ?, ?, ?)"
+      ).run(config.seedAdminEmail, hash, 'Admin', 'AUZEF', 0, 'admin');
+      console.log(`Seeded admin user: ${config.seedAdminEmail}`);
+    }
   }
 
   // Seed some demo questions if none exist
@@ -193,3 +195,5 @@ function seedDemoQuestions(db) {
 }
 
 module.exports = { getDb, migrate };
+
+

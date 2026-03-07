@@ -21,7 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="/css/style.css" rel="stylesheet">
     <style>
-        /* ─── Quiz Animations ─── */
+        /* â”€â”€â”€ Quiz Animations â”€â”€â”€ */
         @keyframes correctPulse {
             0% {
                 transform: scale(1)
@@ -183,7 +183,7 @@
             }
         }
 
-        /* ─── Exam Filter Buttons ─── */
+        /* â”€â”€â”€ Exam Filter Buttons â”€â”€â”€ */
         .exam-filter-btn {
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid var(--border);
@@ -209,7 +209,7 @@
             box-shadow: 0 2px 12px var(--primary-glow);
         }
 
-        /* ─── Exam Cards ─── */
+        /* â”€â”€â”€ Exam Cards â”€â”€â”€ */
         .exam-card {
             background: var(--dark2);
             border: 1.5px solid var(--border);
@@ -280,7 +280,7 @@
             color: var(--text-muted);
         }
 
-        /* ─── Sidebar Timer ─── */
+        /* â”€â”€â”€ Sidebar Timer â”€â”€â”€ */
         .sidebar-timer-widget {
             background: rgba(255, 255, 255, 0.02);
             border-radius: 16px;
@@ -358,7 +358,7 @@
             font-weight: 700;
         }
 
-        /* ─── Mistake Items ─── */
+        /* â”€â”€â”€ Mistake Items â”€â”€â”€ */
         .mistake-item {
             background: var(--dark2);
             border: 1px solid var(--border);
@@ -368,7 +368,7 @@
             animation: slideIn 0.3s ease backwards;
         }
 
-        /* ─── Table ─── */
+        /* â”€â”€â”€ Table â”€â”€â”€ */
         .table-custom th {
             border-bottom: 1px solid var(--border);
         }
@@ -387,7 +387,7 @@
             background: rgba(255, 255, 255, 0.02);
         }
 
-        /* ─── Course Card ─── */
+        /* â”€â”€â”€ Course Card â”€â”€â”€ */
         .course-card {
             background: var(--dark2);
             border: 1px solid var(--border);
@@ -534,7 +534,7 @@
             </div>
         </div>
 
-        <!-- ═══ HOME PAGE ═══ -->
+        <!-- â•â•â• HOME PAGE â•â•â• -->
         <div class="page active" id="page-home">
             <!-- Hero Section -->
             <div class="hero-section">
@@ -642,7 +642,7 @@
             </div>
         </div>
 
-        <!-- ═══ COURSES PAGE ═══ -->
+        <!-- â•â•â• COURSES PAGE â•â•â• -->
         <div class="page" id="page-courses">
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <div class="section-title">Tüm <span>Dersler</span></div>
@@ -655,7 +655,7 @@
             </div>
         </div>
 
-        <!-- ═══ COURSE DETAIL PAGE (EXAMS LIST) ═══ -->
+        <!-- â•â•â• COURSE DETAIL PAGE (EXAMS LIST) â•â•â• -->
         <div class="page" id="page-course-detail">
             <div style="display:flex;align-items:center;margin-bottom:28px;gap:16px">
                 <button class="btn-ghost" onclick="showPage('courses')" style="padding:8px 16px;border-radius:10px"><i
@@ -675,7 +675,7 @@
                                 TÜR</th>
                             <th
                                 style="padding:16px 24px;color:var(--text-dim);font-size:11px;font-weight:800;letter-spacing:1px;text-align:right">
-                                İŞLEM</th>
+                                İÅLEM</th>
                         </tr>
                     </thead>
                     <tbody id="courseExamsList">
@@ -685,7 +685,7 @@
             </div>
         </div>
 
-        <!-- ═══ EXAMS PAGE (SINAV MODU) ═══ -->
+        <!-- â•â•â• EXAMS PAGE (SINAV MODU) â•â•â• -->
         <div class="page" id="page-exams">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
                 <div class="section-title">Sınav <span>Modu</span></div>
@@ -705,13 +705,13 @@
             </div>
             <div id="examCardsGrid" class="row g-3">
                 <div class="col-12" style="text-align:center;padding:60px 20px;color:var(--text-dim)">
-                    <div style="font-size:40px;margin-bottom:12px">📝</div>
+                    <div style="font-size:40px;margin-bottom:12px">📊</div>
                     <p>Sınavlar yükleniyor...</p>
                 </div>
             </div>
         </div>
 
-        <!-- ═══ QUIZ ACTIVE ═══ -->
+        <!-- â•â•â• QUIZ ACTIVE â•â•â• -->
         <div class="page" id="page-quiz">
             <div id="quizActive">
                 <div class="d-flex align-items-center gap-3 mb-3">
@@ -722,10 +722,10 @@
                     <div class="qstat-item"><label>SORU</label>
                         <div class="val"><span id="qNum">1</span>/<span id="qTotal">10</span></div>
                     </div>
-                    <div class="qstat-item"><label>DOĞRU</label>
+                    <div class="qstat-item"><label>DOÄRU</label>
                         <div class="val g" id="qCorrectTag">0</div>
                     </div>
-                    <div class="qstat-item"><label>YANLIŞ</label>
+                    <div class="qstat-item"><label>YANLIÅ</label>
                         <div class="val r" id="qWrongTag">0</div>
                     </div>
                     <div class="qstat-item" style="flex:1;min-width:120px"><label>İLERLEME</label>
@@ -774,7 +774,7 @@
             </div>
         </div>
 
-        <!-- ═══ MISTAKES ═══ -->
+        <!-- â•â•â• MISTAKES â•â•â• -->
         <div class="page" id="page-mistakes">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
                 <div>
@@ -787,7 +787,7 @@
             <div id="mistakesList"></div>
         </div>
 
-        <!-- ═══ PROFILE ═══ -->
+        <!-- â•â•â• PROFILE â•â•â• -->
         <div class="page" id="page-profile">
             <h2 style="font-size:22px;font-weight:900;margin-bottom:20px">👤 Profilim</h2>
             <div
@@ -836,7 +836,7 @@
             </div>
         </div>
 
-        <!-- ═══ SETTINGS ═══ -->
+        <!-- â•â•â• SETTINGS â•â•â• -->
         <div class="page" id="page-settings">
             <h2 style="font-size:22px;font-weight:900;margin-bottom:20px">⚙️ Ayarlar</h2>
             <div
@@ -887,7 +887,7 @@
             </div>
         </div>
 
-        <!-- ═══ FEEDBACK ═══ -->
+        <!-- â•â•â• FEEDBACK â•â•â• -->
         <div class="page" id="page-feedback">
             <h2 style="font-size:22px;font-weight:900;margin-bottom:20px">💬 Geri Bildirim</h2>
             <div
@@ -923,7 +923,9 @@
     <div class="modal-overlay" id="upgradeModal">
         <div class="glass-modal"
             style="background:rgba(20,25,40,0.95);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:32px;width:90%;max-width:480px;box-shadow:0 20px 40px rgba(0,0,0,0.5);position:relative;text-align:center">
-            <div style="font-size:48px;margin-bottom:16px">⏰</div>
+            <div style="font-size:48px;margin-bottom:16px;line-height:1">
+                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            </div>
             <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">Süreniz Doldu!</h2>
             <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px">Günlük ücretsiz kullanım
                 süreniz doldu. Sınırsız erişim için Premium'a geçin.</p>
@@ -946,9 +948,6 @@
                 <div style="font-size:12px;color:var(--text-dim)">İstediğin zaman iptal et.</div>
             </div>
 
-            <!-- iyzico payment div -->
-            <div id="iyzicoFormContainer" style="display:none;margin-bottom:16px"></div>
-
             <button class="btn-primary-custom" id="upgradePayBtn"
                 style="width:100%;padding:14px;font-size:16px;background:linear-gradient(135deg,#00c6ff,#0072ff);box-shadow:0 6px 16px rgba(0,198,255,0.4);border:none;color:#fff;font-weight:800;border-radius:12px;transition:all 0.3s ease;">
                 <i class="bi bi-stars"></i> Premium'a Geç
@@ -965,6 +964,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://app.lemonsqueezy.com/js/lemon.js" defer></script>
     <script>
         const token = localStorage.getItem('token');
         if (!token) window.location.href = '/register.html';
@@ -989,7 +989,7 @@
         let allExams = [], activeTypeFilter = 'all', activeCourseFilter = '';
         let upgradeModalAutoShown = false;
 
-        // ──── HOME PAGE RENDERER ────
+        // â”€â”€â”€â”€ HOME PAGE RENDERER â”€â”€â”€â”€
         async function renderHomePage() {
             if (!allExams.length) return;
             // Unique courses
@@ -1060,7 +1060,7 @@
             document.getElementById('progBahar').style.width = `${baharPct}%`;
         }
 
-        // ──── INIT ────
+        // â”€â”€â”€â”€ INIT â”€â”€â”€â”€
         async function init() {
             try {
                 const [me, schools, settings] = await Promise.all([
@@ -1118,12 +1118,15 @@
                             Aboneliğiniz <strong>${endDate.toLocaleDateString('tr-TR')}</strong> tarihinde sona erecek.
                         </div>`;
                     } else {
+                        const manageLabel = me.subscription_provider === 'lemon_squeezy' ? 'Yönet' : 'İptal Et';
+                        const manageIcon = me.subscription_provider === 'lemon_squeezy' ? 'bi-box-arrow-up-right' : 'bi-x-circle';
                         cancelInfo.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between">
                             <span style="color:var(--text-dim);font-size:13px;font-weight:700">Abonelik Yönetimi</span>
                             <button class="btn-ghost" onclick="cancelSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--danger);border-color:rgba(239,71,111,0.3)">
-                                <i class="bi bi-x-circle" style="margin-right:4px"></i>İptal Et
+                                <i class="bi ${manageIcon}" style="margin-right:4px"></i>${manageLabel}
                             </button>
                         </div>`;
+
                     }
                 } else {
                     document.getElementById('premiumDaysRow').style.display = 'none';
@@ -1174,15 +1177,19 @@
                 document.getElementById('settingsDate').textContent = new Date(me.user.created_at).toLocaleDateString('tr-TR');
 
                 // Check URL for payment callback
-                if (window.location.hash.includes('status=success')) {
-                    showToast('🎉 Premium aboneliğiniz aktif!', 'success');
-                    window.location.hash = '';
+                const currentUrl = new URL(window.location.href);
+                if (currentUrl.searchParams.get('checkout') === 'success' || window.location.hash.includes('status=success')) {
+                    showToast('Ödeme alındı. Premium aktivasyonu birkaç saniye içinde tamamlanacak.', 'success');
+                    currentUrl.searchParams.delete('checkout');
+                    history.replaceState({}, '', currentUrl.pathname + (currentUrl.searchParams.toString() ? '?' + currentUrl.searchParams.toString() : '') + (window.location.hash.includes('status=success') ? '' : window.location.hash));
+                    await waitForPremiumActivation();
+                    if (window.location.hash.includes('status=success')) window.location.hash = '';
                 } else if (window.location.hash.includes('status=error')) {
-                    showToast('❌ Ödeme başarısız oldu.', 'danger');
+                    showToast('Ödeme başarısız oldu.', 'danger');
                     window.location.hash = '';
                 }
 
-                document.getElementById('upgradePayBtn')?.addEventListener('click', initIyzicoPayment);
+                document.getElementById('upgradePayBtn')?.addEventListener('click', initPremiumCheckout);
                 document.getElementById('closeModalBtn')?.addEventListener('click', closeUpgradeModal);
                 document.getElementById('changePwdBtn')?.addEventListener('click', changePassword);
                 document.getElementById('submitFeedbackBtn')?.addEventListener('click', submitFeedback);
@@ -1208,7 +1215,7 @@
             }
         }
 
-        // ──── NAVIGATION ────
+        // â”€â”€â”€â”€ NAVIGATION â”€â”€â”€â”€
         function showPage(name) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             const target = document.getElementById(`page-${name}`);
@@ -1219,7 +1226,7 @@
             closeSidebar();
         }
 
-        // ──── SIDEBAR ────
+        // â”€â”€â”€â”€ SIDEBAR â”€â”€â”€â”€
         document.getElementById('hamburgerBtn').addEventListener('click', () => {
             document.getElementById('sidebar').classList.toggle('open');
             document.getElementById('sidebarOverlay').classList.toggle('show');
@@ -1230,7 +1237,7 @@
             document.getElementById('sidebarOverlay').classList.remove('show');
         }
 
-        // ──── TOAST ────
+        // â”€â”€â”€â”€ TOAST â”€â”€â”€â”€
         function showToast(msg, type = 'info') {
             const c = document.getElementById('toastContainer');
             const t = document.createElement('div');
@@ -1240,18 +1247,18 @@
             setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 4000);
         }
 
-        // ──── UPGRADE MODAL ────
+        // â”€â”€â”€â”€ UPGRADE MODAL â”€â”€â”€â”€
         function openUpgradeModal() { document.getElementById('upgradeModal').style.display = 'flex'; }
         function closeUpgradeModal() { document.getElementById('upgradeModal').style.display = 'none'; }
 
-        // ──── TIMER ────
+        // â”€â”€â”€â”€ TIMER â”€â”€â”€â”€
         let warning2MinShown = false, warning1MinShown = false;
         function formatT(s) { return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`; }
         function updateLiveTimer() {
             const rem = Math.max(0, liveSeconds - liveUsed);
             const txt = formatT(rem);
             document.getElementById('timerText').textContent = txt;
-            if (rem === 120 && !warning2MinShown) { warning2MinShown = true; showToast('⚠️ Sadece 2 dakika kaldı!', 'warning'); }
+            if (rem === 120 && !warning2MinShown) { warning2MinShown = true; showToast('⚠️ ï¸ Sadece 2 dakika kaldı!', 'warning'); }
             if (rem <= 60 && !warning1MinShown && rem > 0) { warning1MinShown = true; showToast('🚨 Son 1 dakika!', 'danger'); }
             const pill = document.getElementById('timerPill');
             pill.classList.remove('warning', 'expired');
@@ -1289,7 +1296,7 @@
             }, 30000);
         }
 
-        // ──── EXAM CARDS ────
+        // â”€â”€â”€â”€ EXAM CARDS â”€â”€â”€â”€
         const examColors = ['#4361ee', '#06d6a0', '#ef476f', '#f9a826', '#7b2fbe', '#00b4d8', '#ff6b6b', '#48bfe3', '#e77f67', '#38b000'];
         const typeColors = {
             'Vize': { bg: 'rgba(67,97,238,0.15)', color: '#4361ee' },
@@ -1298,7 +1305,7 @@
             'Deneme': { bg: 'rgba(6,214,160,0.15)', color: '#06d6a0' },
             'Çıkmış Sorular': { bg: 'rgba(123,47,190,0.15)', color: '#7b2fbe' }
         };
-        const examIcons = ['📄', '📋', '🔬', '📝', '📊', '🧪', '📚', '🔖', '🎯', '💡'];
+        const examIcons = ['📄', '📋', '🔬', '📏', '📊', '🧫', '📚', '🔖', '🎯', '💡'];
 
         async function loadExams() {
             try {
@@ -1394,24 +1401,28 @@
             });
         }
 
-        // ──── CANCEL SUBSCRIPTION ────
+        // â”€â”€â”€â”€ CANCEL SUBSCRIPTION â”€â”€â”€â”€
         async function cancelSubscription() {
-            if (!confirm('Premium aboneliğinizi iptal etmek istediğinize emin misiniz?\n\nAboneliğiniz süresi dolana kadar aktif kalacaktır.')) return;
+            if (!confirm('Premium abonelik yönetimi açılacak. Devam etmek istiyor musunuz?')) return;
             try {
                 const res = await API('/api/subscription/cancel', { method: 'POST' });
                 if (res.error) {
-                    showToast('❌ ' + res.error, 'danger');
+                    showToast('Abonelik yonetimi acilamadi: ' + res.error, 'danger');
+                } else if (res.redirectUrl) {
+                    window.location.href = res.redirectUrl;
                 } else {
-                    showToast('✅ Aboneliğiniz iptal edildi. Süresi dolana kadar kullanmaya devam edebilirsiniz.', 'success');
+                    showToast(res.message || 'Abonelik guncellendi.', 'success');
                     setTimeout(() => window.location.reload(), 1500);
                 }
             } catch (err) {
-                showToast('❌ Abonelik iptal edilemedi.', 'danger');
+                showToast('Abonelik yonetimi acilamadi.', 'danger');
             }
         }
 
         // ──── COURSES (DERSLER) ────
-        // ──── COURSES (DERSLER) ────
+
+        // â”€â”€â”€â”€ COURSES (DERSLER) â”€â”€â”€â”€
+        // â”€â”€â”€â”€ COURSES (DERSLER) â”€â”€â”€â”€
         let activeCourseTermFilter = 'all';
 
         const courseTermMap = {
@@ -1574,7 +1585,7 @@
             showPage('course-detail');
         }
 
-        // ──── QUIZ ────
+        // â”€â”€â”€â”€ QUIZ â”€â”€â”€â”€
         async function startExamQuiz(examId) {
             quizQuestions = await API(`/api/quiz/exam/${examId}`);
             if (!quizQuestions.length) { showToast('Bu sınavda soru bulunamadı.', 'warning'); return; }
@@ -1668,7 +1679,7 @@
             showPage('exams');
         }
 
-        // ──── MISTAKES ────
+        // â”€â”€â”€â”€ MISTAKES â”€â”€â”€â”€
         async function loadMistakeCount() {
             try {
                 const mistakes = await API('/api/quiz/mistakes');
@@ -1704,7 +1715,7 @@
             showQuestion();
         }
 
-        // ──── PASSWORD CHANGE ────
+        // â”€â”€â”€â”€ PASSWORD CHANGE â”€â”€â”€â”€
         async function changePassword() {
             const cur = document.getElementById('currentPassword').value;
             const nw = document.getElementById('newPassword').value;
@@ -1716,14 +1727,14 @@
             try {
                 const res = await API('/api/user/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
                 if (res.error) { msg.innerHTML = `<span style="color:var(--danger)">${res.error}</span>`; return; }
-                msg.innerHTML = '<span style="color:var(--secondary)">✓ Şifre başarıyla güncellendi!</span>';
+                msg.innerHTML = '<span style="color:var(--secondary)">✓ Åifre başarıyla güncellendi!</span>';
                 document.getElementById('currentPassword').value = '';
                 document.getElementById('newPassword').value = '';
                 document.getElementById('confirmPassword').value = '';
             } catch (e) { msg.innerHTML = '<span style="color:var(--danger)">Bir hata oluştu.</span>'; }
         }
 
-        // ──── FEEDBACK ────
+        // â”€â”€â”€â”€ FEEDBACK â”€â”€â”€â”€
         async function submitFeedback() {
             const subject = document.getElementById('feedbackSubject').value;
             const message = document.getElementById('feedbackMessage').value;
@@ -1737,32 +1748,95 @@
             } catch (e) { msg.innerHTML = '<span style="color:var(--danger)">Bir hata oluştu.</span>'; }
         }
 
-        // ──── IYZICO PAYMENT ────
-        async function initIyzicoPayment() {
+        async function waitForPremiumActivation(maxAttempts = 10, delayMs = 2500) {
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                try {
+                    const me = await API('/api/me', { noModal: true });
+                    if (me.hasActiveSubscription) {
+                        showToast('Premium hesabınız aktif edildi.', 'success');
+                        setTimeout(() => window.location.reload(), 800);
+                        return true;
+                    }
+                } catch (e) {
+                    // Ignore transient polling errors and keep waiting for webhook sync.
+                }
+                await new Promise(resolve => setTimeout(resolve, delayMs));
+            }
+            showToast('Ödeme alındı. Premium aktivasyonu hala bekleniyor, sayfayı biraz sonra yenileyin.', 'warning');
+            return false;
+        }
+
+        // ---- LEMON SQUEEZY CHECKOUT ----
+
+        async function initPremiumCheckout() {
             const btn = document.getElementById('upgradePayBtn');
             btn.disabled = true;
             btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Yükleniyor...';
             try {
                 const res = await API('/api/payment/initialize', { method: 'POST' });
-                if (res.checkoutFormContent) {
-                    const container = document.getElementById('iyzicoFormContainer');
-                    container.style.display = 'block';
-                    container.innerHTML = res.checkoutFormContent;
-                    btn.style.display = 'none';
-                    // iyzico injects its own scripts here
+                if (!res.checkoutUrl) throw new Error(res.details || 'Checkout URL alınamadı.');
+
+                if (window.LemonSqueezy?.Url?.Open) {
+                    window.LemonSqueezy.Url.Open(res.checkoutUrl);
                 } else {
-                    showToast('Ödeme formu oluşturulamadı.', 'danger');
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Geç';
+                    window.location.href = res.checkoutUrl;
+                    return;
                 }
             } catch (e) {
                 showToast('Ödeme başlatılamadı: ' + e.message, 'danger');
+            } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Geç';
             }
         }
 
-        // ──── QUIZ: Block on expired ────
+        // â”€â”€â”€â”€ QUIZ: Block on expired â”€â”€â”€â”€
+        async function initPremiumCheckout() {
+            const btn = document.getElementById('upgradePayBtn');
+            const authToken = localStorage.getItem('token');
+
+            if (!authToken) {
+                showToast('Premium satin almak icin once giris yapmalisiniz.', 'warning');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> YÃ¼kleniyor...';
+            try {
+                // Keep the user on the page if checkout auth fails instead of forcing a login redirect.
+                const response = await fetch('/api/payment/initialize', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const res = await response.json().catch(() => ({}));
+
+                if (response.status === 401) {
+                    throw new Error('Oturum dogrulanamadi. Sayfayi yenileyip tekrar deneyin.');
+                }
+
+                if (!response.ok) {
+                    throw new Error(res.details || res.error || 'Checkout URL alinamadi.');
+                }
+
+                if (!res.checkoutUrl) throw new Error(res.details || 'Checkout URL alinamadi.');
+
+                if (window.LemonSqueezy?.Url?.Open) {
+                    window.LemonSqueezy.Url.Open(res.checkoutUrl);
+                } else {
+                    window.location.href = res.checkoutUrl;
+                    return;
+                }
+            } catch (e) {
+                showToast('Odeme baslatilamadi: ' + e.message, 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a GeÃ§';
+            }
+        }
+
         const origStartExamQuiz = startExamQuiz;
         startExamQuiz = async function (examId) {
             if (!isUnlimited && liveUsed >= liveSeconds) {
@@ -1781,10 +1855,10 @@
             return origStartMistakeReview();
         };
 
-        // ──── LOGOUT ────
+        // â”€â”€â”€â”€ LOGOUT â”€â”€â”€â”€
         function logout() { localStorage.clear(); window.location.href = '/login.html'; }
 
-        // ──── GO ────
+        // â”€â”€â”€â”€ GO â”€â”€â”€â”€
         init();
     </script>
 </body>

@@ -203,7 +203,12 @@ export default function Scraper() {
     async function clearLogs() {
         if (!window.confirm('Calisan isler haric tum gecmisi silmek istiyor musunuz?')) return
         try {
-            await api.post('/scraper/logs/clear')
+            try {
+                await api.post('/scraper/logs/clear')
+            } catch (err) {
+                if (err.response?.status !== 404) throw err
+                await api.post('/scraper/clear')
+            }
             await loadData(true)
         } catch (err) {
             alert(err.response?.data?.error || err.message || 'Islemler temizlenemedi')

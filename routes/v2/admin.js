@@ -48,7 +48,9 @@ function parsePage(v, fallback) {
 }
 
 function ensureUploadsDir() {
-    const uploadsDir = path.join(__dirname, '..', '..', 'public', 'uploads');
+    const uploadsDir = process.env.UPLOADS_DIR
+        ? path.resolve(process.env.UPLOADS_DIR)
+        : path.join(__dirname, '..', '..', 'public', 'uploads');
     if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
     return uploadsDir;
 }
@@ -185,7 +187,7 @@ router.get('/dashboard/metrics', async (req, res) => {
         });
     } catch (err) {
         console.error('Admin metrics error:', err);
-        res.status(500).json({ error: 'Metrikler alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Metrikler alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -247,7 +249,7 @@ router.get('/users', async (req, res) => {
         });
     } catch (err) {
         console.error('Admin users list error:', err);
-        res.status(500).json({ error: 'KullanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±cÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±lar listelenemedi.' });
+        res.status(500).json({ error: 'KullanÃƒÆ’ââ‚¬ÂÇšÂÂ±cÃƒÆ’ââ‚¬ÂÇšÂÂ±lar listelenemedi.' });
     }
 });
 
@@ -257,7 +259,7 @@ router.get('/universities', async (req, res) => {
         res.json(result.rows);
     } catch (err) {
         console.error('Universities error:', err);
-        res.status(500).json({ error: 'ÃƒÆ’Ã†â€™Ãƒâ€¦Ã¢â‚¬Å“niversiteler alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'ÃƒÆ’Ã†’Ç¦ââ‚¬Å“niversiteler alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -269,7 +271,7 @@ router.get('/departments', async (req, res) => {
         res.json(result.rows);
     } catch (err) {
         console.error('Departments error:', err);
-        res.status(500).json({ error: 'BÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¶lÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼mler alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'BÃƒÆ’Ã†’ÇšÂÂ¶lÃƒÆ’Ã†’ÇšÂÂ¼mler alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -282,10 +284,10 @@ router.post('/users', async (req, res) => {
         } = req.body || {};
 
         if (!email || !password || !first_name || !last_name) {
-            return res.status(400).json({ error: 'E-posta, ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸ifre, ad ve soyad zorunludur.' });
+            return res.status(400).json({ error: 'E-posta, ÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸ifre, ad ve soyad zorunludur.' });
         }
         if (String(password).length < 6) {
-            return res.status(400).json({ error: 'ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Âifre en az 6 karakter olmalÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±dÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±r.' });
+            return res.status(400).json({ error: 'ÃƒÆ’ââ‚¬Â¦ÇšÂÂifre en az 6 karakter olmalÃƒÆ’ââ‚¬ÂÇšÂÂ±dÃƒÆ’ââ‚¬ÂÇšÂÂ±r.' });
         }
 
         await client.query('BEGIN');
@@ -293,7 +295,7 @@ router.post('/users', async (req, res) => {
         const exists = await client.query('SELECT id FROM users WHERE email = $1', [email]);
         if (exists.rows.length > 0) {
             await client.query('ROLLBACK');
-            return res.status(409).json({ error: 'Bu e-posta zaten kayÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±tlÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+            return res.status(409).json({ error: 'Bu e-posta zaten kayÃƒÆ’ââ‚¬ÂÇšÂÂ±tlÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
         }
 
         const hash = await bcrypt.hash(password, 10);
@@ -312,9 +314,9 @@ router.post('/users', async (req, res) => {
         await client.query('ROLLBACK').catch(() => { });
         console.error('Create user error:', err);
         if (err.code === 'PREMIUM_PLAN_NOT_FOUND') {
-            return res.status(400).json({ error: 'Aktif bir premium plan bulunamadÃƒâ€Ã‚Â±. ÃƒÆ’Ã¢â‚¬â€œnce planlar ekranÃƒâ€Ã‚Â±ndan premium planÃƒâ€Ã‚Â± aktif edin.' });
+            return res.status(400).json({ error: 'Aktif bir premium plan bulunamadÇÂÂ±. ÃƒÆ’ââ‚¬“nce planlar ekranÇÂÂ±ndan premium planÇÂÂ± aktif edin.' });
         }
-        res.status(500).json({ error: 'KullanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±cÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± oluÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸turulamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'KullanÃƒÆ’ââ‚¬ÂÇšÂÂ±cÃƒÆ’ââ‚¬ÂÇšÂÂ± oluÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸turulamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     } finally {
         client.release();
     }
@@ -352,9 +354,9 @@ router.put('/users/:id', async (req, res) => {
         await client.query('ROLLBACK').catch(() => { });
         console.error('Update user error:', err);
         if (err.code === 'PREMIUM_PLAN_NOT_FOUND') {
-            return res.status(400).json({ error: 'Aktif bir premium plan bulunamadÃƒâ€Ã‚Â±. ÃƒÆ’Ã¢â‚¬â€œnce planlar ekranÃƒâ€Ã‚Â±ndan premium planÃƒâ€Ã‚Â± aktif edin.' });
+            return res.status(400).json({ error: 'Aktif bir premium plan bulunamadÇÂÂ±. ÃƒÆ’ââ‚¬“nce planlar ekranÇÂÂ±ndan premium planÇÂÂ± aktif edin.' });
         }
-        res.status(500).json({ error: 'KullanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±cÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'KullanÃƒÆ’ââ‚¬ÂÇšÂÂ±cÃƒÆ’ââ‚¬ÂÇšÂÂ± gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     } finally {
         client.release();
     }
@@ -365,7 +367,7 @@ router.put('/users/:id/toggle-status', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Toggle user status error:', err);
-        res.status(500).json({ error: 'KullanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±cÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± durumu gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'KullanÃƒÆ’ââ‚¬ÂÇšÂÂ±cÃƒÆ’ââ‚¬ÂÇšÂÂ± durumu gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -373,14 +375,14 @@ router.put('/users/:id/reset-password', async (req, res) => {
     try {
         const { new_password } = req.body || {};
         if (!new_password || String(new_password).length < 6) {
-            return res.status(400).json({ error: 'Yeni ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸ifre en az 6 karakter olmalÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±dÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±r.' });
+            return res.status(400).json({ error: 'Yeni ÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸ifre en az 6 karakter olmalÃƒÆ’ââ‚¬ÂÇšÂÂ±dÃƒÆ’ââ‚¬ÂÇšÂÂ±r.' });
         }
         const hash = await bcrypt.hash(new_password, 10);
         await query('UPDATE users SET password_hash = $2 WHERE id = $1', [req.params.id, hash]);
         res.json({ success: true });
     } catch (err) {
         console.error('Reset password error:', err);
-        res.status(500).json({ error: 'ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Âifre sÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±fÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±rlanamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'ÃƒÆ’ââ‚¬Â¦ÇšÂÂifre sÃƒÆ’ââ‚¬ÂÇšÂÂ±fÃƒÆ’ââ‚¬ÂÇšÂÂ±rlanamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -390,7 +392,7 @@ router.delete('/users/:id', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Delete user error:', err);
-        res.status(500).json({ error: 'KullanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±cÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± silinemedi.' });
+        res.status(500).json({ error: 'KullanÃƒÆ’ââ‚¬ÂÇšÂÂ±cÃƒÆ’ââ‚¬ÂÇšÂÂ± silinemedi.' });
     }
 });
 
@@ -401,7 +403,7 @@ router.get('/plans', async (req, res) => {
         res.json(result.rows);
     } catch (err) {
         console.error('Plans list error:', err);
-        res.status(500).json({ error: 'Planlar alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Planlar alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -409,7 +411,7 @@ router.post('/plans', async (req, res) => {
     try {
         const { name, monthly_price, daily_free_minutes = 10, is_active = true } = req.body || {};
         if (!name || monthly_price === undefined) {
-            return res.status(400).json({ error: 'Plan adÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± ve aylÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±k ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼cret zorunludur.' });
+            return res.status(400).json({ error: 'Plan adÃƒÆ’ââ‚¬ÂÇšÂÂ± ve aylÃƒÆ’ââ‚¬ÂÇšÂÂ±k ÃƒÆ’Ã†’ÇšÂÂ¼cret zorunludur.' });
         }
         const ins = await query(`
             INSERT INTO subscription_plans (name, monthly_price, daily_free_minutes, is_active)
@@ -423,7 +425,7 @@ router.post('/plans', async (req, res) => {
         res.status(201).json(ins.rows[0]);
     } catch (err) {
         console.error('Create plan error:', err);
-        res.status(500).json({ error: 'Plan oluÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸turulamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Plan oluÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸turulamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -443,7 +445,7 @@ router.put('/plans/:id', async (req, res) => {
         `, [id, name || null, monthly_price, daily_free_minutes, is_active]);
 
         if (updated.rows.length === 0) {
-            return res.status(404).json({ error: 'Plan bulunamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+            return res.status(404).json({ error: 'Plan bulunamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
         }
 
         if (updated.rows[0].is_active && updated.rows[0].monthly_price !== undefined) {
@@ -453,7 +455,7 @@ router.put('/plans/:id', async (req, res) => {
         res.json(updated.rows[0]);
     } catch (err) {
         console.error('Update plan error:', err);
-        res.status(500).json({ error: 'Plan gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'Plan gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -485,7 +487,7 @@ router.get('/subscriptions', async (req, res) => {
         });
     } catch (err) {
         console.error('Subscriptions list error:', err);
-        res.status(500).json({ error: 'Abonelikler alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Abonelikler alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -502,7 +504,7 @@ router.put('/subscriptions/:id', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Update subscription error:', err);
-        res.status(500).json({ error: 'Abonelik gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'Abonelik gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -515,7 +517,7 @@ router.get('/settings', async (req, res) => {
         res.json(settings);
     } catch (err) {
         console.error('Settings read error:', err);
-        res.status(500).json({ error: 'Ayarlar alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Ayarlar alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -526,10 +528,10 @@ router.put('/settings', async (req, res) => {
         for (const key of keys) {
             await setSetting(key, payload[key]);
         }
-        res.json({ success: true, message: 'Ayarlar gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellendi.' });
+        res.json({ success: true, message: 'Ayarlar gÃƒÆ’Ã†’ÇšÂÂ¼ncellendi.' });
     } catch (err) {
         console.error('Settings update error:', err);
-        res.status(500).json({ error: 'Ayarlar gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'Ayarlar gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -537,11 +539,11 @@ router.get('/profile', async (req, res) => {
     try {
         const adminId = req.user.id || req.user.userId;
         const result = await query('SELECT id, email, first_name, last_name, role FROM users WHERE id = $1', [adminId]);
-        if (!result.rows.length) return res.status(404).json({ error: 'Admin bulunamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        if (!result.rows.length) return res.status(404).json({ error: 'Admin bulunamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
         res.json(result.rows[0]);
     } catch (err) {
         console.error('Get admin profile error:', err);
-        res.status(500).json({ error: 'Admin profili alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Admin profili alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -550,19 +552,19 @@ router.put('/profile', async (req, res) => {
         const adminId = req.user.id || req.user.userId;
         const { email, first_name, last_name, current_password, new_password } = req.body || {};
         const current = await query('SELECT id, email, password_hash FROM users WHERE id = $1', [adminId]);
-        if (!current.rows.length) return res.status(404).json({ error: 'Admin bulunamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        if (!current.rows.length) return res.status(404).json({ error: 'Admin bulunamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
         const admin = current.rows[0];
 
         if (email && email !== admin.email) {
             const exists = await query('SELECT id FROM users WHERE email = $1 AND id <> $2', [email, adminId]);
-            if (exists.rows.length > 0) return res.status(409).json({ error: 'Bu e-posta zaten kullanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±mda.' });
+            if (exists.rows.length > 0) return res.status(409).json({ error: 'Bu e-posta zaten kullanÃƒÆ’ââ‚¬ÂÇšÂÂ±mda.' });
         }
 
         if (new_password) {
-            if (!current_password) return res.status(400).json({ error: 'Mevcut ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸ifre zorunludur.' });
+            if (!current_password) return res.status(400).json({ error: 'Mevcut ÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸ifre zorunludur.' });
             const ok = await bcrypt.compare(current_password, admin.password_hash);
-            if (!ok) return res.status(400).json({ error: 'Mevcut ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸ifre hatalÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
-            if (String(new_password).length < 6) return res.status(400).json({ error: 'Yeni ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸ifre en az 6 karakter olmalÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±dÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±r.' });
+            if (!ok) return res.status(400).json({ error: 'Mevcut ÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸ifre hatalÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
+            if (String(new_password).length < 6) return res.status(400).json({ error: 'Yeni ÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸ifre en az 6 karakter olmalÃƒÆ’ââ‚¬ÂÇšÂÂ±dÃƒÆ’ââ‚¬ÂÇšÂÂ±r.' });
             const newHash = await bcrypt.hash(new_password, 10);
             await query('UPDATE users SET password_hash = $2 WHERE id = $1', [adminId, newHash]);
         }
@@ -579,7 +581,7 @@ router.put('/profile', async (req, res) => {
         res.json({ success: true, user: updated.rows[0] });
     } catch (err) {
         console.error('Update admin profile error:', err);
-        res.status(500).json({ error: 'Admin profili gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'Admin profili gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -591,7 +593,7 @@ router.get('/branding', async (req, res) => {
         res.json(branding);
     } catch (err) {
         console.error('Get branding error:', err);
-        res.status(500).json({ error: 'Marka ayarlarÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Marka ayarlarÃƒÆ’ââ‚¬ÂÇšÂÂ± alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -603,7 +605,7 @@ router.put('/branding', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Update branding error:', err);
-        res.status(500).json({ error: 'Marka ayarlarÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â± gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'Marka ayarlarÃƒÆ’ââ‚¬ÂÇšÂÂ± gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -611,10 +613,10 @@ router.post('/branding/upload', async (req, res) => {
     try {
         const { type, file_name, file_data } = req.body || {};
         if (!type || !['logo', 'favicon'].includes(type)) {
-            return res.status(400).json({ error: 'Dosya tÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼rÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ geÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§ersiz.' });
+            return res.status(400).json({ error: 'Dosya tÃƒÆ’Ã†’ÇšÂÂ¼rÃƒÆ’Ã†’ÇšÂÂ¼ geÃƒÆ’Ã†’ÇšÂÂ§ersiz.' });
         }
         const parsed = dataUrlToBuffer(file_data);
-        if (!parsed) return res.status(400).json({ error: 'Dosya verisi geÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§ersiz.' });
+        if (!parsed) return res.status(400).json({ error: 'Dosya verisi geÃƒÆ’Ã†’ÇšÂÂ§ersiz.' });
 
         const uploadsDir = ensureUploadsDir();
         const safeExt = path.extname(String(file_name || '')).replace(/[^a-zA-Z0-9.]/g, '').toLowerCase();
@@ -630,7 +632,7 @@ router.post('/branding/upload', async (req, res) => {
         res.json({ success: true, url: publicUrl });
     } catch (err) {
         console.error('Branding upload error:', err);
-        res.status(500).json({ error: 'Dosya yÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼klenemedi.' });
+        res.status(500).json({ error: 'Dosya yÃƒÆ’Ã†’ÇšÂÂ¼klenemedi.' });
     }
 });
 
@@ -652,7 +654,7 @@ router.get('/messages', async (req, res) => {
         });
     } catch (err) {
         console.error('Messages list error:', err);
-        res.status(500).json({ error: 'Mesajlar alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Mesajlar alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -663,7 +665,7 @@ router.put('/messages/:id/status', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Message status update error:', err);
-        res.status(500).json({ error: 'Mesaj durumu gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¼ncellenemedi.' });
+        res.status(500).json({ error: 'Mesaj durumu gÃƒÆ’Ã†’ÇšÂÂ¼ncellenemedi.' });
     }
 });
 
@@ -671,7 +673,7 @@ router.put('/messages/:id/reply', async (req, res) => {
     try {
         const { reply } = req.body || {};
         if (!reply || !String(reply).trim()) {
-            return res.status(400).json({ error: 'YanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±t metni boÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€¦Ã‚Â¸ olamaz.' });
+            return res.status(400).json({ error: 'YanÃƒÆ’ââ‚¬ÂÇšÂÂ±t metni boÃƒÆ’ââ‚¬Â¦Ç¦ÂÂ¸ olamaz.' });
         }
         await query(`
             UPDATE contact_messages
@@ -681,7 +683,7 @@ router.put('/messages/:id/reply', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Message reply error:', err);
-        res.status(500).json({ error: 'Mesaj yanÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±tlanamadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'Mesaj yanÃƒÆ’ââ‚¬ÂÇšÂÂ±tlanamadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -714,7 +716,7 @@ router.get('/data/stats', async (req, res) => {
         });
     } catch (err) {
         console.error('Data stats error:', err);
-        res.status(500).json({ error: 'ÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â°statistikler alÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±namadÃƒÆ’Ã¢â‚¬ÂÃƒâ€šÃ‚Â±.' });
+        res.status(500).json({ error: 'ÃƒÆ’ââ‚¬ÂÇšÂÂ°statistikler alÃƒÆ’ââ‚¬ÂÇšÂÂ±namadÃƒÆ’ââ‚¬ÂÇšÂÂ±.' });
     }
 });
 
@@ -724,7 +726,7 @@ router.get('/scraper/logs', async (req, res) => {
         await query(`
             UPDATE scraper_logs
             SET status = 'error',
-                error_message = COALESCE(error_message, 'Ã„Â°Ã…Å¸lem yarÃ„Â±da kaldÃ„Â± (sunucu yeniden baÃ…Å¸latÃ„Â±lmÃ„Â±Ã…Å¸ olabilir).')
+                error_message = COALESCE(error_message, 'İşlem yarıda kaldı (sunucu yeniden başlatılmış olabilir).')
             WHERE status = 'running'
               AND created_at < NOW() - INTERVAL '30 minutes'
         `);
@@ -775,7 +777,7 @@ router.get('/scraper/logs', async (req, res) => {
         res.json(rows);
     } catch (err) {
         console.error('Scraper logs error:', err);
-        res.status(500).json({ error: 'Scraper loglarÃƒâ€Ã‚Â± alÃƒâ€Ã‚Â±namadÃƒâ€Ã‚Â±.' });
+        res.status(500).json({ error: 'Scraper loglarÇÂÂ± alÇÂÂ±namadÇÂÂ±.' });
     }
 });
 
@@ -784,7 +786,7 @@ router.post('/scraper/start', async (req, res) => {
         const schoolKey = normalizeScrapeJobKey(req.body?.university_key || req.body?.university || '');
         const jobKey = schoolKey;
         if (runningScrapeJobs.has(jobKey)) {
-            return res.status(409).json({ error: 'Bu kaynak iÃƒÆ’Ã‚Â§in aktif bir scraper iÃƒâ€¦Ã…Â¸i zaten ÃƒÆ’Ã‚Â§alÃƒâ€Ã‚Â±Ãƒâ€¦Ã…Â¸Ãƒâ€Ã‚Â±yor.' });
+            return res.status(409).json({ error: 'Bu kaynak için aktif bir scraper işi zaten çalÇÂÂ±şÇÂÂ±yor.' });
         }
 
         const beforeQ = await query('SELECT COUNT(*)::int AS count FROM questions');
@@ -904,7 +906,7 @@ router.post('/scraper/start', async (req, res) => {
                         duration_seconds = $2,
                         error_message = $3
                     WHERE id = $1
-                `, [logId, duration, String(spawnErr?.message || 'Scraper process baÃƒâ€¦Ã…Â¸latÃƒâ€Ã‚Â±lamadÃƒâ€Ã‚Â±').slice(0, 2000)]);
+                `, [logId, duration, String(spawnErr?.message || 'Scraper process başlatÇÂÂ±lamadÇÂÂ±').slice(0, 2000)]);
             } catch (e) {
                 console.error('Scraper spawn error finalize failed:', e);
             } finally {
@@ -960,7 +962,7 @@ router.post('/scraper/start', async (req, res) => {
         res.json({ success: true, log_id: logId, pid: child.pid });
     } catch (err) {
         console.error('Start scraper error:', err);
-        res.status(500).json({ error: 'Veri ÃƒÆ’Ã‚Â§ekme baÃƒâ€¦Ã…Â¸latÃƒâ€Ã‚Â±lamadÃƒâ€Ã‚Â±.' });
+        res.status(500).json({ error: 'Veri çekme başlatÇÂÂ±lamadÇÂÂ±.' });
     }
 });
 
@@ -1035,4 +1037,15 @@ router.post('/scraper/logs/clear', async (req, res) => {
     }
 });
 
+router.post('/scraper/clear', async (req, res) => {
+    try {
+        await query('DELETE FROM scraper_logs WHERE status != $1', ['running']);
+        res.json({ success: true, message: 'Gecmis islemler temizlendi.' });
+    } catch (err) {
+        console.error('Clear scraper logs alias error:', err);
+        res.status(500).json({ error: 'Islemler temizlenemedi.' });
+    }
+});
+
 module.exports = router;
+

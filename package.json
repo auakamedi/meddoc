@@ -5,8 +5,14 @@
   "main": "server-v2.js",
   "scripts": {
     "start": "node server-v2.js",
+    "start:web": "node server-v2.js",
+    "start:cron": "node scripts/run-subscription-cron.js",
     "dev": "node server-v2.js",
-    "build": "cd admin-panel && npm install && npm run build",
+    "migrate": "node scripts/run-migrations.js",
+    "build:admin": "npm --prefix admin-panel run build",
+    "build": "npm run build:admin",
+    "infra:up": "docker compose up -d db redis",
+    "infra:down": "docker compose down",
     "test": "echo \"No tests\" && exit 0"
   },
   "keywords": [],
@@ -23,14 +29,12 @@
     "express": "^4.22.1",
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",
-    "iyzipay": "^2.0.65",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.1",
     "pdfkit": "^0.17.2",
     "pg": "^8.19.0",
     "redis": "^5.11.0",
-    "serverless-http": "^4.0.0",
     "zod": "^4.3.6"
   }
 }

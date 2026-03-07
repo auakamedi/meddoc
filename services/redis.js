@@ -1,7 +1,8 @@
 const { createClient } = require('redis');
+const { config } = require('../config');
 
 const client = createClient({
-    url: process.env.REDIS_URL || 'redis://localhost:6379'
+    url: config.redisUrl
 });
 
 client.on('error', (err) => console.error('Redis Client Error', err));
