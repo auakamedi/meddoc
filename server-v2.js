@@ -4,6 +4,7 @@ const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const compression = require('compression');
 const { migrateV2, query, closePool } = require('./db-v2');
 const { config, validateRuntimeConfig } = require('./config');
 
@@ -26,6 +27,10 @@ const corsOptions = config.allowedOrigins.length === 0
     };
 
 app.use(cors(corsOptions));
+
+// Enable gzip compression for better PageSpeed
+app.use(compression());
+
 app.use(express.json({
     limit: '200mb',
     verify: (req, res, buf) => {
@@ -98,11 +103,24 @@ app.use(async (req, res, next) => {
 
 const publicDir = path.join(__dirname, 'public');
 
+// Configure caching for assets to bump PageSpeed ratings
+const cacheControlConfig = {
+    maxAge: '86400000', // 1 day
+    setHeaders: function (res, filePath) {
+        if (filePath.endsWith('.css') || filePath.endsWith('.js') || filePath.endsWith('.woff2') || filePath.endsWith('.ttf') || filePath.endsWith('.png') || filePath.endsWith('.jpg') || filePath.endsWith('.jpeg')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000'); // 1 year for static assets
+        } else {
+            res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day for HTML and others
+        }
+    }
+};
+
 app.get('/', (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600'); // 1 hour for index.html as it changes sometimes
     res.sendFile(path.join(publicDir, 'index.html'));
 });
 
-app.use(express.static(publicDir));
+app.use(express.static(publicDir, cacheControlConfig));
 
 app.use('/api/v1/auth', require('./routes/v2/auth'));
 app.use('/api/v1/subscription', require('./routes/v2/subscription'));

@@ -17,14 +17,25 @@
     <meta property="og:type" content="website">
     <meta property="og:locale" content="tr_TR">
     <link rel="canonical" href="/">
+
+    <!-- Preconnect to external domains to speed up connection -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Load fonts more efficiently -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
     <link href="/css/style.css" rel="stylesheet">
+
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-G6V4RVLJN5"></script>
+    <script defer src="https://www.googletagmanager.com/gtag/js?id=G-G6V4RVLJN5"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
+        function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
 
         gtag('config', 'G-G6V4RVLJN5');
@@ -703,6 +714,7 @@
                     <button class="cat-pill" onclick="filterExams('Vize',this)">Vize</button>
                     <button class="cat-pill" onclick="filterExams('Final',this)">Final</button>
                     <button class="cat-pill" onclick="filterExams('Bütünleme',this)">Bütünleme</button>
+                    <button class="cat-pill" onclick="filterExams('Çıkmış Sorular',this)">Çıkmış Sorular</button>
 
                 </div>
             </div>
@@ -959,7 +971,7 @@
 
             <button class="btn-primary-custom" id="upgradePayBtn"
                 style="width:100%;padding:14px;font-size:16px;background:linear-gradient(135deg,#00c6ff,#0072ff);box-shadow:0 6px 16px rgba(0,198,255,0.4);border:none;color:#fff;font-weight:800;border-radius:12px;transition:all 0.3s ease;">
-                <i class="bi bi-stars"></i> Premium'a Geç
+                <i class="bi bi-stars"></i> Premium'a Ge&ccedil;
             </button>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yarın Tekrar Dene
@@ -1327,8 +1339,8 @@
         const examTypeLabels = {
             'Vize': 'Vize',
             'Final': 'Final',
-            'Butunleme': 'Butunleme',
-            'Cikmis Sorular': 'Cikmis Sorular'
+            'Butunleme': 'Bütünleme',
+            'Cikmis Sorular': 'Çıkmış Sorular'
         };
         const examIcons = ['📄', '📋', '🔬', '📏', '📊', '🧫', '📚', '🔖', '🎯', '💡'];
 
@@ -1479,7 +1491,8 @@
                     let hasGuz = false;
                     let hasBahar = false;
 
-                    cMap[e.course_name]?.exams.concat([e]).forEach(ex => {
+                    const existingExams = cMap[e.course_name] ? cMap[e.course_name].exams : [];
+                    existingExams.concat([e]).forEach(ex => {
                         const termLower = (ex.term || '').toLowerCase() + ' ' + (ex.type || '').toLowerCase();
                         if (termLower.includes('güz') || termLower.includes('guz')) hasGuz = true;
                         if (termLower.includes('bahar')) hasBahar = true;
@@ -1818,7 +1831,7 @@
                 showToast('Ödeme başlatılamadı: ' + e.message, 'danger');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Geç';
+                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Ge&ccedil;';
             }
         }
 
@@ -1865,7 +1878,7 @@
                 showToast('Odeme baslatilamadi: ' + e.message, 'danger');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Geç';
+                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Ge&ccedil;';
             }
         }
 
@@ -1896,8 +1909,3 @@
 </body>
 
 </html>
-
-
-
-
-
