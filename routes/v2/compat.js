@@ -8,6 +8,107 @@ const { cancelSubscription: cancelLemonSubscription, createCheckout, verifyWebho
 const { config } = require('../../config');
 
 const JWT_SECRET = config.jwtSecret;
+const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
+
+function normalizeTextForMatch(value = '') {
+    return String(value || '')
+        .toLocaleLowerCase('tr-TR')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+}
+
+function normalizeQuestionOptions(rawOptions) {
+    let opts = rawOptions;
+
+    if (typeof opts === 'string') {
+        try {
+            opts = JSON.parse(opts);
+        } catch (_) {
+            return { options: [], correctIdx: -1, correctLetter: null };
+        }
+    }
+
+    if (Array.isArray(opts)) {
+        const options = opts.map((value) => String(value || '').trim()).filter(Boolean);
+        return { options, correctIdx: -1, correctLetter: null };
+    }
+
+    if (!opts || typeof opts !== 'object') {
+        return { options: [], correctIdx: -1, correctLetter: null };
+    }
+
+    const optionMap = {};
+    OPTION_KEYS.forEach((key) => {
+        const value = opts[key] ?? opts[key.toLowerCase()];
+        if (value !== undefined && value !== null && String(value).trim()) {
+            optionMap[key] = String(value).trim();
+        }
+    });
+
+    let options = OPTION_KEYS.filter((key) => optionMap[key]).map((key) => optionMap[key]);
+
+    if (options.length === 0) {
+        const arraySource = Array.isArray(opts.options)
+            ? opts.options
+            : Array.isArray(opts.choices)
+                ? opts.choices
+                : Array.isArray(opts.answers)
+                    ? opts.answers
+                    : null;
+
+        if (arraySource) {
+            options = arraySource.map((value) => String(value || '').trim()).filter(Boolean);
+        } else {
+            options = Object.keys(opts)
+                .filter((key) => /^\d+$/.test(key))
+                .sort((a, b) => Number(a) - Number(b))
+                .map((key) => String(opts[key] || '').trim())
+                .filter(Boolean);
+        }
+    }
+
+    let correctIdx = -1;
+    let correctLetter = null;
+    const correctRaw = opts.correct ?? opts.correct_answer ?? opts.answer ?? opts.correctOption ?? opts.correct_option ?? null;
+
+    if (typeof correctRaw === 'number' && Number.isFinite(correctRaw)) {
+        if (correctRaw >= 0 && correctRaw < options.length) {
+            correctIdx = correctRaw;
+        } else if (correctRaw > 0 && correctRaw <= options.length) {
+            correctIdx = correctRaw - 1;
+        }
+    } else if (typeof correctRaw === 'string') {
+        const candidate = correctRaw.trim();
+        const upperCandidate = candidate.toUpperCase();
+        if (OPTION_KEYS.includes(upperCandidate)) {
+            correctIdx = OPTION_KEYS.indexOf(upperCandidate);
+        } else {
+            correctIdx = options.findIndex((value) => normalizeTextForMatch(value) === normalizeTextForMatch(candidate));
+        }
+    }
+
+    if (correctIdx >= 0 && correctIdx < OPTION_KEYS.length) {
+        correctLetter = OPTION_KEYS[correctIdx];
+    }
+
+    return { options, correctIdx, correctLetter };
+}
+
+function formatQuestionForClient(questionRow) {
+    const normalized = normalizeQuestionOptions(questionRow.options);
+    if (normalized.options.length < 2) return null;
+    if (normalized.correctIdx < 0 || normalized.correctIdx >= normalized.options.length) return null;
+
+    return {
+        id: questionRow.id,
+        question_text: questionRow.question_text,
+        options: normalized.options,
+        correct_idx: normalized.correctIdx,
+        explanation: questionRow.explanation || ''
+    };
+}
+
 
 // ============================================================
 // COMPATIBILITY ROUTES í¢ââ€šÂ¬ââ‚¬Â bridges old frontend API -> V2 backend
@@ -198,11 +299,9 @@ router.get('/data/exams', async (req, res) => {
             if (depts.rows.length > 0) deptId = depts.rows[0].id;
         }
 
-        let exams = [];
-        let hasDepartmentExams = false;
+        let exams;
         if (deptId) {
-            // Load exams for specific department
-            const deptExams = await query(`
+            exams = await query(`
                 SELECT e.id, e.year, e.term, e.type, c.name as course_name,
                        COUNT(q.id) as question_count
                 FROM exams e
@@ -212,17 +311,22 @@ router.get('/data/exams', async (req, res) => {
                 WHERE d.id = $1
                 GROUP BY e.id, e.year, e.term, e.type, c.name
                 HAVING COUNT(q.id) > 0
-                ORDER BY c.name, e.year DESC
+                ORDER BY c.name, e.year DESC, e.term, e.type
             `, [deptId]);
-
-            if (deptExams.rows.length > 0) {
-                exams = deptExams;
-                hasDepartmentExams = true;
-            }
-        }
-
-        if (!hasDepartmentExams) {
-            // Fallback: load ALL available exams when no department is set or empty department
+        } else if (uniId) {
+            exams = await query(`
+                SELECT e.id, e.year, e.term, e.type, c.name as course_name,
+                       COUNT(q.id) as question_count
+                FROM exams e
+                JOIN courses c ON c.id = e.course_id
+                JOIN departments d ON d.id = c.department_id
+                LEFT JOIN questions q ON q.exam_id = e.id
+                WHERE d.university_id = $1
+                GROUP BY e.id, e.year, e.term, e.type, c.name
+                HAVING COUNT(q.id) > 0
+                ORDER BY c.name, e.year DESC, e.term, e.type
+            `, [uniId]);
+        } else {
             exams = await query(`
                 SELECT e.id, e.year, e.term, e.type, c.name as course_name,
                        COUNT(q.id) as question_count
@@ -231,8 +335,7 @@ router.get('/data/exams', async (req, res) => {
                 LEFT JOIN questions q ON q.exam_id = e.id
                 GROUP BY e.id, e.year, e.term, e.type, c.name
                 HAVING COUNT(q.id) > 0
-                ORDER BY c.name, e.year DESC
-                LIMIT 200
+                ORDER BY c.name, e.year DESC, e.term, e.type
             `);
         }
 
@@ -268,27 +371,20 @@ router.get('/data/departments', async (req, res) => {
 router.get('/quiz/exam/:examId', async (req, res) => {
     try {
         const { examId } = req.params;
-        const limit = req.query.limit || 20;
+        const parsedLimit = Number.parseInt(req.query.limit, 10);
+        const params = [examId];
+        let limitClause = '';
+        if (Number.isFinite(parsedLimit) && parsedLimit > 0) {
+            params.push(parsedLimit);
+            limitClause = ' LIMIT $2';
+        }
+
         const questions = await query(`
             SELECT id, question_text, options, explanation FROM questions
-            WHERE exam_id = $1 ORDER BY RANDOM() LIMIT $2
-        `, [examId, limit]);
+            WHERE exam_id = $1 ORDER BY id${limitClause}
+        `, params);
 
-        // Parse options JSON and format for frontend
-        const formatted = questions.rows.map(q => {
-            let opts = q.options;
-            if (typeof opts === 'string') opts = JSON.parse(opts);
-            const correct = opts.correct;
-            const optArray = ['A', 'B', 'C', 'D', 'E'].filter(k => opts[k]).map(k => opts[k]);
-            const correctIdx = ['A', 'B', 'C', 'D', 'E'].indexOf(correct);
-            return {
-                id: q.id,
-                question_text: q.question_text,
-                options: optArray,
-                correct_idx: correctIdx >= 0 ? correctIdx : 0,
-                explanation: q.explanation || ''
-            };
-        });
+        const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);
 
         res.json(formatted);
     } catch (err) {
@@ -449,10 +545,12 @@ router.post('/quiz/answer', async (req, res) => {
         const qResult = await query('SELECT id, question_text, options, explanation FROM questions WHERE id = $1', [question_id]);
         if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadÇÂÂ±' });
         const q = qResult.rows[0];
-        let opts = q.options;
-        if (typeof opts === 'string') opts = JSON.parse(opts);
-        const correctLetter = opts.correct;
-        const correctIdx = ['A', 'B', 'C', 'D', 'E'].indexOf(correctLetter);
+        const normalized = normalizeQuestionOptions(q.options);
+        if (normalized.options.length < 2 || normalized.correctIdx < 0) {
+            return res.status(422).json({ error: 'Soru se?enekleri bozuk. Bu soru tekrar i?lenecek.' });
+        }
+        const correctLetter = normalized.correctLetter;
+        const correctIdx = normalized.correctIdx;
         const isCorrect = selected_idx === correctIdx;
 
         // Get course name for the question
@@ -495,19 +593,17 @@ router.get('/quiz/mistakes', async (req, res) => {
         `, [decoded.id]);
 
         const mistakes = result.rows.map(m => {
-            let opts = m.options;
-            if (typeof opts === 'string') opts = JSON.parse(opts);
-            const optArray = ['A', 'B', 'C', 'D', 'E'].filter(k => opts[k]).map(k => opts[k]);
+            const normalized = normalizeQuestionOptions(m.options);
             return {
                 question_id: m.question_id,
                 question_text: m.question_text,
-                options: optArray,
+                options: normalized.options,
                 selected_idx: m.selected_idx,
                 correct_idx: m.correct_idx,
                 course_name: m.course_name,
                 answered_at: m.answered_at
             };
-        });
+        }).filter(m => m.options.length >= 2);
         res.json(mistakes);
     } catch (err) {
         console.error('Mistakes error:', err);
@@ -530,14 +626,7 @@ router.get('/quiz/mistakes/review', async (req, res) => {
             ORDER BY ua.question_id, ua.answered_at DESC LIMIT $2
         `, [decoded.id, limit]);
 
-        const formatted = result.rows.map(q => {
-            let opts = q.options;
-            if (typeof opts === 'string') opts = JSON.parse(opts);
-            const correct = opts.correct;
-            const optArray = ['A', 'B', 'C', 'D', 'E'].filter(k => opts[k]).map(k => opts[k]);
-            const correctIdx = ['A', 'B', 'C', 'D', 'E'].indexOf(correct);
-            return { id: q.id, question_text: q.question_text, options: optArray, correct_idx: correctIdx >= 0 ? correctIdx : 0, explanation: q.explanation || '' };
-        });
+        const formatted = result.rows.map(formatQuestionForClient).filter(Boolean);
         res.json(formatted);
     } catch (err) {
         console.error('Mistakes review error:', err);
@@ -568,14 +657,7 @@ router.get('/quiz/questions', async (req, res) => {
             questions = await query('SELECT id, question_text, options, explanation FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
         }
 
-        const formatted = questions.rows.map(q => {
-            let opts = q.options;
-            if (typeof opts === 'string') opts = JSON.parse(opts);
-            const correct = opts.correct;
-            const optArray = ['A', 'B', 'C', 'D', 'E'].filter(k => opts[k]).map(k => opts[k]);
-            const correctIdx = ['A', 'B', 'C', 'D', 'E'].indexOf(correct);
-            return { id: q.id, question_text: q.question_text, options: optArray, correct_idx: correctIdx >= 0 ? correctIdx : 0, explanation: q.explanation || '' };
-        });
+        const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);
         res.json(formatted);
     } catch (err) {
         console.error('Questions error:', err);

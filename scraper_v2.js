@@ -23,6 +23,14 @@ const schools = {
 // ==================== HELPERS ====================
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+function normalizeScrapedText(value = '') {
+    return value
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+}
+
 function emitProgress(payload) {
     try {
         console.log(`__PROGRESS__ ${JSON.stringify(payload)}`);
@@ -44,6 +52,28 @@ async function fetchHTML(url) {
             throw err;
         }
     }
+}
+
+function inferExamMetadata(html, fallbackTerm = 'Bilinmiyor') {
+    const $ = cheerio.load(html);
+    const rawText = ($('.entry-content').text() || $('article').text() || $('body').text() || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const normalized = normalizeScrapedText(rawText);
+
+    const yearMatch = rawText.match(/(20\d{2})\s*[-?]\s*(20\d{2})/);
+    const year = yearMatch ? `${yearMatch[1]}-${yearMatch[2]}` : 'Bilinmiyor';
+
+    let term = fallbackTerm || 'Bilinmiyor';
+    if (normalized.includes('guz')) term = 'Guz';
+    else if (normalized.includes('bahar')) term = 'Bahar';
+
+    let type = 'Cikmis Sorular';
+    if (normalized.includes('butunleme')) type = 'Butunleme';
+    else if (normalized.includes('final')) type = 'Final';
+    else if (normalized.includes('vize') && !normalized.includes('vizyon')) type = 'Vize';
+
+    return { year, term, type };
 }
 
 // ==================== STEP 1: Get Departments from School Page ====================
@@ -168,7 +198,7 @@ function parseQuestions(html) {
         const qMatch = line.match(/^(?:#{1,4}\s*)?(\d+)\.\s+(.+)/);
         if (qMatch && !line.startsWith('Cevap')) {
             // Save previous question if exists
-            if (currentQ && currentQ.options.A) {
+            if (currentQ && Object.keys(currentQ.options).length >= 4 && currentQ.correct) {
                 questions.push(currentQ);
             }
             currentQ = {
@@ -202,7 +232,7 @@ function parseQuestions(html) {
     }
 
     // Push last question
-    if (currentQ && currentQ.options.A) {
+    if (currentQ && Object.keys(currentQ.options).length >= 4 && currentQ.correct) {
         questions.push(currentQ);
     }
 
@@ -210,14 +240,14 @@ function parseQuestions(html) {
 }
 
 function extractOptionsFromLine(q, text) {
-    // Parse "A) option1 B) option2 C) option3 D) option4 E) option5"
-    const optMatch = text.match(/([A-E])\)\s*([^A-E)]+?)(?=\s+[A-E]\)|$)/g);
-    if (optMatch) {
-        for (const opt of optMatch) {
-            const m = opt.match(/^([A-E])\)\s*(.+)/);
-            if (m) {
-                q.options[m[1]] = m[2].trim();
-            }
+    const regex = /(?:^|\s)([A-E])\)\s*([\s\S]*?)(?=(?:\s+[A-E]\)\s)|$)/g;
+    let match;
+
+    while ((match = regex.exec(text)) !== null) {
+        const key = match[1];
+        const value = match[2].replace(/\s+/g, ' ').trim();
+        if (value) {
+            q.options[key] = value;
         }
     }
 }
@@ -248,30 +278,72 @@ async function upsertCourse(deptId, name) {
 }
 
 async function upsertExam(courseId, year, term, type) {
+    const normalizedYear = year || 'Bilinmiyor';
+    const normalizedTerm = term || 'Bilinmiyor';
+    const normalizedType = type || 'Cikmis Sorular';
+
     const existing = await query(
         'SELECT id FROM exams WHERE course_id = $1 AND year = $2 AND term = $3 AND type = $4',
-        [courseId, year || 'Bilinmiyor', term || 'Bilinmiyor', type || 'Çıkmış Sorular']
+        [courseId, normalizedYear, normalizedTerm, normalizedType]
     );
     if (existing.rows.length > 0) return existing.rows[0].id;
+
+    const courseExams = await query(
+        'SELECT id FROM exams WHERE course_id = $1 ORDER BY created_at ASC',
+        [courseId]
+    );
+
+    if (courseExams.rows.length === 1) {
+        const repaired = await query(
+            'UPDATE exams SET year = $2, term = $3, type = $4 WHERE id = $1 RETURNING id',
+            [courseExams.rows[0].id, normalizedYear, normalizedTerm, normalizedType]
+        );
+        return repaired.rows[0].id;
+    }
+
     const res = await query(
         'INSERT INTO exams (course_id, year, term, type) VALUES ($1, $2, $3, $4) RETURNING id',
-        [courseId, year || 'Bilinmiyor', term || 'Bilinmiyor', type || 'Çıkmış Sorular']
+        [courseId, normalizedYear, normalizedTerm, normalizedType]
     );
     return res.rows[0].id;
 }
 
 async function insertQuestion(examId, questionText, options, correct) {
-    // Check if similiar question already exists (by first 100 chars)
     const prefix = questionText.substring(0, 100);
+    const normalizedOptions = JSON.stringify({ ...options, correct });
+    const explanation = `Do??ru Cevap: ${correct}`;
     const existing = await query(
-        'SELECT id FROM questions WHERE exam_id = $1 AND question_text LIKE $2',
+        'SELECT id, options FROM questions WHERE exam_id = $1 AND question_text LIKE $2',
         [examId, prefix + '%']
     );
-    if (existing.rows.length > 0) return { id: existing.rows[0].id, inserted: false };
+
+    if (existing.rows.length > 0) {
+        let existingOptions = existing.rows[0].options;
+        if (typeof existingOptions === 'string') {
+            try {
+                existingOptions = JSON.parse(existingOptions);
+            } catch (_) {
+                existingOptions = {};
+            }
+        }
+
+        const existingCount = Object.keys(existingOptions || {}).filter((key) => ['A', 'B', 'C', 'D', 'E'].includes(key)).length;
+        const incomingCount = Object.keys(options || {}).filter((key) => ['A', 'B', 'C', 'D', 'E'].includes(key)).length;
+        const missingCorrect = !(existingOptions && existingOptions.correct);
+
+        if (incomingCount > existingCount || missingCorrect) {
+            await query(
+                'UPDATE questions SET question_text = $2, options = $3, explanation = $4 WHERE id = $1',
+                [existing.rows[0].id, questionText, normalizedOptions, explanation]
+            );
+        }
+
+        return { id: existing.rows[0].id, inserted: false };
+    }
 
     const res = await query(
         'INSERT INTO questions (exam_id, question_text, options, explanation) VALUES ($1, $2, $3, $4) RETURNING id',
-        [examId, questionText, JSON.stringify({ ...options, correct }), `Doğru Cevap: ${correct}`]
+        [examId, questionText, normalizedOptions, explanation]
     );
     return { id: res.rows[0].id, inserted: true };
 }
@@ -368,15 +440,16 @@ async function main() {
                         await sleep(DELAY_MS);
                         const courseHtml = await fetchHTML(course.url);
                         const questions = parseQuestions(courseHtml);
+                        const examMeta = inferExamMetadata(courseHtml, course.term);
                         progress.questions_found += questions.length;
 
                         if (questions.length > 0) {
-                            // Determine year/term from course data
-                            const examId = await upsertExam(courseId, course.year, course.term, 'Çıkmış Sorular');
+
+                            const examId = await upsertExam(courseId, examMeta.year, examMeta.term, examMeta.type);
 
                             let insertedForCourse = 0;
                             for (const q of questions) {
-                                if (q.text && Object.keys(q.options).length >= 3) {
+                                if (q.text && q.correct && Object.keys(q.options).length >= 4) {
                                     const saved = await insertQuestion(examId, q.text, q.options, q.correct);
                                     if (saved.inserted) {
                                         stats.questions++;
@@ -385,7 +458,7 @@ async function main() {
                                     }
                                 }
                             }
-                            console.log(`       ✅ ${course.name}: ${questions.length} soru`);
+                            console.log(`       ✅ ${course.name}: ${questions.length} soru (${examMeta.type}, ${examMeta.term}, ${examMeta.year})`);
                             progress.last_course_questions = insertedForCourse;
                         } else {
                             progress.last_course_questions = 0;
