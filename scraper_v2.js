@@ -6,6 +6,7 @@
 
 const axios = require('axios');
 const cheerio = require('cheerio');
+const pdfDepartmentUrls = require('./pdf_department_urls.json');
 const { query, migrateV2 } = require('./db-v2');
 
 // ==================== CONFIGURATION ====================
@@ -78,6 +79,12 @@ function inferExamMetadata(html, fallbackTerm = 'Bilinmiyor') {
 
 // ==================== STEP 1: Get Departments from School Page ====================
 async function scrapeDepartments(schoolKey, school) {
+    const seededDepartments = pdfDepartmentUrls?.[schoolKey]?.departments || [];
+    if (seededDepartments.length > 0) {
+        console.log(`\nPDF bazl? b?l?m listesi kullan?l?yor: ${school.name} (${seededDepartments.length} b?l?m)`);
+        return seededDepartments;
+    }
+
     console.log(`\nğÅ¸“Å¡ ${school.name} — Bölümler çekiliyor...`);
     const html = await fetchHTML(school.url);
     const $ = cheerio.load(html);

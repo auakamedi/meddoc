@@ -14,6 +14,7 @@ const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const pdfDepartmentUrls = require('../pdf_department_urls.json');
 
 let cheerio;
 try { cheerio = require('cheerio'); } catch (e) { console.error('Cheerio gerekli: npm install cheerio'); process.exit(1); }
@@ -69,6 +70,12 @@ function fetchPage(url, retries = 2) {
 }
 
 const delay = ms => new Promise(r => setTimeout(r, ms));
+
+function getSeededDepartments(targetKey) {
+    const keyMap = { auzef: 'AUZEF', anadolu_aof: 'ANADOLU_AOF', ataturk_aof: 'ATATURK_AOF' };
+    const normalizedKey = keyMap[targetKey] || targetKey;
+    return pdfDepartmentUrls?.[normalizedKey]?.departments || [];
+}
 
 // ──────────── STEP 1: Parse university page → department links ────────────
 function parseDepartments(html, baseUrl) {
@@ -182,6 +189,25 @@ function parseQuestions(html, courseName, courseUrl) {
     let correctIdx = -1;
     let semester = detectSemester(fullText);
 
+    function normalizeQuestion(questionText, optionList) {
+        let normalizedQuestion = questionText;
+        let normalizedOptions = [...optionList];
+
+        if (normalizedOptions.length === 4) {
+            const inlineFirstOption = normalizedQuestion.match(/^(.*?)(A[\.\)]\s*.+)$/);
+            if (inlineFirstOption) {
+                const questionPart = inlineFirstOption[1].trim();
+                const firstOption = inlineFirstOption[2].replace(/^A[\.\)]\s*/, '').trim();
+                if (questionPart.length >= 10 && firstOption.length > 0) {
+                    normalizedQuestion = questionPart;
+                    normalizedOptions = [firstOption, ...normalizedOptions];
+                }
+            }
+        }
+
+        return { question_text: normalizedQuestion, options: normalizedOptions };
+    }
+
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
 
@@ -202,9 +228,10 @@ function parseQuestions(html, courseName, courseUrl) {
         if (qMatch) {
             // Save previous question
             if (currentQ && options.length >= 2) {
+                const normalized = normalizeQuestion(currentQ, options);
                 questions.push({
-                    question_text: currentQ,
-                    options: options,
+                    question_text: normalized.question_text,
+                    options: normalized.options,
                     correct_idx: Math.max(0, correctIdx),
                     semester: semester,
                     year: examYear
@@ -255,9 +282,10 @@ function parseQuestions(html, courseName, courseUrl) {
 
     // Push last question
     if (currentQ && options.length >= 2) {
+        const normalized = normalizeQuestion(currentQ, options);
         questions.push({
-            question_text: currentQ,
-            options: options,
+            question_text: normalized.question_text,
+            options: normalized.options,
             correct_idx: Math.max(0, correctIdx),
             semester: semester,
             year: ''
@@ -296,7 +324,35 @@ function detectSemester(text) {
 // ──────────── DATABASE ────────────
 function getDatabase() {
     const Database = require('better-sqlite3');
-    return new Database(DB_PATH);
+    const db = new Database(DB_PATH);
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            course_url TEXT NOT NULL DEFAULT '',
+            course_name TEXT NOT NULL DEFAULT '',
+            question_text TEXT NOT NULL,
+            options TEXT NOT NULL DEFAULT '[]',
+            correct_idx INTEGER NOT NULL DEFAULT 0,
+            explanation TEXT NOT NULL DEFAULT '',
+            source_url TEXT NOT NULL DEFAULT '',
+            hash TEXT UNIQUE NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS scrape_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            started_at TEXT NOT NULL DEFAULT (datetime('now')),
+            finished_at TEXT,
+            status TEXT NOT NULL DEFAULT 'running',
+            schools_processed INTEGER NOT NULL DEFAULT 0,
+            questions_added INTEGER NOT NULL DEFAULT 0,
+            questions_updated INTEGER NOT NULL DEFAULT 0,
+            errors_count INTEGER NOT NULL DEFAULT 0,
+            error_details TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_questions_hash ON questions(hash);
+        CREATE INDEX IF NOT EXISTS idx_questions_course ON questions(course_url);
+    `);
+    return db;
 }
 
 function upsertQuestion(db, upsertStmt, courseUrl, courseName, q) {
@@ -344,7 +400,8 @@ async function scrapeUniversity(target, db, upsertStmt, logFn) {
         return stats;
     }
 
-    const departments = parseDepartments(deptHtml, target.url);
+    const seededDepartments = getSeededDepartments(target.key);
+    const departments = seededDepartments.length > 0 ? seededDepartments : parseDepartments(deptHtml, target.url);
     logFn(`📋 ${departments.length} bölüm bulundu`);
 
     // For school_data.json
