@@ -209,3 +209,26 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 -- Varsayılan ayarları ekle
 INSERT INTO settings (key, value) VALUES ('monthly_price', '49.99') ON CONFLICT (key) DO NOTHING;
 INSERT INTO settings (key, value) VALUES ('trial_seconds', '600') ON CONFLICT (key) DO NOTHING;
+
+-- SCRAPER EVOLUTION
+ALTER TABLE universities ADD COLUMN IF NOT EXISTS slug VARCHAR(150);
+ALTER TABLE departments ADD COLUMN IF NOT EXISTS slug VARCHAR(200);
+ALTER TABLE departments ADD COLUMN IF NOT EXISTS source_url VARCHAR(500);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS slug VARCHAR(220);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS source_url VARCHAR(500);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS year_number INT;
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS semester VARCHAR(20);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS year_label VARCHAR(50);
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS source_url VARCHAR(500);
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS source_key VARCHAR(255);
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS title VARCHAR(255);
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS question_count INT DEFAULT 0;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_url VARCHAR(500);
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_question_no INT;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_hash VARCHAR(64);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_departments_university_name_unique ON departments(university_id, name);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_dept_name_term_unique ON courses(department_id, name, COALESCE(year_number, 0), COALESCE(semester, ''));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_exams_course_identity_unique ON exams(course_id, COALESCE(year, ''), COALESCE(term, ''), COALESCE(type, ''));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_exams_source_key_unique ON exams(source_key);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_source_hash_unique ON questions(source_hash);
