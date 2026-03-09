@@ -229,12 +229,10 @@
                 <div class="setting-row" style="border:none;padding:0;margin-bottom:16px">
                     <div style="flex:1">
                         <select id="scraperUniv" class="form-input" style="width:100%;margin-bottom:8px">
-                            <option value="AUZEF">AUZEF (Lolonolo)</option>
-                            <option value="ANADOLU_AOF">Anadolu AÖF (Lolonolo)</option>
-                            <option value="ATATURK_AOF">Atatürk AÖF (Lolonolo)</option>
+                            <option value="">Eski scraper sistemi kaldirildi</option>
                         </select>
                         <input type="text" id="scraperUrl" class="form-input" style="width:100%"
-                            placeholder="https://lolonolo.com/auzef/bolum-adi/">
+                            placeholder="Yeni scraper sistemi henuz tanimli degil">
                     </div>
                 </div>
                 <button class="btn-primary-custom" id="startScraperBtn" onclick="startScraping()">
@@ -350,14 +348,14 @@
             const data = await API(`/api/admin/users?page=${currentPage}&limit=15&search=${encodeURIComponent(currentSearch)}`);
             const tbody = document.getElementById('usersBody');
 
-            const schoolNames = { AUZEF: 'AUZEF', ANADOLU_AOF: 'Anadolu AÖF', ATATURK_AOF: 'Atatürk AÖF' };
+            const schoolNames = null;
 
             tbody.innerHTML = data.users.map(u => `
         <tr>
           <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim)">${u.id}</td>
           <td style="font-weight:600">${u.email}</td>
           <td>${u.name || '—'}</td>
-          <td><span class="tag primary">${schoolNames[u.school_key] || u.school_key}</span></td>
+          <td><span class="tag primary">-</span></td>
           <td>${u.has_sub ? '<span class="tag success">Premium</span>' : '<span class="tag warning">Ücretsiz</span>'}</td>
           <td style="font-size:12px;color:var(--text-dim)">${new Date(u.created_at).toLocaleDateString('tr-TR')}</td>
           <td>
@@ -439,54 +437,18 @@
         }
 
         async function loadDataPage() {
-            const data = await API('/api/data/schools');
-            schoolsData = data;
-
-            let totalDepts = 0, totalCourses = 0;
-            const cards = [];
-            const schoolNames = { AUZEF: 'AUZEF', ANADOLU_AOF: 'Anadolu AÖF', ATATURK_AOF: 'Atatürk AÖF' };
-            const colors = { AUZEF: 'var(--primary)', ANADOLU_AOF: 'var(--secondary)', ATATURK_AOF: 'var(--danger)' };
-
-            for (const [key, school] of Object.entries(data)) {
-                let sc = 0;
-                school.departments.forEach(d => { sc += d.courses.length; });
-                totalDepts += school.departments.length;
-                totalCourses += sc;
-                cards.push(`
-          <div class="stat-card">
-            <div class="stat-icon" style="background:${colors[key]}22;color:${colors[key]}"><i class="bi bi-building"></i></div>
-            <div class="stat-num" style="font-size:22px">${school.departments.length}</div>
-            <div class="stat-label">${schoolNames[key] || key} — Bölüm</div>
-            <div style="font-size:11px;color:var(--text-dim);margin-top:4px">${sc} ders</div>
-          </div>
-        `);
-            }
-
-            cards.unshift(`
-        <div class="stat-card" style="border-color:rgba(67,97,238,0.3)">
-          <div class="stat-icon" style="background:var(--primary-soft);color:var(--primary)"><i class="bi bi-globe"></i></div>
-          <div class="stat-num">${Object.keys(data).length}</div>
-          <div class="stat-label">Toplam Okul</div>
-          <div style="font-size:11px;color:var(--text-dim);margin-top:4px">${totalDepts} bölüm · ${totalCourses} ders</div>
+            schoolsData = {};
+            document.getElementById('dataStats').innerHTML = `
+        <div class="stat-card" style="border-color:rgba(239,71,111,0.3)">
+          <div class="stat-icon" style="background:var(--danger-soft);color:var(--danger)"><i class="bi bi-trash3"></i></div>
+          <div class="stat-num">0</div>
+          <div class="stat-label">Eski Egitim Verisi Temizlendi</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:4px">Universite, bolum ve ders kalintisi birakilmadi</div>
         </div>
-      `);
-
-            document.getElementById('dataStats').innerHTML = cards.join('');
-
-            // Detailed school tables
-            let details = '';
-            for (const [key, school] of Object.entries(data)) {
-                details += `<h3 style="font-size:16px;font-weight:800;margin:24px 0 12px">${school.name}</h3>`;
-                details += `<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>#</th><th>Bölüm</th><th>Ders Sayısı</th></tr></thead><tbody>`;
-                school.departments.forEach((d, i) => {
-                    details += `<tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim)">${i + 1}</td><td style="font-weight:600">${d.name}</td><td>${d.courses.length}</td></tr>`;
-                });
-                details += `</tbody></table></div>`;
-            }
-            document.getElementById('dataDetails').innerHTML = details;
+      `;
+            document.getElementById('dataDetails').innerHTML = '<div style="background:var(--dark2);border:1px solid var(--border);border-radius:16px;padding:18px;color:var(--text-muted)">Eski veri hiyerarsisi tamamen kaldirildi. Yeni scraper sistemi bu alani sifirdan dolduracak.</div>';
         }
 
-        // ──── MESSAGES ────
         async function loadMessages() {
             try {
                 const data = await API(`/api/admin/messages?page=${currentMsgPage}&limit=10`);
@@ -584,39 +546,9 @@
         }
 
         async function startScraping() {
-            const univ = document.getElementById('scraperUniv').value;
-            const url = document.getElementById('scraperUrl').value.trim();
-            if (!url) { alert('Lütfen geçerli bir URL girin'); return; }
-
-            const btn = document.getElementById('startScraperBtn');
-            const statusBox = document.getElementById('scraperStatus');
-            const statusText = document.getElementById('scraperStatusText');
-            const logsBox = document.getElementById('scraperLogs');
-
-            btn.disabled = true;
-            statusBox.style.display = 'block';
-            statusText.textContent = 'Başlatılıyor...';
-            logsBox.innerHTML = `<div>[${new Date().toLocaleTimeString()}] İstek gönderildi: ${univ} -> ${url}</div>`;
-
-            try {
-                const res = await API('/api/admin/scraper/start', { method: 'POST', body: JSON.stringify({ url, university: univ, recursive: false }) });
-                if (res.error) throw new Error(res.error);
-
-                statusText.textContent = 'Çalışıyor (Arka planda)';
-                logsBox.innerHTML += `<div><span style="color:var(--success)">Görev ID: ${res.jobId}</span> başarıyla sıraya eklendi.</div>`;
-                document.getElementById('scraperUrl').value = '';
-
-                loadScraperJobs();
-            } catch (err) {
-                statusText.textContent = 'Hata Oluştu';
-                statusText.style.color = 'var(--danger)';
-                logsBox.innerHTML += `<div style="color:var(--danger)">[Hata] ${err.message}</div>`;
-            } finally {
-                btn.disabled = false;
-            }
+            alert('Eski scraper sistemi tamamen kaldirildi. Yeni sistem henuz kurulmedi.');
         }
 
-        // ──── NAVIGATION ────
         function showPage(pageName) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + pageName).classList.add('active');
@@ -646,3 +578,4 @@
 </body>
 
 </html>
+

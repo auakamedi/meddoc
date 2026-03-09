@@ -170,12 +170,7 @@ router.post('/subscription/cancel', authMiddleware, (req, res) => {
 
 // GET /api/data/schools
 router.get('/data/schools', (req, res) => {
-    try {
-        const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'school_data.json'), 'utf8'));
-        res.json(data);
-    } catch (err) {
-        res.status(500).json({ error: 'Veri yüklenemedi' });
-    }
+    res.json({});
 });
 
 // GET /api/data/settings

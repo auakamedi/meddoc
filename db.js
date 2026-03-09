@@ -145,7 +145,7 @@ function migrate() {
       const hash = bcrypt.hashSync(config.seedAdminPassword, 10);
       db.prepare(
         "INSERT INTO users (email, password_hash, name, school_key, department_idx, role) VALUES (?, ?, ?, ?, ?, ?)"
-      ).run(config.seedAdminEmail, hash, 'Admin', 'AUZEF', 0, 'admin');
+      ).run(config.seedAdminEmail, hash, 'Admin', '', 0, 'admin');
       console.log(`Seeded admin user: ${config.seedAdminEmail}`);
     }
   }
@@ -160,40 +160,10 @@ function migrate() {
 }
 
 function seedDemoQuestions(db) {
-  const crypto = require('crypto');
-  const fs = require('fs');
-
-  // Try to load questions from payload.json
-  const payloadPath = path.join(__dirname, 'payload.json');
-  if (fs.existsSync(payloadPath)) {
-    try {
-      const payload = JSON.parse(fs.readFileSync(payloadPath, 'utf8'));
-      const insert = db.prepare(
-        'INSERT OR IGNORE INTO questions (course_url, course_name, question_text, options, correct_idx, explanation, hash) VALUES (?, ?, ?, ?, ?, ?, ?)'
-      );
-      const tx = db.transaction((items) => {
-        let count = 0;
-        for (const item of items) {
-          const q = item.question || item.soru || '';
-          const opts = item.options || item.secenekler || [];
-          const correct = item.correctAnswer || item.dogruCevap || 0;
-          const explain = item.explanation || item.aciklama || '';
-          const course = item.course || item.ders || 'Genel';
-          if (!q) continue;
-          const hash = crypto.createHash('md5').update(q + JSON.stringify(opts)).digest('hex');
-          insert.run('', course, q, JSON.stringify(opts), correct, explain, hash);
-          count++;
-        }
-        return count;
-      });
-      const added = tx(Array.isArray(payload) ? payload : (payload.questions || []));
-      console.log(`Seeded ${added} questions from payload.json`);
-    } catch (e) {
-      console.log('Could not seed from payload.json:', e.message);
-    }
-  }
+  // Legacy payload seed removed intentionally.
 }
 
 module.exports = { getDb, migrate };
+
 
 

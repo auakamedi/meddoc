@@ -133,6 +133,14 @@ app.use('/admin', (req, res, next) => {
     res.sendFile(path.join(publicDir, 'admin', 'index.html'));
 });
 
+// Clean URLs for policy pages
+app.get('/refund-policy', (req, res) => {
+    res.sendFile(path.join(publicDir, 'refund-policy.html'));
+});
+app.get('/privacy-policy', (req, res) => {
+    res.sendFile(path.join(publicDir, 'privacy-policy.html'));
+});
+
 app.use((req, res, next) => {
     if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
         return res.sendFile(path.join(publicDir, 'index.html'));

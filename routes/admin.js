@@ -126,14 +126,7 @@ router.get('/scrape-logs', (req, res) => {
 });
 
 router.post('/scrape-now', async (req, res) => {
-    try {
-        const { runLolonolo } = require('../cron/scraper');
-        res.json({ success: true, message: 'Lolonolo scraper başlatıldı. Bu işlem birkaç dakika sürebilir.' });
-        // Run async in background
-        runLolonolo().catch(e => console.error('Admin scrape error:', e.message));
-    } catch (e) {
-        res.status(500).json({ error: e.message });
-    }
+    res.status(410).json({ success: false, message: 'Eski scraper sistemi kaldirildi.' });
 });
 
 module.exports = router;
