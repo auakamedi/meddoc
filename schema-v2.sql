@@ -112,7 +112,16 @@ CREATE TABLE IF NOT EXISTS scraper_sources (
     url VARCHAR(500) NOT NULL,
     university_id UUID REFERENCES universities(id),
     is_active BOOLEAN DEFAULT true,
-    last_scraped_at TIMESTAMP WITH TIME ZONE
+    last_scraped_at TIMESTAMP WITH TIME ZONE,
+    source_type VARCHAR(30),
+    source_key VARCHAR(255),
+    parent_url VARCHAR(500),
+    last_content_hash VARCHAR(64),
+    last_status VARCHAR(20),
+    last_error TEXT,
+    meta JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS scraper_logs (
@@ -226,9 +235,21 @@ ALTER TABLE exams ADD COLUMN IF NOT EXISTS question_count INT DEFAULT 0;
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_url VARCHAR(500);
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_question_no INT;
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_hash VARCHAR(64);
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS source_type VARCHAR(30);
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS source_key VARCHAR(255);
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS parent_url VARCHAR(500);
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS last_content_hash VARCHAR(64);
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS last_status VARCHAR(20);
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS last_error TEXT;
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS meta JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+ALTER TABLE scraper_sources ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_departments_university_name_unique ON departments(university_id, name);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_dept_name_term_unique ON courses(department_id, name, COALESCE(year_number, 0), COALESCE(semester, ''));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_exams_course_identity_unique ON exams(course_id, COALESCE(year, ''), COALESCE(term, ''), COALESCE(type, ''));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_exams_source_key_unique ON exams(source_key);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_source_hash_unique ON questions(source_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_scraper_sources_source_key_unique ON scraper_sources(source_key);
+CREATE INDEX IF NOT EXISTS idx_scraper_sources_type_status ON scraper_sources(source_type, last_status);
+
