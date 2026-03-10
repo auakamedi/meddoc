@@ -35,6 +35,101 @@ async function seedAdminUser(client) {
     console.log(`Seeded admin user: ${config.seedAdminEmail}`);
 }
 
+async function patchLegacyEducationSchema(client) {
+    await client.query(`
+        DO $$
+        BEGIN
+            IF EXISTS (
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'universities'
+            ) THEN
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS key VARCHAR(100);
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS slug VARCHAR(255);
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS source_base_url TEXT;
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+            END IF;
+
+            IF EXISTS (
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'departments'
+            ) THEN
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS university_id UUID;
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS slug VARCHAR(255);
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS source_url TEXT;
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS source_hash VARCHAR(64);
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+                ALTER TABLE departments ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+            END IF;
+
+            IF EXISTS (
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'courses'
+            ) THEN
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS department_id UUID;
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS slug VARCHAR(255);
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS year_number SMALLINT;
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS semester VARCHAR(20);
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS year_label VARCHAR(50);
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS source_url TEXT;
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS source_hash VARCHAR(64);
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS display_order INT DEFAULT 0;
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+                ALTER TABLE courses ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+            END IF;
+
+            IF EXISTS (
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'exams'
+            ) THEN
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS exam_year_label VARCHAR(50);
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS exam_year_start SMALLINT;
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS exam_year_end SMALLINT;
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS exam_type VARCHAR(20);
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS source_url TEXT;
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS source_hash VARCHAR(64);
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS question_count INT DEFAULT 0;
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+                ALTER TABLE exams ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+            END IF;
+
+            IF EXISTS (
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'questions'
+            ) THEN
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS question_no INT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_a TEXT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_b TEXT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_c TEXT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_d TEXT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_e TEXT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS correct_option CHAR(1);
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_hash VARCHAR(64);
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation TEXT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+            END IF;
+        END $$;
+    `);
+
+    await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_universities_key_unique ON universities(key);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_departments_university_source_unique ON departments(university_id, source_url);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_department_identity_unique ON courses(department_id, name, year_number, semester);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_exams_course_title_unique ON exams(course_id, title);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_questions_exam_source_hash_unique ON questions(exam_id, source_hash);
+    `).catch(() => {});
+}
+
 async function migrateV2() {
     const client = await pool.connect();
     const advisoryLockId = 82146123;
@@ -45,6 +140,7 @@ async function migrateV2() {
 
         const schemaPath = path.join(__dirname, 'schema-v2.sql');
         if (fs.existsSync(schemaPath)) {
+            await patchLegacyEducationSchema(client);
             const schemaSql = fs.readFileSync(schemaPath, 'utf8');
             await client.query(schemaSql);
             await client.query(`
@@ -67,6 +163,10 @@ async function migrateV2() {
             console.log('PostgreSQL migration completed successfully.');
 
             await client.query(`
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS university_id UUID;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS department_id UUID;
+                ALTER TABLE universities ADD COLUMN IF NOT EXISTS slug VARCHAR(255);
+
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS auto_renew BOOLEAN DEFAULT true;
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP WITH TIME ZONE;
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS provider VARCHAR(50);
@@ -84,6 +184,12 @@ async function migrateV2() {
                 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_customer_id VARCHAR(255);
                 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_status VARCHAR(50);
                 ALTER TABLE payments ADD COLUMN IF NOT EXISTS event_name VARCHAR(100);
+            `).catch(() => { });
+
+            await client.query(`
+                UPDATE universities
+                SET slug = COALESCE(NULLIF(slug, ''), lower(regexp_replace(key, '[^A-Za-z0-9]+', '-', 'g')))
+                WHERE slug IS NULL OR slug = ''
             `).catch(() => { });
         } else {
             console.warn('schema-v2.sql not found, skipping migration.');

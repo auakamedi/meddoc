@@ -1326,18 +1326,13 @@
             'Vize': { bg: 'rgba(67,97,238,0.15)', color: '#4361ee' },
             'Final': { bg: 'rgba(239,71,111,0.15)', color: '#ef476f' },
             'Butunleme': { bg: 'rgba(249,168,38,0.15)', color: '#f9a826' },
-            'B?t?nleme': { bg: 'rgba(249,168,38,0.15)', color: '#f9a826' },
-            'Butunleme': { bg: 'rgba(249,168,38,0.15)', color: '#f9a826' },
-            'Deneme': { bg: 'rgba(6,214,160,0.15)', color: '#06d6a0' },
-            'Cikmis Sorular': { bg: 'rgba(123,47,190,0.15)', color: '#7b2fbe' },
-            '??km?? Sorular': { bg: 'rgba(123,47,190,0.15)', color: '#7b2fbe' },
-            'Cikmis Sorular': { bg: 'rgba(123,47,190,0.15)', color: '#7b2fbe' }
+            'Deneme': { bg: 'rgba(6,214,160,0.15)', color: '#06d6a0' }
         };
         const examTypeLabels = {
             'Vize': 'Vize',
             'Final': 'Final',
             'Butunleme': 'B\u00fct\u00fcnleme',
-            'Cikmis Sorular': '\u00c7\u0131km\u0131\u015f Sorular'
+            'Deneme': 'Deneme'
         };
         const examIcons = ['\ud83d\udcc4', '\ud83d\udccb', '\ud83d\udd2c', '\ud83d\udccf', '\ud83d\udcca', '\ud83e\uddea', '\ud83d\udcda', '\ud83d\udd16', '\ud83c\udfaf', '\ud83d\udca1'];
 
@@ -1364,13 +1359,15 @@
             renderExamCards();
         }
         function detectExamType(exam) {
-            const rawType = (exam.type || '').trim();
-            const c = normalizeExamText(`${rawType} ${exam.year || ''} ${exam.term || ''}`);
+            const rawType = (exam.exam_type || exam.type || '').trim();
+            const rawYear = (exam.exam_year_label || exam.year || '').trim();
+            const rawTerm = (exam.course_year_label || exam.term || '').trim();
+            const c = normalizeExamText(`${rawType} ${rawYear} ${rawTerm} ${exam.title || ''}`);
             if (c.includes('vize') && !c.includes('vizyon')) return 'Vize';
             if (c.includes('final')) return 'Final';
             if (c.includes('butunleme') || c.includes('but')) return 'Butunleme';
-            if (c.includes('cikmis')) return 'Cikmis Sorular';
-            return rawType || 'Cikmis Sorular';
+            if (c.includes('deneme')) return 'Deneme';
+            return rawType || 'Deneme';
         }
 
         function displayExamType(type) {
@@ -1400,7 +1397,7 @@
                 const typeLabel = displayExamType(typeName);
                 const tc = typeColors[typeName] || typeColors[typeLabel] || { bg: 'rgba(67,97,238,0.15)', color: '#4361ee' };
 
-                let y = e.year || '';
+                let y = e.exam_year_label || e.year || '';
                 if (y.toLowerCase() === 'bilinmiyor') y = '';
                 else if (y.includes('-')) {
                     const parts = y.split('-').map(s => s.trim());
@@ -1411,7 +1408,7 @@
                     }
                 }
 
-                let t = e.term || ''; if (t.toLowerCase() === 'bilinmiyor') t = '';
+                let t = e.course_year_label || e.term || ''; if (t.toLowerCase() === 'bilinmiyor') t = '';
                 // Format: "YYYY-YYYY Tur Sinavi"
                 const title = e.title || (y ? `${y}${t ? ' ' + t : ''} ${typeLabel} Sinavi` : `${t ? t + ' ' : ''}${typeLabel} Sinavi`);
 
@@ -1561,7 +1558,7 @@
             tbody.innerHTML = examsForCourse.map(e => {
                 const typeName = detectExamType(e);
                 const typeLabel = displayExamType(typeName);
-                let y = e.year || '';
+                let y = e.exam_year_label || e.year || '';
                 if (y.toLowerCase() === 'bilinmiyor') y = '';
                 else if (y.includes('-')) {
                     const parts = y.split('-').map(s => s.trim());
@@ -1571,7 +1568,7 @@
                         y = Math.min(y1, y2) + '-' + Math.max(y1, y2);
                     }
                 }
-                let t = e.term || ''; if (t.toLowerCase() === 'bilinmiyor') t = '';
+                let t = e.course_year_label || e.term || ''; if (t.toLowerCase() === 'bilinmiyor') t = '';
 
                 // Format: "YYYY-YYYY Tur Sinavi"
                 const title = e.title || (y ? `${y}${t ? ' ' + t : ''} ${typeLabel} Sinavi` : `${t ? t + ' ' : ''}${typeLabel} Sinavi`);
@@ -1621,7 +1618,7 @@
             document.getElementById('qCorrectTag').textContent = quizCorrect;
             document.getElementById('qWrongTag').textContent = quizWrong;
             if (!Array.isArray(q.options) || q.options.length < 2) {
-                document.getElementById('optionsContainer').innerHTML = '<div style="padding:16px;border:1px solid var(--danger);border-radius:12px;color:var(--danger)">Bu soru bozuk kaydedilmi?. Sonraki soruya ge?iliyor...</div>';
+                document.getElementById('optionsContainer').innerHTML = '<div style="padding:16px;border:1px solid var(--danger);border-radius:12px;color:var(--danger)">Bu soru bozuk kaydedilmiş. Sonraki soruya geçiliyor...</div>';
                 setTimeout(nextQuestion, 800);
                 return;
             }

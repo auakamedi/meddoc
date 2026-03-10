@@ -1,178 +1,24 @@
 ﻿const express = require('express');
 const bcrypt = require('bcryptjs');
-const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
 const { authMiddleware, adminMiddleware } = require('../../middleware/v2/auth');
 const { query, pool } = require('../../db-v2');
-const { UNIVERSITY_CONFIG } = require('../../scraper/lolonolo');
+const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
+const {
+    LOG_FILE,
+    ERR_FILE,
+    getJobState,
+    isProcessRunning,
+    startManagedScraper,
+    stopManagedScraper,
+    readLogTail,
+    clearLogs,
+    clearJobState
+} = require('../../scraper/admin-runner');
 
 router.use(authMiddleware, adminMiddleware);
-
-const runningScrapeJobs = new Map();
-const SCRAPER_SCRIPT_PATH = path.join(__dirname, '..', '..', 'scripts', 'run-lolonolo-scraper.js');
-const SCRAPER_PROGRESS_PREFIX = '__SCRAPER_PROGRESS__';
-const SCRAPER_SUMMARY_PREFIX = '__SCRAPER_SUMMARY__';
-
-function getScraperUniversityOptions() {
-    return [
-        { key: 'ALL', label: 'Tum Universiteler' },
-        ...Object.values(UNIVERSITY_CONFIG).map((item) => ({ key: item.key, label: item.name }))
-    ];
-}
-
-async function createScraperLog(jobKey, forceFull) {
-    const logData = {
-        university_key: jobKey,
-        force_full: !!forceFull,
-        stage: 'queued',
-        active: true,
-        questions_saved: 0,
-        questions_updated: 0,
-        skipped_departments: 0,
-        skipped_courses: 0,
-        skipped_exams: 0,
-        errors_count: 0
-    };
-
-    const result = await query(`
-        INSERT INTO scraper_logs (status, duration_seconds, questions_added, log_data, created_at)
-        VALUES ('running', 0, 0, $1::jsonb, NOW())
-        RETURNING id
-    `, [JSON.stringify(logData)]);
-
-    return result.rows[0].id;
-}
-
-async function mergeScraperLogData(logId, payload, status = null, errorMessage = null) {
-    const params = [logId, JSON.stringify(payload || {})];
-    let sql = `
-        UPDATE scraper_logs
-        SET log_data = COALESCE(log_data, '{}'::jsonb) || $2::jsonb,
-            duration_seconds = GREATEST(COALESCE(duration_seconds, 0), EXTRACT(EPOCH FROM (NOW() - created_at))::int),
-            questions_added = COALESCE(($2::jsonb->>'questions_saved')::int, questions_added)
-    `;
-
-    if (status) {
-        params.push(status);
-        sql += `, status = $${params.length}`;
-    }
-
-    if (errorMessage !== null) {
-        params.push(errorMessage);
-        sql += `, error_message = $${params.length}`;
-    }
-
-    sql += ' WHERE id = $1';
-    await query(sql, params);
-}
-
-function attachScraperProcessHandlers(jobKey, job) {
-    const flushLine = async (line, isError = false) => {
-        const trimmed = String(line || '').trim();
-        if (!trimmed) return;
-
-        try {
-            if (trimmed.startsWith(SCRAPER_PROGRESS_PREFIX)) {
-                const payload = JSON.parse(trimmed.slice(SCRAPER_PROGRESS_PREFIX.length));
-                await mergeScraperLogData(job.logId, payload);
-                job.lastProgress = payload;
-                return;
-            }
-
-            if (trimmed.startsWith(SCRAPER_SUMMARY_PREFIX)) {
-                job.summary = JSON.parse(trimmed.slice(SCRAPER_SUMMARY_PREFIX.length));
-                return;
-            }
-        } catch (err) {
-            job.lastError = `Progress parse error: ${err.message}`;
-        }
-
-        if (isError) {
-            job.lastError = trimmed;
-        } else {
-            job.lastMessage = trimmed;
-            mergeScraperLogData(job.logId, { last_message: trimmed }).catch(() => { });
-        }
-    };
-
-    const attachStream = (stream, isError = false) => {
-        let buffer = '';
-        stream.on('data', (chunk) => {
-            buffer += chunk.toString();
-            const lines = buffer.split(/\r?\n/);
-            buffer = lines.pop() || '';
-            lines.forEach((line) => flushLine(line, isError));
-        });
-        stream.on('end', () => {
-            if (buffer.trim()) {
-                flushLine(buffer, isError);
-            }
-        });
-    };
-
-    attachStream(job.child.stdout, false);
-    attachStream(job.child.stderr, true);
-
-    job.child.on('close', async (code) => {
-        runningScrapeJobs.delete(jobKey);
-        const summary = job.summary || {};
-        const finalPayload = {
-            university_key: jobKey,
-            active: false,
-            force_full: job.forceFull,
-            stage: job.stopRequested ? 'stopped' : code === 0 ? 'completed' : 'error',
-            questions_saved: summary.questionsInserted ?? job.lastProgress?.questions_saved ?? 0,
-            questions_updated: summary.questionsUpdated ?? job.lastProgress?.questions_updated ?? 0,
-            skipped_departments: summary.skippedDepartments ?? job.lastProgress?.skipped_departments ?? 0,
-            skipped_courses: summary.skippedCourses ?? job.lastProgress?.skipped_courses ?? 0,
-            skipped_exams: summary.skippedExams ?? job.lastProgress?.skipped_exams ?? 0,
-            errors_count: Array.isArray(summary.errors) ? summary.errors.length : (job.lastProgress?.errors_count ?? 0),
-            last_message: job.lastMessage || null,
-            completed_at: new Date().toISOString()
-        };
-
-        const finalStatus = job.stopRequested ? 'error' : code === 0 ? 'success' : 'error';
-        const finalError = job.stopRequested
-            ? 'Islem admin panelinden durduruldu.'
-            : code === 0
-                ? null
-                : (job.lastError || 'Scraper islemi hata ile sonlandi.');
-
-        await mergeScraperLogData(job.logId, finalPayload, finalStatus, finalError).catch(() => { });
-    });
-}
-function normalizeScrapeJobKey(value) {
-    const normalized = String(value || 'ALL').trim().toUpperCase();
-    return normalized || 'ALL';
-}
-
-async function reconcileOrphanScrapeLogs() {
-    const runningLogs = await query(`
-        SELECT id, COALESCE(log_data->>'university_key', 'ALL') AS university_key
-        FROM scraper_logs
-        WHERE status = 'running'
-    `);
-
-    for (const row of runningLogs.rows) {
-        const jobKey = normalizeScrapeJobKey(row.university_key);
-        if (runningScrapeJobs.has(jobKey)) continue;
-
-        await query(`
-            UPDATE scraper_logs
-            SET status = 'error',
-                duration_seconds = GREATEST(COALESCE(duration_seconds, 0), EXTRACT(EPOCH FROM (NOW() - created_at))::int),
-                error_message = COALESCE(error_message, 'Islem yarida kaldi veya sunucu yeniden baslatildi.'),
-                log_data = COALESCE(log_data, '{}'::jsonb) || $2::jsonb
-            WHERE id = $1 AND status = 'running'
-        `, [row.id, JSON.stringify({
-            university_key: jobKey,
-            stage: 'orphaned',
-            active: false
-        })]);
-    }
-}
 
 function parsePage(v, fallback) {
     const n = parseInt(v, 10);
@@ -854,9 +700,34 @@ router.get('/data/stats', async (req, res) => {
 
 router.get('/scraper/config', async (req, res) => {
     try {
+        const universities = await query(`
+            SELECT key, name
+            FROM universities
+            WHERE key IS NOT NULL AND key <> ''
+            ORDER BY name
+        `).catch(() => ({ rows: [] }));
+        const configuredUniversities = UNIVERSITY_SEED_CONFIG.map((item) => ({
+            key: item.key,
+            label: item.name
+        }));
+        const mergedUniversities = [...configuredUniversities];
+        for (const row of universities.rows) {
+            if (!mergedUniversities.some((item) => item.key === row.key)) {
+                mergedUniversities.push({ key: row.key, label: row.name });
+            }
+        }
+        const job = getJobState();
         res.json({
-            universities: getScraperUniversityOptions(),
-            has_running_job: runningScrapeJobs.size > 0
+            disabled: false,
+            universities: [
+                { key: 'ALL', label: 'Tum Universiteler' },
+                ...mergedUniversities
+            ],
+            has_running_job: Boolean(job && isProcessRunning(job.pid)),
+            runtime: {
+                log_file: LOG_FILE,
+                err_file: ERR_FILE
+            }
         });
     } catch (err) {
         console.error('Scraper config error:', err);
@@ -866,17 +737,33 @@ router.get('/scraper/config', async (req, res) => {
 
 router.get('/scraper/summary', async (req, res) => {
     try {
-        const result = await query(`
-            SELECT
-                COUNT(*) FILTER (WHERE source_type = 'department')::int AS tracked_departments,
-                COUNT(*) FILTER (WHERE source_type = 'course')::int AS tracked_courses,
-                COUNT(*) FILTER (WHERE source_type = 'exam')::int AS tracked_exams,
-                COUNT(*) FILTER (WHERE last_status = 'success')::int AS successful_sources,
-                COUNT(*) FILTER (WHERE last_status = 'error')::int AS failed_sources,
-                MAX(last_scraped_at) AS last_scraped_at
-            FROM scraper_sources
-        `);
-        res.json(result.rows[0] || {});
+        const [u, d, c, e, q, runs, issues] = await Promise.all([
+            query('SELECT COUNT(*)::int AS count FROM universities'),
+            query('SELECT COUNT(*)::int AS count FROM departments'),
+            query('SELECT COUNT(*)::int AS count FROM courses'),
+            query('SELECT COUNT(*)::int AS count FROM exams'),
+            query('SELECT COUNT(*)::int AS count FROM questions'),
+            query(`
+                SELECT id, mode, status, started_at, finished_at, summary, error_message
+                FROM scrape_runs
+                ORDER BY started_at DESC
+                LIMIT 1
+            `),
+            query('SELECT COUNT(*)::int AS count FROM scrape_issues')
+        ]);
+        const job = getJobState();
+        const latestRun = runs.rows[0] || null;
+        res.json({
+            tracked_universities: u.rows[0].count,
+            tracked_departments: d.rows[0].count,
+            tracked_courses: c.rows[0].count,
+            tracked_exams: e.rows[0].count,
+            tracked_questions: q.rows[0].count,
+            total_issues: issues.rows[0].count,
+            has_running_job: Boolean(job && isProcessRunning(job.pid)),
+            active_job: job && isProcessRunning(job.pid) ? job : null,
+            latest_run: latestRun
+        });
     } catch (err) {
         console.error('Scraper summary error:', err);
         res.status(500).json({ error: 'Scraper ozeti alinamadi.' });
@@ -885,57 +772,11 @@ router.get('/scraper/summary', async (req, res) => {
 
 router.get('/scraper/logs', async (req, res) => {
     try {
-        await reconcileOrphanScrapeLogs();
-        await query(`
-            UPDATE scraper_logs
-            SET status = 'error',
-                error_message = COALESCE(error_message, 'Islem yarida kaldi (sunucu yeniden baslatilmis olabilir).')
-            WHERE status = 'running'
-              AND created_at < NOW() - INTERVAL '30 minutes'
-        `);
-
-        const logs = await query(`
-            SELECT
-                sl.id,
-                sl.status,
-                sl.duration_seconds,
-                sl.questions_added,
-                sl.error_message,
-                sl.created_at,
-                sl.log_data->>'university_key' AS university_key,
-                sl.log_data->>'stage' AS stage,
-                sl.log_data->>'current_department' AS current_department,
-                sl.log_data->>'current_course' AS current_course,
-                sl.log_data->>'last_completed_course' AS last_completed_course,
-                sl.log_data->>'last_message' AS last_message,
-                COALESCE((sl.log_data->>'departments_total')::int, 0) AS departments_total,
-                COALESCE((sl.log_data->>'departments_done')::int, 0) AS departments_done,
-                COALESCE((sl.log_data->>'courses_total')::int, 0) AS courses_total,
-                COALESCE((sl.log_data->>'courses_done')::int, 0) AS courses_done,
-                COALESCE((sl.log_data->>'questions_saved')::int, 0) AS questions_saved,
-                COALESCE((sl.log_data->>'questions_updated')::int, 0) AS questions_updated,
-                COALESCE((sl.log_data->>'errors_count')::int, 0) AS errors_count,
-                COALESCE((sl.log_data->>'skipped_departments')::int, 0) AS skipped_departments,
-                COALESCE((sl.log_data->>'skipped_courses')::int, 0) AS skipped_courses,
-                COALESCE((sl.log_data->>'skipped_exams')::int, 0) AS skipped_exams,
-                COALESCE((sl.log_data->>'last_course_questions')::int, 0) AS last_course_questions,
-                COALESCE((sl.log_data->>'force_full')::boolean, false) AS force_full
-            FROM scraper_logs sl
-            ORDER BY sl.created_at DESC
-            LIMIT 100
-        `);
-
-        const rows = logs.rows.map((row) => {
-            const jobKey = normalizeScrapeJobKey(row.university_key);
-            const active = row.status === 'running' && runningScrapeJobs.has(jobKey);
-            return {
-                ...row,
-                active,
-                can_stop: active,
-                mode: row.force_full ? 'full' : 'incremental'
-            };
+        const limit = Math.min(parsePage(req.query.limit, 200), 500);
+        res.json({
+            stdout: readLogTail(LOG_FILE, limit),
+            stderr: readLogTail(ERR_FILE, limit)
         });
-        res.json(rows);
     } catch (err) {
         console.error('Scraper logs error:', err);
         res.status(500).json({ error: 'Scraper loglari alinamadi.' });
@@ -944,32 +785,17 @@ router.get('/scraper/logs', async (req, res) => {
 
 router.get('/scraper/jobs', async (req, res) => {
     try {
-        await reconcileOrphanScrapeLogs();
-        const logs = await query(`
-            SELECT
-                sl.id,
-                sl.status,
-                sl.duration_seconds,
-                sl.questions_added,
-                sl.error_message,
-                sl.created_at,
-                sl.log_data->>'university_key' AS university_key,
-                sl.log_data->>'stage' AS stage,
-                sl.log_data->>'current_department' AS current_department,
-                sl.log_data->>'current_course' AS current_course,
-                sl.log_data->>'last_completed_course' AS last_completed_course,
-                sl.log_data->>'last_message' AS last_message,
-                COALESCE((sl.log_data->>'questions_saved')::int, 0) AS questions_saved,
-                COALESCE((sl.log_data->>'questions_updated')::int, 0) AS questions_updated,
-                COALESCE((sl.log_data->>'skipped_departments')::int, 0) AS skipped_departments,
-                COALESCE((sl.log_data->>'skipped_courses')::int, 0) AS skipped_courses,
-                COALESCE((sl.log_data->>'skipped_exams')::int, 0) AS skipped_exams,
-                COALESCE((sl.log_data->>'force_full')::boolean, false) AS force_full
-            FROM scraper_logs sl
-            ORDER BY sl.created_at DESC
-            LIMIT 100
+        const runs = await query(`
+            SELECT id, source_name, mode, status, started_at, finished_at, summary, error_message
+            FROM scrape_runs
+            ORDER BY started_at DESC
+            LIMIT 20
         `);
-        res.json(logs.rows.map((row) => ({ ...row, mode: row.force_full ? 'full' : 'incremental' })));
+        const job = getJobState();
+        res.json({
+            active_job: job && isProcessRunning(job.pid) ? job : null,
+            jobs: runs.rows
+        });
     } catch (err) {
         console.error('Scraper jobs error:', err);
         res.status(500).json({ error: 'Scraper isleri alinamadi.' });
@@ -978,104 +804,80 @@ router.get('/scraper/jobs', async (req, res) => {
 
 router.post('/scraper/start', async (req, res) => {
     try {
-        await reconcileOrphanScrapeLogs();
-
-        if (runningScrapeJobs.size > 0) {
-            return res.status(409).json({ error: 'Su anda baska bir veri cekme islemi calisiyor.' });
-        }
-
-        const jobKey = normalizeScrapeJobKey(req.body?.university_key || 'ALL');
-        const forceFull = req.body?.force_full === true;
-        const logId = await createScraperLog(jobKey, forceFull);
-        const child = spawn(process.execPath, [SCRAPER_SCRIPT_PATH], {
-            cwd: path.join(__dirname, '..', '..'),
-            env: {
-                ...process.env,
-                SCRAPER_PROGRESS: '1',
-                SCRAPER_FORCE_FULL: forceFull ? '1' : '0',
-                SCRAPER_UNIVERSITY: jobKey === 'ALL' ? '' : jobKey
-            },
-            stdio: ['ignore', 'pipe', 'pipe']
+        const { mode = 'incremental', university_key = 'ALL', rebuild_seeds = false, force_exams = false } = req.body || {};
+        const job = startManagedScraper({
+            mode,
+            universityKey: university_key,
+            rebuildSeeds: Boolean(rebuild_seeds),
+            forceExams: Boolean(force_exams)
         });
-
-        const job = {
-            child,
-            logId,
-            forceFull,
-            stopRequested: false,
-            lastProgress: null,
-            lastMessage: null,
-            lastError: null,
-            summary: null
-        };
-
-        runningScrapeJobs.set(jobKey, job);
-        attachScraperProcessHandlers(jobKey, job);
-
-        await mergeScraperLogData(logId, {
-            university_key: jobKey,
-            force_full: forceFull,
-            stage: 'running',
-            active: true
-        });
-
-        res.json({ success: true, log_id: logId, university_key: jobKey, mode: forceFull ? 'full' : 'incremental' });
+        res.json({ success: true, job });
     } catch (err) {
-        console.error('Start scraper error:', err);
-        res.status(500).json({ error: 'Veri cekme baslatilamadi.' });
+        if (err.code === 'SCRAPER_ALREADY_RUNNING') {
+            return res.status(409).json({ error: 'Aktif bir scraper isi zaten calisiyor.' });
+        }
+        console.error('Scraper start error:', err);
+        res.status(500).json({ error: 'Scraper baslatilamadi.' });
     }
 });
 
 router.post('/scraper/stop', async (req, res) => {
     try {
-        const jobKey = normalizeScrapeJobKey(req.body?.university_key || 'ALL');
-        const job = runningScrapeJobs.get(jobKey);
+        const result = stopManagedScraper();
+        const latestRun = await query(`
+            SELECT id
+            FROM scrape_runs
+            WHERE status = 'running'
+            ORDER BY started_at DESC
+            LIMIT 1
+        `).catch(() => ({ rows: [] }));
 
-        if (!job?.child) {
-            return res.status(404).json({ error: 'Durdurulacak aktif is bulunamadi.' });
+        if (latestRun.rows[0]) {
+            await query(`
+                UPDATE scrape_runs
+                SET status = 'cancelled', finished_at = NOW(), error_message = 'Admin panelden durduruldu.'
+                WHERE id = $1
+            `, [latestRun.rows[0].id]).catch(() => {});
         }
 
-        job.stopRequested = true;
-        await mergeScraperLogData(job.logId, {
-            university_key: jobKey,
-            stop_requested: true,
-            stage: 'stopping',
-            active: true
-        });
-
-        try {
-            job.child.kill('SIGTERM');
-        } catch (_) {
-            try {
-                job.child.kill();
-            } catch (__ignored) {
-            }
-        }
-
-        res.json({ success: true, message: 'Stop sinyali gonderildi.' });
+        res.json({ success: true, ...result });
     } catch (err) {
-        console.error('Stop scraper error:', err);
-        res.status(500).json({ error: 'Veri cekme durdurulamadi.' });
+        console.error('Scraper stop error:', err);
+        res.status(500).json({ error: 'Scraper durdurulamadi.' });
     }
 });
 
 router.post('/scraper/logs/clear', async (req, res) => {
     try {
-        await query('DELETE FROM scraper_logs WHERE status != $1', ['running']);
-        res.json({ success: true, message: 'Gecmis scraper kayitlari temizlendi.' });
+        clearLogs();
+        res.json({ success: true });
     } catch (err) {
-        console.error('Clear scraper logs error:', err);
-        res.status(500).json({ error: 'Islemler temizlenemedi.' });
+        console.error('Scraper clear logs error:', err);
+        res.status(500).json({ error: 'Scraper loglari temizlenemedi.' });
     }
 });
 
 router.post('/scraper/clear', async (req, res) => {
+    const client = await pool.connect();
     try {
-        await query('DELETE FROM scraper_logs WHERE status != $1', ['running']);
-        res.json({ success: true, message: 'Gecmis scraper kayitlari temizlendi.' });
+        await client.query('BEGIN');
+        await client.query('DELETE FROM scrape_issues');
+        await client.query('DELETE FROM scrape_runs');
+        await client.query('DELETE FROM questions');
+        await client.query('DELETE FROM exams');
+        await client.query('DELETE FROM courses');
+        await client.query('DELETE FROM departments');
+        await client.query('DELETE FROM universities');
+        await client.query('COMMIT');
+        clearLogs();
+        clearJobState();
+        res.json({ success: true });
     } catch (err) {
-        console.error('Clear scraper logs alias error:', err);
-        res.status(500).json({ error: 'Islemler temizlenemedi.' });
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('Scraper clear data error:', err);
+        res.status(500).json({ error: 'Scraper verileri temizlenemedi.' });
+    } finally {
+        client.release();
     }
 });
 module.exports = router;
