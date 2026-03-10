@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hakkımızda — Açık ve Uzaktan Akademi</title>
+    <meta name="description"
+        content="Açık ve Uzaktan Akademi hakkında bilgi edinin. Amacımız, vizyonumuz ve eğitimdeki yaklaşımımızı keşfedin.">
+    <meta name="robots" content="index, follow">
+    <meta property="og:title" content="Hakkımızda — Açık ve Uzaktan Akademi">
+    <meta property="og:description"
+        content="Eğitim teknolojileri alanında yenilikçi çözümler sunan platformumuzu yakından tanıyın.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="tr_TR">
+    <link rel="canonical" href="/about">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <script defer src="https://www.googletagmanager.com/gtag/js?id=G-G6V4RVLJN5"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-G6V4RVLJN5');
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: #0a0e1a;
+            color: #ccd6f6;
+            min-height: 100vh;
+            line-height: 1.7;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 80% -10%, rgba(67, 97, 238, 0.10) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 50% at 0% 100%, rgba(6, 214, 160, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .policy-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 14, 26, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(100, 149, 220, 0.12);
+            padding: 14px 0;
+        }
+
+        .nav-inner {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #ccd6f6;
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .nav-brand .logo-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #4361ee, #7b2fbe);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 14px rgba(67, 97, 238, 0.25);
+        }
+
+        .nav-back {
+            color: #8892b0;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: #ccd6f6;
+        }
+
+        .policy-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .policy-header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .policy-header .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(6, 214, 160, 0.10);
+            border: 1px solid rgba(6, 214, 160, 0.20);
+            border-radius: 30px;
+            padding: 4px 14px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #06d6a0;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .policy-header h1 {
+            font-size: 42px;
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, #fff 0%, #a8c0ff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+
+        .policy-header p.subtitle {
+            font-size: 16px;
+            color: #a0abc0;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .policy-section {
+            background: rgba(17, 34, 64, 0.5);
+            border: 1px solid rgba(100, 149, 220, 0.12);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .policy-section h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .policy-section h2 i {
+            width: 36px;
+            height: 36px;
+            background: rgba(67, 97, 238, 0.1);
+            color: #4361ee;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .policy-section p {
+            color: #a0abc0;
+            font-size: 15px;
+            margin-bottom: 16px;
+        }
+
+        .policy-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .team-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .team-card .icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, rgba(67, 97, 238, 0.2), rgba(72, 191, 227, 0.1));
+            color: #4361ee;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin: 0 auto 12px;
+        }
+
+        .team-card h3 {
+            font-size: 16px;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .team-card p {
+            font-size: 13px;
+            color: #8892b0;
+            margin: 0;
+        }
+
+        .policy-footer {
+            border-top: 1px solid rgba(100, 149, 220, 0.10);
+            margin-top: 40px;
+            padding-top: 24px;
+            text-align: center;
+        }
+
+        .policy-footer p {
+            font-size: 12px;
+            color: #4a5a80;
+        }
+
+        .policy-footer a {
+            color: #4361ee;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .policy-footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 640px) {
+            .policy-header h1 {
+                font-size: 32px;
+            }
+
+            .policy-section {
+                padding: 24px;
+            }
+
+            .policy-container {
+                padding: 32px 16px 60px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="policy-nav">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">
+                <div class="logo-icon">🎓</div>
+                Açık ve Uzaktan Akademi
+            </a>
+            <a href="/" class="nav-back"><i class="bi bi-arrow-left"></i> Ana Sayfa</a>
+        </div>
+    </nav>
+
+    <main class="policy-container">
+        <article>
+            <header class="policy-header">
+                <div class="badge"><i class="bi bi-star"></i> Biz Kimiz?</div>
+                <h1>Hakkımızda</h1>
+                <p class="subtitle">Eğitimi herkes için erişilebilir, etkili ve kişiselleştirilmiş hale getirmek için
+                    çalışıyoruz.</p>
+            </header>
+
+            <section class="policy-section">
+                <h2><i class="bi bi-rocket"></i> Vizyonumuz</h2>
+                <p>Açık ve Uzaktan Akademi olarak vizyonumuz, teknolojinin gücünü kullanarak öğrenme süreçlerini
+                    demokratikleştirmek ve öğrencilerin sınavlardaki başarı potansiyellerini en üst düzeye çıkarmaktır.
+                </p>
+                <p>Karmaşık ve dağınık eğitim materyallerini, kullanıcı dostu arayüzler ve akıllı analiz
+                    algoritmalarıyla bir araya getirerek, öğrencinin sadece ihtiyacı olan bilgiye odaklanmasını
+                    sağlıyoruz.</p>
+            </section>
+
+            <section class="policy-section">
+                <h2><i class="bi bi-bullseye"></i> Misyonumuz</h2>
+                <p>Misyonumuz, öğrencilerin geçmiş sınav verilerine ve çıkmış sorulara en hızlı, en doğru şekilde
+                    ulaşabilecekleri modern bir çalışma platformu yaratmaktır. Hatalardan ders çıkarma odaklı çalışma
+                    sistemimizle öğrenme hızını katlıyoruz.</p>
+                <div class="team-grid">
+                    <div class="team-card">
+                        <div class="icon"><i class="bi bi-database-check"></i></div>
+                        <h3>Kapsamlı Veri</h3>
+                        <p>10.000+ güncel soru arşivi</p>
+                    </div>
+                    <div class="team-card">
+                        <div class="icon"><i class="bi bi-graph-up-arrow"></i></div>
+                        <h3>Akıllı Analiz</h3>
+                        <p>Kişiselleştirilmiş gelişim takibi</p>
+                    </div>
+                    <div class="team-card">
+                        <div class="icon"><i class="bi bi-lightning-charge"></i></div>
+                        <h3>Hızlı Arayüz</h3>
+                        <p>Kesintisiz çalışma deneyimi</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="policy-section">
+                <h2><i class="bi bi-envelope"></i> İletişime Geçin</h2>
+                <p>Bizimle ilgili sorularınız, önerileriniz veya işbirlikleri için bize her zaman yazabilirsiniz.</p>
+                <div
+                    style="background: rgba(67, 97, 238, 0.08); border-radius: 12px; padding: 16px; margin-top: 16px; display: inline-flex; align-items: center; gap: 10px;">
+                    <i class="bi bi-envelope-paper" style="color: #4361ee; font-size: 20px;"></i>
+                    <span style="font-weight: 600; color: #ccd6f6;">destek@acikveuzaktanakademi.com</span>
+                </div>
+            </section>
+
+            <footer class="policy-footer">
+                <p><a href="/distance-selling">Mesafeli Satış Sözleşmesi</a> · <a href="/privacy-policy">Gizlilik
+                        Politikası</a> · <a href="/refund-policy">İade Politikası</a></p>
+                <p style="margin-top:8px">© 2026 Açık ve Uzaktan Akademi. Tüm hakları saklıdır.</p>
+            </footer>
+        </article>
+    </main>
+</body>
+
+</html>
