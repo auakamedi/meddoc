@@ -123,6 +123,7 @@ async function patchLegacyEducationSchema(client) {
 
     await client.query(`
         DROP INDEX IF EXISTS idx_exams_course_identity_unique;
+        DROP INDEX IF EXISTS idx_questions_source_hash_unique;
         CREATE UNIQUE INDEX IF NOT EXISTS idx_universities_key_unique ON universities(key);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_departments_university_source_unique ON departments(university_id, source_url);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_department_identity_unique ON courses(department_id, name, year_number, semester);
