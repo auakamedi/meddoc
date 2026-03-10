@@ -18,13 +18,16 @@ async function resolveRegistrationTargets(schoolKey, departmentIdx) {
     if (!schoolKey) return { universityId: null, departmentId: null };
 
     const universities = await query(`
-        SELECT id, name, slug
+        SELECT id, name, key, slug
         FROM universities
         WHERE is_active = true
         ORDER BY name
     `);
 
-    const university = universities.rows.find((row) => buildSchoolKey(row.slug || row.name) === schoolKey);
+    const university = universities.rows.find((row) => (
+        buildSchoolKey(row.key || row.slug || row.name) === schoolKey
+        || buildSchoolKey(row.slug || row.name) === schoolKey
+    ));
     if (!university) return { universityId: null, departmentId: null };
 
     const departments = await query(`
@@ -59,6 +62,19 @@ function normalizeTextForMatch(value = '') {
 
 function normalizeQuestionOptions(rawOptions) {
     let opts = rawOptions;
+
+    if (opts && typeof opts === 'object' && !Array.isArray(opts)) {
+        const directOptions = OPTION_KEYS.map((key) => opts[`option_${key.toLowerCase()}`] ?? opts[key] ?? opts[key.toLowerCase()])
+            .filter((value) => value !== undefined && value !== null && String(value).trim());
+        if (directOptions.length >= 2) {
+            const correctLetter = String(opts.correct_option || opts.correctOption || '').toUpperCase();
+            return {
+                options: directOptions.map((value) => String(value).trim()),
+                correctIdx: OPTION_KEYS.indexOf(correctLetter),
+                correctLetter: OPTION_KEYS.includes(correctLetter) ? correctLetter : null
+            };
+        }
+    }
 
     if (typeof opts === 'string') {
         try {
@@ -135,7 +151,15 @@ function normalizeQuestionOptions(rawOptions) {
 }
 
 function formatQuestionForClient(questionRow) {
-    const normalized = normalizeQuestionOptions(questionRow.options);
+    const normalized = normalizeQuestionOptions({
+        options: questionRow.options,
+        option_a: questionRow.option_a,
+        option_b: questionRow.option_b,
+        option_c: questionRow.option_c,
+        option_d: questionRow.option_d,
+        option_e: questionRow.option_e,
+        correct_option: questionRow.correct_option
+    });
     if (normalized.options.length < 2) return null;
     if (normalized.correctIdx < 0 || normalized.correctIdx >= normalized.options.length) return null;
 
@@ -145,6 +169,41 @@ function formatQuestionForClient(questionRow) {
         options: normalized.options,
         correct_idx: normalized.correctIdx,
         explanation: questionRow.explanation || ''
+    };
+}
+
+function formatSemesterLabel(semester) {
+    return {
+        guz: 'Güz',
+        bahar: 'Bahar',
+        yaz: 'Yaz'
+    }[semester] || '';
+}
+
+function formatExamTypeLabel(examType) {
+    return {
+        vize: 'Vize',
+        final: 'Final',
+        butunleme: 'Bütünleme',
+        tek_ders: 'Tek Ders',
+        yaz_okulu: 'Yaz Okulu',
+        diger: 'Diğer'
+    }[examType] || 'Diğer';
+}
+
+function buildExamCompatRow(row) {
+    return {
+        id: row.id,
+        title: row.title,
+        year: row.exam_year_label,
+        term: row.course_year_label || `${row.course_year_number || ''}. Yıl ${formatSemesterLabel(row.course_semester)}`.trim(),
+        type: formatExamTypeLabel(row.exam_type),
+        exam_type: row.exam_type,
+        course_name: row.course_name,
+        course_year_number: row.course_year_number,
+        course_semester: row.course_semester,
+        course_year_label: row.course_year_label,
+        question_count: Number(row.question_count || 0)
     };
 }
 
@@ -229,7 +288,7 @@ router.get('/data/schools', async (req, res) => {
             SELECT
                 u.id AS university_id,
                 u.name AS university_name,
-                COALESCE(u.slug, u.name) AS university_slug,
+                COALESCE(u.key, u.slug, u.name) AS university_key,
                 d.id AS department_id,
                 d.name AS department_name,
                 c.id AS course_id,
@@ -245,13 +304,13 @@ router.get('/data/schools', async (req, res) => {
             LEFT JOIN exams e ON e.course_id = c.id
             LEFT JOIN questions q ON q.exam_id = e.id
             WHERE u.is_active = true
-            GROUP BY u.id, u.name, u.slug, d.id, d.name, c.id, c.name, c.year_number, c.semester, c.year_label
+            GROUP BY u.id, u.name, u.key, u.slug, d.id, d.name, c.id, c.name, c.year_number, c.semester, c.year_label
             ORDER BY u.name, d.name, c.year_number NULLS LAST, c.semester NULLS LAST, c.name
         `);
 
         const payload = {};
         for (const row of result.rows) {
-            const schoolKey = buildSchoolKey(row.university_slug || row.university_name || 'school');
+            const schoolKey = buildSchoolKey(row.university_key || row.university_name || 'school');
             if (!payload[schoolKey]) {
                 payload[schoolKey] = {
                     id: row.university_id,
@@ -334,9 +393,8 @@ router.get('/data/exams', async (req, res) => {
             SELECT
                 e.id,
                 e.title,
-                e.year,
-                e.term,
-                e.type,
+                e.exam_year_label,
+                e.exam_type,
                 c.name AS course_name,
                 c.year_number AS course_year_number,
                 c.semester AS course_semester,
@@ -348,9 +406,9 @@ router.get('/data/exams', async (req, res) => {
             LEFT JOIN questions q ON q.exam_id = e.id
         `;
         const groupOrder = `
-            GROUP BY e.id, e.title, e.year, e.term, e.type, c.name, c.year_number, c.semester, c.year_label
+            GROUP BY e.id, e.title, e.exam_year_label, e.exam_type, c.name, c.year_number, c.semester, c.year_label
             HAVING COUNT(q.id) > 0
-            ORDER BY c.year_number NULLS LAST, c.semester NULLS LAST, c.name, e.year DESC NULLS LAST, e.term, e.type
+            ORDER BY c.year_number NULLS LAST, c.semester NULLS LAST, c.name, e.exam_year_start DESC NULLS LAST, e.exam_year_label DESC NULLS LAST, e.exam_type
         `;
 
         if (deptId) {
@@ -361,10 +419,7 @@ router.get('/data/exams', async (req, res) => {
             exams = await query(`${baseSelect} ${groupOrder}`);
         }
 
-        res.json(exams.rows.map((row) => ({
-            ...row,
-            question_count: Number(row.question_count || 0)
-        })));
+        res.json(exams.rows.map(buildExamCompatRow));
     } catch (err) {
         console.error('Exams data error:', err);
         res.status(500).json({ error: 'S\u0131nav verileri y\u00fcklenemedi' });
@@ -405,8 +460,10 @@ router.get('/quiz/exam/:examId', async (req, res) => {
         }
 
         const questions = await query(`
-            SELECT id, question_text, options, explanation FROM questions
-            WHERE exam_id = $1 ORDER BY id${limitClause}
+            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option
+            FROM questions
+            WHERE exam_id = $1
+            ORDER BY question_no NULLS LAST, id${limitClause}
         `, params);
 
         const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);
@@ -425,7 +482,7 @@ router.get('/me', async (req, res) => {
         const decoded = jwt.verify(token, JWT_SECRET);
         const result = await query(`
             SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.university_id, u.department_id, u.created_at,
-                   uni.name as university_name, uni.slug as university_slug, dep.name as department_name
+                   uni.name as university_name, uni.key as university_key, uni.slug as university_slug, dep.name as department_name
             FROM users u
             LEFT JOIN universities uni ON uni.id = u.university_id
             LEFT JOIN departments dep ON dep.id = u.department_id
@@ -434,7 +491,11 @@ router.get('/me', async (req, res) => {
         if (result.rows.length === 0) return res.status(404).json({ error: 'Kullan\u0131c\u0131 bulunamad\u0131' });
         const user = result.rows[0];
         user.name = `${user.first_name} ${user.last_name}`.trim();
-        user.school_key = user.university_slug ? buildSchoolKey(user.university_slug) : (user.university_name ? buildSchoolKey(user.university_name) : null);
+        user.school_key = user.university_key
+            ? buildSchoolKey(user.university_key)
+            : user.university_slug
+                ? buildSchoolKey(user.university_slug)
+                : (user.university_name ? buildSchoolKey(user.university_name) : null);
         user.department_idx = null;
 
         if (user.university_id && user.department_id) {
@@ -566,10 +627,14 @@ router.post('/quiz/answer', async (req, res) => {
         const { question_id, selected_idx } = req.body;
 
         // Get question
-        const qResult = await query('SELECT id, question_text, options, explanation FROM questions WHERE id = $1', [question_id]);
+        const qResult = await query(`
+            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option
+            FROM questions
+            WHERE id = $1
+        `, [question_id]);
         if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadi' });
         const q = qResult.rows[0];
-        const normalized = normalizeQuestionOptions(q.options);
+        const normalized = normalizeQuestionOptions(q);
         if (normalized.options.length < 2 || normalized.correctIdx < 0) {
             return res.status(422).json({ error: 'Soru se?enekleri bozuk. Bu soru tekrar i?lenecek.' });
         }
@@ -609,7 +674,7 @@ router.get('/quiz/mistakes', async (req, res) => {
 
         const result = await query(`
             SELECT ua.question_id, ua.selected_idx, ua.correct_idx, ua.course_name, ua.answered_at,
-                   q.question_text, q.options
+                   q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e
             FROM user_answers ua
             JOIN questions q ON q.id = ua.question_id
             WHERE ua.user_id = $1 AND ua.is_correct = false
@@ -617,7 +682,7 @@ router.get('/quiz/mistakes', async (req, res) => {
         `, [decoded.id]);
 
         const mistakes = result.rows.map(m => {
-            const normalized = normalizeQuestionOptions(m.options);
+            const normalized = normalizeQuestionOptions(m);
             return {
                 question_id: m.question_id,
                 question_text: m.question_text,
@@ -644,7 +709,8 @@ router.get('/quiz/mistakes/review', async (req, res) => {
         const limit = req.query.limit || 10;
 
         const result = await query(`
-            SELECT DISTINCT ON (ua.question_id) q.id, q.question_text, q.options, q.explanation
+            SELECT DISTINCT ON (ua.question_id)
+                   q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
             FROM user_answers ua JOIN questions q ON q.id = ua.question_id
             WHERE ua.user_id = $1 AND ua.is_correct = false
             ORDER BY ua.question_id, ua.answered_at DESC LIMIT $2
@@ -672,13 +738,13 @@ router.get('/quiz/questions', async (req, res) => {
         let questions;
         if (uniId) {
             questions = await query(`
-                SELECT q.id, q.question_text, q.options, q.explanation FROM questions q
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option FROM questions q
                 JOIN exams e ON e.id = q.exam_id JOIN courses c ON c.id = e.course_id
                 JOIN departments d ON d.id = c.department_id
                 WHERE d.university_id = $1 ORDER BY RANDOM() LIMIT $2
             `, [uniId, limit]);
         } else {
-            questions = await query('SELECT id, question_text, options, explanation FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
+            questions = await query('SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
         }
 
         const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);

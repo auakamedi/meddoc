@@ -56,27 +56,7 @@ function migrate() {
       value TEXT NOT NULL
     );
 
-    CREATE TABLE IF NOT EXISTS questions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      course_url TEXT NOT NULL DEFAULT '',
-      course_name TEXT NOT NULL DEFAULT '',
-      question_text TEXT NOT NULL,
-      options TEXT NOT NULL DEFAULT '[]',
-      correct_idx INTEGER NOT NULL DEFAULT 0,
-      explanation TEXT NOT NULL DEFAULT '',
-      source_url TEXT NOT NULL DEFAULT '',
-      hash TEXT UNIQUE NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
 
-    CREATE TABLE IF NOT EXISTS user_answers (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id),
-      question_id INTEGER NOT NULL REFERENCES questions(id),
-      selected_idx INTEGER NOT NULL,
-      is_correct INTEGER NOT NULL DEFAULT 0,
-      answered_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
 
     CREATE TABLE IF NOT EXISTS feedback (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -104,22 +84,6 @@ function migrate() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
-    CREATE TABLE IF NOT EXISTS scrape_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      started_at TEXT NOT NULL DEFAULT (datetime('now')),
-      finished_at TEXT,
-      status TEXT NOT NULL DEFAULT 'running',
-      schools_processed INTEGER NOT NULL DEFAULT 0,
-      questions_added INTEGER NOT NULL DEFAULT 0,
-      questions_updated INTEGER NOT NULL DEFAULT 0,
-      errors_count INTEGER NOT NULL DEFAULT 0,
-      error_details TEXT NOT NULL DEFAULT ''
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_user_answers_user ON user_answers(user_id);
-    CREATE INDEX IF NOT EXISTS idx_user_answers_question ON user_answers(question_id);
-    CREATE INDEX IF NOT EXISTS idx_questions_course ON questions(course_url);
-    CREATE INDEX IF NOT EXISTS idx_questions_hash ON questions(hash);
     CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
   `);
 
@@ -130,8 +94,7 @@ function migrate() {
     currency: 'TL',
     trial_days: '0',
     site_name: 'Açık ve Uzaktan Akademi',
-    scrape_enabled: '1',
-    scrape_time: '03:00'
+
   };
 
   const upsert = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
@@ -150,17 +113,7 @@ function migrate() {
     }
   }
 
-  // Seed some demo questions if none exist
-  const qCount = db.prepare('SELECT COUNT(*) as c FROM questions').get().c;
-  if (qCount === 0) {
-    seedDemoQuestions(db);
-  }
-
   console.log('Database migrated successfully');
-}
-
-function seedDemoQuestions(db) {
-  // Legacy payload seed removed intentionally.
 }
 
 module.exports = { getDb, migrate };

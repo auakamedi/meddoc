@@ -1,544 +1,911 @@
 {
-  "AUZEF": {
-    "name": "Istanbul Universitesi AUZEF",
-    "slug": "auzef",
-    "departments": [
-      {
-        "name": "Cocukgelisimi",
-        "url": "https://lolonolo.com/auzef/cocukgelisimi/"
-      },
-      {
-        "name": "Cocuk Gelisimi On Lisans",
-        "url": "https://lolonolo.com/auzef/cocuk-gelisimi-on-lisans"
-      },
-      {
-        "name": "Sosyal Hizmetler",
-        "url": "https://lolonolo.com/auzef/sosyal-hizmetler/"
-      },
-      {
-        "name": "Tibbi Dokumantasyon Ve Sekreterlik",
-        "url": "https://lolonolo.com/auzef/tibbi-dokumantasyon-ve-sekreterlik/"
-      },
-      {
-        "name": "Auzefsosyoloji",
-        "url": "https://lolonolo.com/auzef/auzefsosyoloji/"
-      },
-      {
-        "name": "Siyaset Bilimi Ve Kamu Yonetimi",
-        "url": "https://lolonolo.com/auzef/siyaset-bilimi-ve-kamu-yonetimi"
-      },
-      {
-        "name": "Is Sagligi Ve Guvenligi Lisans",
-        "url": "https://lolonolo.com/auzef/is-sagligi-ve-guvenligi-lisans"
-      },
-      {
-        "name": "Is Sagligi Ve Guvenligi On Lisans",
-        "url": "https://lolonolo.com/auzef/is-sagligi-ve-guvenligi-on-lisans/"
-      },
-      {
-        "name": "Iktisat Acikogretim",
-        "url": "https://lolonolo.com/auzef/iktisat-acikogretim/"
-      },
-      {
-        "name": "Tarih",
-        "url": "https://lolonolo.com/auzef/tarih"
-      },
-      {
-        "name": "Cografya",
-        "url": "https://lolonolo.com/auzef/cografya"
-      },
-      {
-        "name": "Web Tasarimi Ve Kodlama",
-        "url": "https://lolonolo.com/auzef/web-tasarimi-ve-kodlama/"
-      },
-      {
-        "name": "Felsefe Lisans",
-        "url": "https://lolonolo.com/auzef/felsefe-lisans/"
-      },
-      {
-        "name": "Siyaset Bilimi Ve Uluslararasi Iliskiler Lisans App",
-        "url": "https://lolonolo.com/auzef/siyaset-bilimi-ve-uluslararasi-iliskiler-lisans-app/"
-      },
-      {
-        "name": "Isletme",
-        "url": "https://lolonolo.com/auzef/isletme/"
-      },
-      {
-        "name": "Hukuk Buro Yonetimi Ve Sekreterligi App",
-        "url": "https://lolonolo.com/auzef/hukuk-buro-yonetimi-ve-sekreterligi-app/"
-      },
-      {
-        "name": "Yasli Bakimi",
-        "url": "https://lolonolo.com/auzef/yasli-bakimi/"
-      },
-      {
-        "name": "Bankacilik Ve Sigortacilik",
-        "url": "https://lolonolo.com/auzef/bankacilik-ve-sigortacilik/"
-      },
-      {
-        "name": "Laborant Ve Veteriner Saglik",
-        "url": "https://lolonolo.com/auzef/laborant-ve-veteriner-saglik/"
-      },
-      {
-        "name": "Insan Kaynaklari Yonetimi Lisans",
-        "url": "https://lolonolo.com/auzef/insan-kaynaklari-yonetimi-lisans/"
-      },
-      {
-        "name": "Sivil Hava Ulastirma Isletmeciligi",
-        "url": "https://lolonolo.com/auzef/sivil-hava-ulastirma-isletmeciligi"
-      },
-      {
-        "name": "Perakende Satis Ve Magaza Yonetimi App",
-        "url": "https://lolonolo.com/auzef/perakende-satis-ve-magaza-yonetimi-app/"
-      },
-      {
-        "name": "Uluslararasi Trade Ve Lojistik Yonetimi Lisans App",
-        "url": "https://lolonolo.com/auzef/uluslararasi-trade-ve-lojistik-yonetimi-lisans-app/"
-      },
-      {
-        "name": "Kulturel Miras Ve Turizm",
-        "url": "https://lolonolo.com/auzef/kulturel-miras-ve-turizm"
-      },
-      {
-        "name": "Saglik Kurumlari Isletmeciligi",
-        "url": "https://lolonolo.com/auzef/saglik-kurumlari-isletmeciligi/"
-      },
-      {
-        "name": "Saglik Yonetimi Lisans Tamamlama",
-        "url": "https://lolonolo.com/auzef/saglik-yonetimi-lisans-tamamlama"
-      },
-      {
-        "name": "Yonetim Bilisim Sistemleri Lisans",
-        "url": "https://lolonolo.com/auzef/yonetim-bilisim-sistemleri-lisans/"
-      },
-      {
-        "name": "Hemsirelik Lisans Tamamlama App",
-        "url": "https://lolonolo.com/auzef/hemsirelik-lisans-tamamlama-app/"
-      },
-      {
-        "name": "Cocuk Gelisimi On Lisans Uzaktan",
-        "url": "https://lolonolo.com/auzef/cocuk-gelisimi-on-lisans-uzaktan/"
-      },
-      {
-        "name": "Iktisat Uzaktan",
-        "url": "https://lolonolo.com/auzef/iktisat-uzaktan/"
-      },
-      {
-        "name": "Acil Durum Ve Afet Yonetimi App",
-        "url": "https://lolonolo.com/auzef/acil-durum-ve-afet-yonetimi-app/"
-      },
-      {
-        "name": "Acil Yardim Ve Afet Yonetimi App",
-        "url": "https://lolonolo.com/auzef/acil-yardim-ve-afet-yonetimi-app/"
-      },
-      {
-        "name": "Marka Iletisimi",
-        "url": "https://lolonolo.com/auzef/auzef-marka-iletisimi/"
-      },
-      {
-        "name": "Grafik Tasarimi On Lisans",
-        "url": "https://lolonolo.com/auzef/auzef-grafik-tasarimi-on-lisans/"
-      },
-      {
-        "name": "Egzersiz Ve Spor Bilimleri",
-        "url": "https://lolonolo.com/auzef/egzersiz-ve-spor-bilimleri/"
-      },
-      {
-        "name": "Bilgisayar Programciligi",
-        "url": "https://lolonolo.com/auzef/bilgisayar-programciligi/"
-      },
-      {
-        "name": "E Ticaret Ve Pazarlama",
-        "url": "https://lolonolo.com/auzef/e-ticaret-ve-pazarlama/"
-      },
-      {
-        "name": "Rekreasyon Lisans",
-        "url": "https://lolonolo.com/auzef/rekreasyon-lisans/"
-      },
-      {
-        "name": "Uluslararasi Girisimcilik",
-        "url": "https://lolonolo.com/auzef/uluslararasi-girisimcilik/"
-      },
-      {
-        "name": "Adalet On Lisans App",
-        "url": "https://lolonolo.com/auzef/adalet-on-lisans-app/"
-      },
-      {
-        "name": "Isletme Yonetimi Onlisans",
-        "url": "https://lolonolo.com/auzef/isletme-yonetimi-onlisans/"
-      },
-      {
-        "name": "Ilahiyat Onlisans",
-        "url": "https://lolonolo.com/auzef/ilahiyat-onlisans/"
-      },
-      {
-        "name": "Halkla Iliskiler Ve Tanitim Lisans Uzaktan",
-        "url": "https://lolonolo.com/auzef/halkla-iliskiler-ve-tanitim-lisans-uzaktan/"
-      },
-      {
-        "name": "Medya Ve Iletisim Uzaktan On Lisans Uzaktan",
-        "url": "https://lolonolo.com/auzef/medya-ve-iletisim-uzaktan-on-lisans-uzaktan/"
-      },
-      {
-        "name": "Cografi Bilgi Sistemleri On Lisans Uzaktan",
-        "url": "https://lolonolo.com/auzef/cografi-bilgi-sistemleri-on-lisans-uzaktan/"
-      },
-      {
-        "name": "Gazetecilik Lisans Uzaktan",
-        "url": "https://lolonolo.com/auzef/gazetecilik-lisans-uzaktan/"
-      }
-    ]
-  },
-  "ANADOLU_AOF": {
-    "name": "Anadolu Universitesi AOF",
-    "slug": "anadolu-aof",
-    "departments": [
-      {
-        "name": "Acil Durum Ve Afet Yonetimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-acil-durum-ve-afet-yonetimi-onlisans/"
-      },
-      {
-        "name": "Ascilik",
-        "url": "https://lolonolo.com/anadolu-aof/ascilik/"
-      },
-      {
-        "name": "Bankacilik Ve Sigortacilik Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-bankacilik-ve-sigortacilik-onlisans/"
-      },
-      {
-        "name": "Bilgisayar Programciligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-bilgisayar-programciligi-onlisans/"
-      },
-      {
-        "name": "Buro Yonetimi Ve Yonetici Asistanligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-buro-yonetimi-ve-yonetici-asistanligi-onlisans/"
-      },
-      {
-        "name": "Cografi Bilgi Sistemleri Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-cografi-bilgi-sistemleri-onlisans/"
-      },
-      {
-        "name": "Cagri Merkezi Hizmetleri Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-cagri-merkezi-hizmetleri-onlisans/"
-      },
-      {
-        "name": "Cocuk Gelisimi On Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-cocuk-gelisimi-on-lisans/"
-      },
-      {
-        "name": "Dis Ticaret Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-dis-ticaret-onlisans/"
-      },
-      {
-        "name": "Elektrik Enerjisi Uretim Iletim Ve Dagitimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-elektrik-enerjisi-uretim-iletim-ve-dagitimi-onlisans/"
-      },
-      {
-        "name": "Emlak Yonetimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-emlak-yonetimi-onlisans/"
-      },
-      {
-        "name": "Engelli Bakimi Ve Rehabilitasyon Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-engelli-bakimi-ve-rehabilitasyon-onlisans/"
-      },
-      {
-        "name": "Ev Idaresi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-ev-idaresi-onlisans/"
-      },
-      {
-        "name": "Fotografcilik Ve Kameramanlik Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-fotografcilik-ve-kameramanlik-onlisans/"
-      },
-      {
-        "name": "Halkla Iliskiler Ve Tanitim Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-halkla-iliskiler-ve-tanitim-onlisans/"
-      },
-      {
-        "name": "Ilahiyat Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-ilahiyat-onlisans/"
-      },
-      {
-        "name": "Insan Kaynaklari Yonetimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-insan-kaynaklari-yonetimi-onlisans/"
-      },
-      {
-        "name": "Is Sagligi Ve Guvenligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-is-sagligi-ve-guvenligi-onlisans/"
-      },
-      {
-        "name": "Isletme Yonetimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-isletme-yonetimi-onlisans/"
-      },
-      {
-        "name": "Kulturel Miras Ve Turizm Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-kulturel-miras-ve-turizm-onlisans/"
-      },
-      {
-        "name": "Laborant Ve Veteriner Saglik Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-laborant-ve-veteriner-saglik-onlisans/"
-      },
-      {
-        "name": "Lojistik Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-lojistik-onlisans/"
-      },
-      {
-        "name": "Marka Iletisimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-marka-iletisimi-onlisans/"
-      },
-      {
-        "name": "Medya Ve Iletisim Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-medya-ve-iletisim-onlisans/"
-      },
-      {
-        "name": "Menkul Kiymetler Ve Sermaye Piyasasi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-menkul-kiymetler-ve-sermaye-piyasasi-onlisans/"
-      },
-      {
-        "name": "Muhasebe Ve Vergi Uygulamalari Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-muhasebe-ve-vergi-uygulamalari-onlisans/"
-      },
-      {
-        "name": "Perakende Satis Ve Magaza Yonetimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-perakende-satis-ve-magaza-yonetimi-onlisans/"
-      },
-      {
-        "name": "Radyo Ve Televizyon Programciligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-radyo-ve-televizyon-programciligi-onlisans/"
-      },
-      {
-        "name": "Saglik Kurumlari Isletmeciligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-saglik-kurumlari-isletmeciligi-onlisans/"
-      },
-      {
-        "name": "Sivil Hava Ulastirma Isletmeciligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-sivil-hava-ulastirma-isletmeciligi-onlisans/"
-      },
-      {
-        "name": "Sosyal Hizmetler Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-sosyal-hizmetler-onlisans/"
-      },
-      {
-        "name": "Sosyal Medya Yoneticiligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-sosyal-medya-yoneticiligi-onlisans/"
-      },
-      {
-        "name": "Spor Yonetimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-spor-yonetimi-onlisans/"
-      },
-      {
-        "name": "Tarim Technolojisi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-tarim-technolojisi-onlisans/"
-      },
-      {
-        "name": "Tibbi Dokumantasyon Ve Sekreterlik",
-        "url": "https://lolonolo.com/anadolu-aof/tibbi-dokumantasyon-ve-sekreterlik/"
-      },
-      {
-        "name": "Turizm Ve Otel Isletmeciligi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-turizm-ve-otel-isletmeciligi-onlisans/"
-      },
-      {
-        "name": "Turizm Ve Seyahat Hizmetleri Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-turizm-ve-seyahat-hizmetleri-onlisans/"
-      },
-      {
-        "name": "Yasli Bakimi Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-yasli-bakimi-onlisans/"
-      },
-      {
-        "name": "Yerel Yonetimler Onlisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-yerel-yonetimler-onlisans/"
-      },
-      {
-        "name": "Web Tasarim Ve Kodlama",
-        "url": "https://lolonolo.com/anadolu-aof/web-tasarim-ve-kodlama/"
-      },
-      {
-        "name": "Gorsel Iletisim Tasarimi Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-gorsel-iletisim-tasarimi-lisans/"
-      },
-      {
-        "name": "Felsefe Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-felsefe-lisans/"
-      },
-      {
-        "name": "Halkla Iliskiler Ve Reklamcilik",
-        "url": "https://lolonolo.com/anadolu-aof/aof-halkla-iliskiler-ve-reklamcilik/"
-      },
-      {
-        "name": "Saglik Yonetimi Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-saglik-yonetimi-lisans/"
-      },
-      {
-        "name": "Sosyal Hizmet Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-sosyal-hizmet-lisans/"
-      },
-      {
-        "name": "Sosyoloji Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-sosyoloji-lisans/"
-      },
-      {
-        "name": "Tarih Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-tarih-lisans/"
-      },
-      {
-        "name": "Turk Dili Ve Edebiyati Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-turk-dili-ve-edebiyati-lisans/"
-      },
-      {
-        "name": "Yonetim Bilisim Sistemleri Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-yonetim-bilisim-sistemleri-lisans/"
-      },
-      {
-        "name": "Calisma Ekonomisi Ve Endustri Iliskileri Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-calisma-ekonomisi-ve-endustri-iliskileri-lisans/"
-      },
-      {
-        "name": "Iktisat Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-iktisat-lisans/"
-      },
-      {
-        "name": "Maliye Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-maliye-lisans/"
-      },
-      {
-        "name": "Siyaset Bilimi Ve Kamu Yonetimi Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-siyaset-bilimi-ve-kamu-yonetimi-lisans/"
-      },
-      {
-        "name": "Uluslararasi Iliskiler Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-uluslararasi-iliskiler-lisans/"
-      },
-      {
-        "name": "Havacilik Yonetimi",
-        "url": "https://lolonolo.com/anadolu-aof/aof-havacilik-yonetimi/"
-      },
-      {
-        "name": "Isletme Lisans",
-        "url": "https://lolonolo.com/anadolu-aof/aof-isletme-lisans/"
-      },
-      {
-        "name": "Turizm Isletmeciligi",
-        "url": "https://lolonolo.com/anadolu-aof/aof-turizm-isletmeciligi/"
-      },
-      {
-        "name": "Uluslararasi Ticaret Ve Lojistik",
-        "url": "https://lolonolo.com/anadolu-aof/aof-uluslararasi-ticaret-ve-lojistik/"
-      }
-    ]
-  },
-  "ATATURK_AOF": {
-    "name": "Ataturk Universitesi AOF",
-    "slug": "ataturk-aof",
-    "departments": [
-      {
-        "name": "Sosyal Hizmet Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-sosyal-hizmet-lisans/"
-      },
-      {
-        "name": "Sosyal Hizmet Lisans Tamamlama",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-sosyal-hizmet-lisans-tamamlama/"
-      },
-      {
-        "name": "Saglik Yonetimi Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-saglik-yonetimi-lisans/"
-      },
-      {
-        "name": "Saglik Yonetimi Lisans Tamamlama",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-saglik-yonetimi-lisans-tamamlama/"
-      },
-      {
-        "name": "Tibbi Dokumantasyon Ve Sekreterlik",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-tibbi-dokumantasyon-ve-sekreterlik/"
-      },
-      {
-        "name": "Acil Durum Ve Afet Yonetimi On Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-acil-durum-ve-afet-yonetimi-on-lisans/"
-      },
-      {
-        "name": "Cocuk Gelisimi Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-cocuk-gelisimi-lisans/"
-      },
-      {
-        "name": "Cocuk Gelisimi On Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-cocuk-gelisimi-on-lisans/"
-      },
-      {
-        "name": "Kamu Yonetimi Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-kamu-yonetimi-lisans/"
-      },
-      {
-        "name": "Bilgisayar Programciligi On Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-bilgisayar-programciligi-on-lisans/"
-      },
-      {
-        "name": "Is Sagligi Ve Guvenligi On Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-is-sagligi-ve-guvenligi-on-lisans/"
-      },
-      {
-        "name": "Is Sagligi Ve Guvenligi Lisans Tamamlama",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-is-sagligi-ve-guvenligi-lisans-tamamlama/"
-      },
-      {
-        "name": "Sosyoloji Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-sosyoloji-lisans/"
-      },
-      {
-        "name": "Reklamcilik Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-reklamcilik-lisans/"
-      },
-      {
-        "name": "Sivil Hava Ulastirma Isletmeciligi Onlisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-sivil-hava-ulastirma-isletmeciligi-onlisans/"
-      },
-      {
-        "name": "Isletme Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-isletme-lisans/"
-      },
-      {
-        "name": "Rekreasyon Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-rekreasyon-lisans/"
-      },
-      {
-        "name": "Grafik Sanatlar Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-grafik-sanatlar-lisans/"
-      },
-      {
-        "name": "Web Tasarimi Ve Kodlama On Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-web-tasarimi-ve-kodlama-on-lisans/"
-      },
-      {
-        "name": "Islami Ilimler Ilahiyat On Lisans",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-islami-ilimler-ilahiyat-on-lisans/"
-      },
-      {
-        "name": "Ataturk Ilkeleri Ve Inkilap Tarihi 1",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-ataturk-ilkeleri-ve-inkilap-tarihi-1/"
-      },
-      {
-        "name": "Ataturk Ilkeleri Ve Inkilap Tarihi 2",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-ataturk-ilkeleri-ve-inkilap-tarihi-2/"
-      },
-      {
-        "name": "Turk Dili 1",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-turk-dili-1/"
-      },
-      {
-        "name": "Turk Dili 2",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-turk-dili-2/"
-      },
-      {
-        "name": "Yabanci Dil 1",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-yabanci-dil-1/"
-      },
-      {
-        "name": "Yabanci Dil 2",
-        "url": "https://lolonolo.com/ataturk-aof/ata-aof-yabanci-dil-2/"
-      },
-      {
-        "name": "Temel Sigortacilik Ve Risk",
-        "url": "https://lolonolo.com/ataturk-aof/temel-sigortacilik-ve-risk/"
-      }
-    ]
-  }
+  "generated_at": "2026-03-10T12:55:01.111Z",
+  "summaries": [
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "seed_count": 46
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "seed_count": 58
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "seed_count": 23
+    }
+  ],
+  "seeds": [
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Çocuk Gelişimi Lisans",
+      "department_url": "https://lolonolo.com/auzef/cocukgelisimi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Çocuk Gelişimi Ön Lisans",
+      "department_url": "https://lolonolo.com/auzef/cocuk-gelisimi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Sosyal Hizmetler",
+      "department_url": "https://lolonolo.com/auzef/sosyal-hizmetler/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Tıbbi Dokümantasyon Ve Sekreterlik",
+      "department_url": "https://lolonolo.com/auzef/tibbi-dokumantasyon-ve-sekreterlik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Sosyoloji",
+      "department_url": "https://lolonolo.com/auzef/auzefsosyoloji/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Siyaset Bilimi Ve Kamu Yönetimi",
+      "department_url": "https://lolonolo.com/auzef/siyaset-bilimi-ve-kamu-yonetimi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ ş Sa ğ l ı ğ ı Ve Güvenliği Lisans",
+      "department_url": "https://lolonolo.com/auzef/is-sagligi-ve-guvenligi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ ş Sa ğ l ı ğ ı Ve Güvenliği Ön Lisans",
+      "department_url": "https://lolonolo.com/auzef/is-sagligi-ve-guvenligi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ ktisat",
+      "department_url": "https://lolonolo.com/auzef/iktisat-acikogretim/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Tarih",
+      "department_url": "https://lolonolo.com/auzef/tarih/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Coğrafya",
+      "department_url": "https://lolonolo.com/auzef/cografya/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Web Tasarımıve Kodlama",
+      "department_url": "https://lolonolo.com/auzef/web-tasarimi-ve-kodlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Felsefe",
+      "department_url": "https://lolonolo.com/auzef/felsefe-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Siyaset Bilimi Ve Uluslararas ı İ lişkiler",
+      "department_url": "https://lolonolo.com/auzef/siyaset-bilimi-ve-uluslararasi-iliskiler-lisans-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ ş letme",
+      "department_url": "https://lolonolo.com/auzef/isletme/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Hukuk Büro Yönetimi Ve Sekreterli ğ i",
+      "department_url": "https://lolonolo.com/auzef/hukuk-buro-yonetimi-ve-sekreterligi-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Yaşlı Bak ı m ı",
+      "department_url": "https://lolonolo.com/auzef/yasli-bakimi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Bankacılık Ve Sigortac ı l ı k",
+      "department_url": "https://lolonolo.com/auzef/bankacilik-ve-sigortacilik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Laborant Ve Veteriner Sa ğ l ı k",
+      "department_url": "https://lolonolo.com/auzef/laborant-ve-veteriner-saglik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ nsan Kaynakları Yönetimi Lisans",
+      "department_url": "https://lolonolo.com/auzef/insan-kaynaklari-yonetimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Sivil Hava Ulaştırma İ ş letmecili ğ i",
+      "department_url": "https://lolonolo.com/auzef/sivil-hava-ulastirma-isletmeciligi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Perakende Sat ı ş Ve Mağaza Yönetimi",
+      "department_url": "https://lolonolo.com/auzef/perakende-satis-ve-magaza-yonetimi-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Uluslararası Ticaret Ve Lojistik Yönetimi",
+      "department_url": "https://lolonolo.com/auzef/uluslararasi-trade-ve-lojistik-yonetimi-lisans-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Kültürel Miras Ve Turizm",
+      "department_url": "https://lolonolo.com/auzef/kulturel-miras-ve-turizm/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "(Önlisans) Sağlık Kurumlar ı İ ş letmecili ğ i",
+      "department_url": "https://lolonolo.com/auzef/saglik-kurumlari-isletmeciligi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Sağlık Yönetimi Lisans Tamamlama",
+      "department_url": "https://lolonolo.com/auzef/saglik-yonetimi-lisans-tamamlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Yönetim Bilişim Sistemleri Lisans",
+      "department_url": "https://lolonolo.com/auzef/yonetim-bilisim-sistemleri-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Hemşirelik Lisans Tamamlama",
+      "department_url": "https://lolonolo.com/auzef/hemsirelik-lisans-tamamlama-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Çocuk Gelişimi Ön Lisans (Uzaktan)",
+      "department_url": "https://lolonolo.com/auzef/cocuk-gelisimi-on-lisans-uzaktan/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ ktisat (Uzaktan)",
+      "department_url": "https://lolonolo.com/auzef/iktisat-uzaktan/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Acil Durum Ve Afet Yönetimi (Ön Lisans)",
+      "department_url": "https://lolonolo.com/auzef/acil-durum-ve-afet-yonetimi-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Acil Yardım Ve Afet Yönetimi (Lisans Tamamlama)",
+      "department_url": "https://lolonolo.com/auzef/acil-yardim-ve-afet-yonetimi-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Auzef Marka İletişimi",
+      "department_url": "https://lolonolo.com/auzef/auzef-marka-iletisimi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Gra fik Tasarımı Ön Lisans",
+      "department_url": "https://lolonolo.com/auzef/auzef-grafik-tasarimi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Egzersiz Ve Spor Bilimleri",
+      "department_url": "https://lolonolo.com/auzef/egzersiz-ve-spor-bilimleri/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Bilgisayar Programc ı l ı ğ ı",
+      "department_url": "https://lolonolo.com/auzef/bilgisayar-programciligi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "E-Ticaret ve Pazarlama",
+      "department_url": "https://lolonolo.com/auzef/e-ticaret-ve-pazarlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Rekreasyon Lisans",
+      "department_url": "https://lolonolo.com/auzef/rekreasyon-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Uluslararası Girişimcilik",
+      "department_url": "https://lolonolo.com/auzef/uluslararasi-girisimcilik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Adalet",
+      "department_url": "https://lolonolo.com/auzef/adalet-on-lisans-app/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ ş letme Yönetimi Önlisans",
+      "department_url": "https://lolonolo.com/auzef/isletme-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "İ lahiyat Önlisans",
+      "department_url": "https://lolonolo.com/auzef/ilahiyat-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Halkla İlişkiler Ve Tanıtım Lisans (Uzaktan)",
+      "department_url": "https://lolonolo.com/auzef/halkla-iliskiler-ve-tanitim-lisans-uzaktan/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Medya ve İletişim Uzaktan Ön Lisans (Uzaktan)",
+      "department_url": "https://lolonolo.com/auzef/medya-ve-iletisim-uzaktan-on-lisans-uzaktan/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Coğra fi Bilgi Sistemleri Ön Lisans (Uzaktan)",
+      "department_url": "https://lolonolo.com/auzef/cografi-bilgi-sistemleri-on-lisans-uzaktan/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "AUZEF",
+      "university_name": "Istanbul Universitesi AUZEF",
+      "department_name": "Gazetecilik Lisans (Uzaktan)",
+      "department_url": "https://lolonolo.com/auzef/gazetecilik-lisans-uzaktan/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\auzef_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Acil Durum ve Afet Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-acil-durum-ve-afet-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "A ş ç ı l ı k",
+      "department_url": "https://lolonolo.com/anadolu-aof/ascilik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Bankacılıkve Sigortac ı l ı k",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-bankacilik-ve-sigortacilik-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Bilgisayar Programc ı l ı ğ ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-bilgisayar-programciligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Büro Yönetimi ve Yönetici Asistanl ı ğ ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-buro-yonetimi-ve-yonetici-asistanligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Coğra fi Bilgi Sistemleri",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-cografi-bilgi-sistemleri-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Çağrı Merkezi Hizmetleri",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-cagri-merkezi-hizmetleri-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Çocuk Gelişimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-cocuk-gelisimi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "D ı ş Ticaret",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-dis-ticaret-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Elektrik Enerjisi Üretim, İ letim ve Da ğ ı t ı m ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-elektrik-enerjisi-uretim-iletim-ve-dagitimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Emlak Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-emlak-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Engelli Bakımıve Rehabilitasyon",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-engelli-bakimi-ve-rehabilitasyon-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Ev İdaresi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-ev-idaresi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Fotoğrafçılıkve Kameramanl ı k",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-fotografcilik-ve-kameramanlik-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Halkla İlişkiler ve Tan ı t ı m",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-halkla-iliskiler-ve-tanitim-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "İ lahiyat",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-ilahiyat-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "İ nsan Kaynakları Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-insan-kaynaklari-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "İ ş Sa ğ l ı ğ ı ve Güvenli ğ i",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-is-sagligi-ve-guvenligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "İ ş letme Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-isletme-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Kültürel Miras ve Turizm",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-kulturel-miras-ve-turizm-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Laborant ve Veteriner Sa ğ l ı k",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-laborant-ve-veteriner-saglik-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Lojistik",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-lojistik-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Marka İletişimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-marka-iletisimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Medya ve İletişim",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-medya-ve-iletisim-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Menkul Kıymetler ve Sermaye Piyasas ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-menkul-kiymetler-ve-sermaye-piyasasi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Muhasebe ve Vergi Uygulamalar ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-muhasebe-ve-vergi-uygulamalari-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Perakende Sat ı ş ve Mağaza Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-perakende-satis-ve-magaza-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Radyo ve Televizyon Programc ı l ı ğ ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-radyo-ve-televizyon-programciligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sağlık Kurumlar ı İ ş letmecili ğ i",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-saglik-kurumlari-isletmeciligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sivil Hava Ulaştırma İ ş letmecili ğ i",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-sivil-hava-ulastirma-isletmeciligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sosyal Hizmetler",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-sosyal-hizmetler-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sosyal Medya Yöneticili ğ i",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-sosyal-medya-yoneticiligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Spor Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-spor-yonetimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Tarım Teknolojisi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-tarim-technolojisi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Tıbbi Dokümantasyon ve Sekreterlik",
+      "department_url": "https://lolonolo.com/anadolu-aof/tibbi-dokumantasyon-ve-sekreterlik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Turizm ve Otel İ ş letmecili ğ i",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-turizm-ve-otel-isletmeciligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Turizm ve Seyahat Hizmetleri",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-turizm-ve-seyahat-hizmetleri-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Yaşlı Bak ı m ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-yasli-bakimi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Yerel Yönetimler",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-yerel-yonetimler-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Web Tasarımıve Kodlama",
+      "department_url": "https://lolonolo.com/anadolu-aof/web-tasarim-ve-kodlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Görsel İletişim Tasar ı m ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-gorsel-iletisim-tasarimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Felsefe",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-felsefe-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Halkla İlişkiler ve Reklamc ı l ı k",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-halkla-iliskiler-ve-reklamcilik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sağlık Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-saglik-yonetimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sosyal Hizmet",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-sosyal-hizmet-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Sosyoloji",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-sosyoloji-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Tarih",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-tarih-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Türk Dili ve Edebiyat ı",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-turk-dili-ve-edebiyati-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Yönetim Bilişim Sistemleri",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-yonetim-bilisim-sistemleri-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Çal ı ş ma Ekonomisi ve Endüstri İlişkileri",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-calisma-ekonomisi-ve-endustri-iliskileri-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "İ ktisat",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-iktisat-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Maliye",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-maliye-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Siyaset Bilimi ve Kamu Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-siyaset-bilimi-ve-kamu-yonetimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Uluslararas ı İ lişkiler",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-uluslararasi-iliskiler-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Havacılık Yönetimi",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-havacilik-yonetimi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "İ ş letme",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-isletme-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Turizm İ ş letmecili ğ i",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-turizm-isletmeciligi/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ANADOLU_AOF",
+      "university_name": "Anadolu Universitesi AOF",
+      "department_name": "Uluslararası Ticaret ve Lojistik",
+      "department_url": "https://lolonolo.com/anadolu-aof/aof-uluslararasi-ticaret-ve-lojistik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\anadolu_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Sosyal Hizmet Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-sosyal-hizmet-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Sosyal Hizmet Lisans Tamamlama",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-sosyal-hizmet-lisans-tamamlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Sağlık Yönetimi Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-saglik-yonetimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Sağlık Yönetimi Lisans Tamamlama",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-saglik-yonetimi-lisans-tamamlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Tıbbi Dokümantasyon ve Sekreterlik",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-tibbi-dokumantasyon-ve-sekreterlik/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Acil Durum ve Afet Yönetimi",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-acil-durum-ve-afet-yonetimi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Çocuk Gelişimi Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-cocuk-gelisimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Çocuk Gelişimi Ön Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-cocuk-gelisimi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Kamu Yönetimi Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-kamu-yonetimi-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Bilgisayar Programc ı l ı ğ ı",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-bilgisayar-programciligi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf İ ş Sa ğ l ı ğ ı ve Güvenliği Önlisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-is-sagligi-ve-guvenligi-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf İ ş Sa ğ l ı ğ ı ve Güvenliğilisans Tamamlama",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-is-sagligi-ve-guvenligi-lisans-tamamlama/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Sosyoloji Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-sosyoloji-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Reklamcılık Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-reklamcilik-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Sivil Hava Ulaştırma İ ş letmeciliği Ön Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-sivil-hava-ulastirma-isletmeciligi-onlisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf İ ş letme Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-isletme-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Rekreasyon Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-rekreasyon-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Gra fik Sanatlar Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-grafik-sanatlar-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf Web Tasarımıve Kodlama Ön Lisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-web-tasarimi-ve-kodlama-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Ata Aöf İslami İlimler İlahiyat Önlisans",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-islami-ilimler-ilahiyat-on-lisans/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Atatürk İlkeleri ve İnkılap Tarihi -",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-ataturk-ilkeleri-ve-inkilap-tarihi-/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "İ ngilizce -",
+      "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-yabanci-dil-/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    },
+    {
+      "university_key": "ATATURK_AOF",
+      "university_name": "Ataturk Universitesi AOF",
+      "department_name": "Temel Sigortacılık Ve Risk",
+      "department_url": "https://lolonolo.com/ataturk-aof/temel-sigortacilik-ve-risk/",
+      "source_pdf": "C:\\Users\\Hp\\Downloads\\ataturk_aof_bolum_listesi.pdf"
+    }
+  ]
 }
