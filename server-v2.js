@@ -61,9 +61,14 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false
 }));
 
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 200, message: { error: 'Ã‡ok fazla istek. LÃ¼tfen bekleyin.' } }));
-app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: 'Ã‡ok fazla giriÅŸ denemesi.' } }));
-app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Ã‡ok fazla kayÄ±t denemesi.' } }));
+app.use('/api/', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 200,
+    skip: (req) => req.path.startsWith('/v1/admin'),
+    message: { error: 'Çok fazla istek. Lütfen bekleyin.' }
+}));
+app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: 'Çok fazla giriş denemesi.' } }));
+app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Çok fazla kayıt denemesi.' } }));
 
 app.get('/healthz', (req, res) => {
     res.status(200).json({ status: 'ok' });
@@ -188,3 +193,4 @@ async function start() {
 }
 
 start();
+
