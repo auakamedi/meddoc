@@ -288,3 +288,2738 @@ PostgreSQL migration completed successfully.
 [scraper] course -> İş Sağlığı Ve Güvenliği Mevzuatı-2: 6 exam(s)
 [scraper] course -> İşletme Yönetimi: 13 exam(s)
 [scraper] course -> Yangın Tehlikesi ve yangın Güvenliği: 8 exam(s)
+[scraper] course -> Biyoistatistik: 6 exam(s)
+[scraper] course -> Ergonomi: 3 exam(s)
+[scraper] course -> Halk Sağlığı: 14 exam(s)
+[scraper] course -> Lojistik İşlerinde İş Sağlığı ve Güvenliği: 3 exam(s)
+[scraper] course -> Madenlerde İş Sağlığı Ve Güvenliği: 2 exam(s)
+[scraper] course -> Toplam Kalite Yönetimi: 4 exam(s)
+[scraper] course -> Yapı İşlerinde İş Sağlığı Ve Güvenliği: 2 exam(s)
+[scraper] course -> Bakım Ve Onarımda İş sağlığı Ve Güvenliği: 8 exam(s)
+[scraper] course -> Çalışma Ortamı Gözetimi Ve Periyodik Kontroller: 8 exam(s)
+[scraper] course -> Havalandırma ve İklimlendirme: 7 exam(s)
+[scraper] course -> İşyerlerinde Gürültü ve Kontrolü: 7 exam(s)
+[scraper] course -> Kişisel Koruyucu Donanımlar, Uyarı İşaretleri Ve Etiketleme: 7 exam(s)
+[scraper] course -> Radyasyonla Çalışmalarda iş sağlığı Ve Güvenliği: 7 exam(s)
+[scraper] course -> Çalışmanın Seyri ve Sağlık: 3 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] department -> Is Sagligi Ve Guvenligi On Lisans
+[scraper] Is Sagligi Ve Guvenligi On Lisans: 26 course(s)
+[scraper] course -> A.İ ve İnk. Tarihi-1: 12 exam(s)
+[scraper] course -> Genel Kimya: 9 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İş Sağlığı Ve Güvenliği: 9 exam(s)
+[scraper] course -> Makine Ve Teçhizat-1: 9 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> A.İ ve İnk. Tarihi-2: 7 exam(s)
+[scraper] course -> İş Hukuku: 10 exam(s)
+[scraper] course -> İş Kazaları Ve Meslek hastalıkları: 4 exam(s)
+[scraper] course -> Kimyasallar Ve Tehlikeleri: 3 exam(s)
+[scraper] course -> Makine Ve Teçhizat-2: 7 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-2: 17 exam(s)
+[scraper] course -> Çalışma Alanlarında İSG-1: 7 exam(s)
+[scraper] course -> İlk Yardım: 14 exam(s)
+[scraper] course -> İş Hijyeni: 8 exam(s)
+[scraper] course -> İSG Mevzuatı: 2 exam(s)
+[scraper] course -> İSG Yönetim Sistemleri: 5 exam(s)
+[scraper] course -> Risk Değerlendirmesi Ve Metodoloji: 3 exam(s)
+[scraper] course -> Çalışma Alanlarında İSG-2: 3 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> İş Güvenliği Eğitim Metodları: 6 exam(s)
+[scraper] course -> Kayıt Ve Raporlama: 3 exam(s)
+[scraper] course -> Toplam Kalite Yönetimi: 4 exam(s)
+[scraper] course -> Uyarı İşaretleri Ve Etiketleme: 7 exam(s)
+[scraper] department -> Iktisat Acikogretim
+[scraper] Iktisat Acikogretim: 50 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-1: 12 exam(s)
+[scraper] course -> İktisada Giriş-1: 8 exam(s)
+[scraper] course -> İktisat Tarihi: 3 exam(s)
+[scraper] course -> Matematik-1: 4 exam(s)
+[scraper] course -> Sosyolojiye Giriş: 12 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-2: 7 exam(s)
+[scraper] course -> İktisada Giriş-2: 3 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Matematik-2: 3 exam(s)
+[scraper] course -> Sosyal Siyaset: 3 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-2: 17 exam(s)
+[scraper] course -> Çalışma Ekonomisi: 10 exam(s)
+[scraper] course -> Finansal Muhasebe: 9 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İstatistik: 13 exam(s)
+[scraper] course -> Kamu Maliyesi: 7 exam(s)
+[scraper] course -> Mikro İktisat: 9 exam(s)
+[scraper] course -> Borçlar Hukuku: 4 exam(s)
+[scraper] course -> İktisat Politikası: 3 exam(s)
+[scraper] course -> İstatistik Analiz: 6 exam(s)
+[scraper] course -> Makro İktisat: 10 exam(s)
+[scraper] course -> Yönetim Ve Organizasyon: 17 exam(s)
+[scraper] course -> Avrupa Birliği-Türkiye İlişkileri: 1 exam(s)
+[scraper] course -> Ekonometri: 2 exam(s)
+[scraper] course -> Maliye Politikası: 8 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Ticaret Hukuku: 10 exam(s)
+[scraper] course -> Uluslararası iktisat Teorisi ve Politikası: 2 exam(s)
+[scraper] course -> Finansal Piyasalar Ve Kurumlar: 5 exam(s)
+[scraper] course -> Kararalma Teknikleri: 1 exam(s)
+[scraper] course -> Maliyet Muhasebesi: 4 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Para Teorisi Ve Politikası: 6 exam(s)
+[scraper] course -> Finansal Yönetim: 1 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> İktisadi Büyüme Ve Kalkınma: 4 exam(s)
+[scraper] course -> İktisadi Düşünce Tarihi: 5 exam(s)
+[scraper] course -> İktisat Metodolojisi: 2 exam(s)
+[scraper] course -> İktisadi Analiz: 2 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> Üretim Yönetimi: 8 exam(s)
+[scraper] department -> Tarih
+[scraper] Tarih: 51 course(s)
+[scraper] course -> Anadolu ve Mezopotamya Tarihi: 5 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi-1: 12 exam(s)
+[scraper] course -> Eski Mısır Tarihi: 7 exam(s)
+[scraper] course -> Osmanlı Türkçesine Giriş: 4 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Türk Tarihine Giriş: 6 exam(s)
+[scraper] course -> Yabancı Dil 1 ( İngilizce ): 17 exam(s)
+[scraper] course -> Anadolu Demir Çağı Devletleri Tarihi: 7 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi-2: 7 exam(s)
+[scraper] course -> Eski İran Tarihi: 6 exam(s)
+[scraper] course -> Hun Tarihi: 8 exam(s)
+[scraper] course -> Osmanlı Türkçesi: 5 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2 ( İngilizce ): 17 exam(s)
+[scraper] course -> Antik Numismatik: 5 exam(s)
+[scraper] course -> Balkan Tarihi (250-1453): 7 exam(s)
+[scraper] course -> Göktürkler: 6 exam(s)
+[scraper] course -> İslâm Tarihi: 4 exam(s)
+[scraper] course -> Osmanlı Döneminde Balkanlar (1774-1914): 6 exam(s)
+[scraper] course -> Osmanlı Tarihi Metinlerine Giriş: 4 exam(s)
+[scraper] course -> Antik Yunan Sosyal Tarihi: 6 exam(s)
+[scraper] course -> Doğu Avrupa Türk Tarihi: 6 exam(s)
+[scraper] course -> Kuruluş ve Yükseliş Devri Osmanlı Tarihi: 6 exam(s)
+[scraper] course -> Osmanlı Tarihi Metinleri: 3 exam(s)
+[scraper] course -> Roma Tarihi: 5 exam(s)
+[scraper] course -> Uygurlar: 11 exam(s)
+[scraper] course -> 17.-18. Yüzyıl Osmanlı Tarihi: 6 exam(s)
+[scraper] course -> Haçlı Seferleri Tarihi: 6 exam(s)
+[scraper] course -> İlk Türk İslam Devletleri Tarihi: 7 exam(s)
+[scraper] course -> Osmanlı Denizcilik Tarihi: 6 exam(s)
+[scraper] course -> Selçuklular Tarihi: 7 exam(s)
+[scraper] course -> Türkiye Selçukluları ve Anadolu Beylikleri Tarihi: 6 exam(s)
+[scraper] course -> Akkoyunlu, Karakoyunlu ve Safeviler Tarihi: 2 exam(s)
+[scraper] course -> Altınorda Tarihi: 2 exam(s)
+[scraper] course -> Avrupa Tarihi: 3 exam(s)
+[scraper] course -> Memlükler Tarihi: 3 exam(s)
+[scraper] course -> Rusya Tarihi: 4 exam(s)
+[scraper] course -> Türkistan Tarihi: 2 exam(s)
+[scraper] course -> 20. Yüzyıl Türkiye’sinde Gayrimüslimler ve Kurumları: 3 exam(s)
+[scraper] course -> Osmanlı Diplomasi Tarihi: 6 exam(s)
+[scraper] course -> Osmanlı İktisat Tarihi: 7 exam(s)
+[scraper] course -> Osmanlı Tarihi (1789-1908): 6 exam(s)
+[scraper] course -> Osmanlı Teşkilatı ve Kültür Tarihi: 5 exam(s)
+[scraper] course -> Sömürgecilik Tarihi: 6 exam(s)
+[scraper] course -> Dinler Tarihi(Kaldırıldı): 4 exam(s)
+[scraper] course -> 1.Dünya Savaşı Tarihi (1914-1918): 12 exam(s)
+[scraper] course -> 2.Meşrutiyet Dönemi Tarihi: 8 exam(s)
+[scraper] course -> Osmanlı Sosyal Tarihi: 3 exam(s)
+[scraper] course -> Türk Dış Politikası: 10 exam(s)
+[scraper] course -> Türkiye Cumhuriyeti Tarihi: 4 exam(s)
+[scraper] department -> Cografya
+[scraper] Cografya: 50 course(s)
+[scraper] course -> A. İ. Ve İnk. Tarihi-1: 12 exam(s)
+[scraper] course -> Beşeri Coğrafyaya Giriş: 9 exam(s)
+[scraper] course -> Ekonomik Coğrafyaya Giriş: 7 exam(s)
+[scraper] course -> Coğrafya: Geçmiş Kavramlar – Coğrafyacılar: 9 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> Yer Sistemleri: 8 exam(s)
+[scraper] course -> A. İ. Ve İnk. Tarihi-2: 7 exam(s)
+[scraper] course -> Bölgesel Coğrafyaya Giriş: 6 exam(s)
+[scraper] course -> Ekonomik Faaliyetler: 11 exam(s)
+[scraper] course -> Fiziki Coğrafyaya Giriş: 7 exam(s)
+[scraper] course -> Kültürel Coğrafya: İnsan- Kültür- Mekan: 5 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-2: 17 exam(s)
+[scraper] course -> Coğrafi Bilgi Sistemleri: 8 exam(s)
+[scraper] course -> Dünya Bölgeleri: Avrupa: 9 exam(s)
+[scraper] course -> Harita Bilgisi: 7 exam(s)
+[scraper] course -> Jeomorfoloji: 8 exam(s)
+[scraper] course -> Klimatoloji (Atmosfer Ve Sıcaklık): 7 exam(s)
+[scraper] course -> Türkiye Kıyı Bölgeleri: 9 exam(s)
+[scraper] course -> Hidrografya: 5 exam(s)
+[scraper] course -> Kırsal Coğrafya: 6 exam(s)
+[scraper] course -> Klimatoloji ( Basınç,Rüzgar,Nem ): 1 exam(s)
+[scraper] course -> Tarım Coğrafyası: 7 exam(s)
+[scraper] course -> Toprak Coğrafyası: 4 exam(s)
+[scraper] course -> Ulaşım Coğrafyası: 2 exam(s)
+[scraper] course -> Dünya Bölgeleri: Kuzey Amerika: 7 exam(s)
+[scraper] course -> Ekosistem CoğrafyasI: 7 exam(s)
+[scraper] course -> Şehir Coğrafyası: 8 exam(s)
+[scraper] course -> Turizm Coğrafyası: 7 exam(s)
+[scraper] course -> Türkiye iç Bölgeleri: 8 exam(s)
+[scraper] course -> Uzaktan Algılama: 9 exam(s)
+[scraper] course -> Bitki Coğrafyası: 5 exam(s)
+[scraper] course -> Dünya Bölgeleri: Afrika: 2 exam(s)
+[scraper] course -> Sanayi Coğrafyası: 6 exam(s)
+[scraper] course -> Tarihi Coğrafya: 2 exam(s)
+[scraper] course -> Topografyalar: 1 exam(s)
+[scraper] course -> Türkiye Tarım Coğrafyası: 5 exam(s)
+[scraper] course -> Çevre Sorunları: 6 exam(s)
+[scraper] course -> Dünya Bölgeleri: Ortadoğu: 5 exam(s)
+[scraper] course -> Enerji Ve Alternatif Enerji Kaynakları: 4 exam(s)
+[scraper] course -> Kuaterner Coğrafyası: 7 exam(s)
+[scraper] course -> Küresel İklim Değişikliği Ve Atmosferik Afetler: 5 exam(s)
+[scraper] course -> Siyasi Coğrafya: 6 exam(s)
+[scraper] course -> Afetler Coğrafyası: 4 exam(s)
+[scraper] course -> Antropojenik Jeomorfoloji: 3 exam(s)
+[scraper] course -> Dünya Bölgeleri: Orta Asya, Rusya Ve Kafkaslar: 2 exam(s)
+[scraper] course -> Türkiye Beşeri Coğrafyası: 5 exam(s)
+[scraper] course -> Türkiye Fiziki Coğrafyası: 6 exam(s)
+[scraper] course -> Türkiyenin Ekolojik Bölgeleri: 5 exam(s)
+[scraper] department -> Web Tasarimi Ve Kodlama
+[scraper] Web Tasarimi Ve Kodlama: 24 course(s)
+[scraper] course -> Algoritma ve Programlamaya Giriş: 7 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 12 exam(s)
+[scraper] course -> Bilgi Teknolojileri: 10 exam(s)
+[scraper] course -> Bilgisayar Destekli Tasarım: 9 exam(s)
+[scraper] course -> Türk Dili I: 18 exam(s)
+[scraper] course -> Veri Tabanı Tasarımı: 11 exam(s)
+[scraper] course -> Yabancı Dil I: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 7 exam(s)
+[scraper] course -> Javascript Programlama: 17 exam(s)
+[scraper] course -> Türk Dili II: 18 exam(s)
+[scraper] course -> Veri Tabanı Yönetimi: 16 exam(s)
+[scraper] course -> Web Tasarımı: 16 exam(s)
+[scraper] course -> Yabancı Dil II: 17 exam(s)
+[scraper] course -> Grafik Tasarım I: 3 exam(s)
+[scraper] course -> İnternet ve Sosyal Medya Ortamında Pazarlama: 7 exam(s)
+[scraper] course -> Kullanıcı Deneyimi Tasarımı: 4 exam(s)
+[scraper] course -> Mobil Programlama: 7 exam(s)
+[scraper] course -> Web Programlama: 6 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> Grafik Tasarım II: 3 exam(s)
+[scraper] course -> Siber Güvenlik: 18 exam(s)
+[scraper] course -> Sistem Yönetimi Ve Bulut Bilişim: 4 exam(s)
+[scraper] course -> Sunucu Tabanlı Programlama: 2 exam(s)
+[scraper] course -> Web Analitiği ve Zekâsı: 1 exam(s)
+[scraper] department -> Felsefe Lisans
+[scraper] Felsefe Lisans: 50 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Felsefenin Temel Kavramları: 7 exam(s)
+[scraper] course -> Felsefeye Giriş: 11 exam(s)
+[scraper] course -> İlk Çağ Felsefesi: 4 exam(s)
+[scraper] course -> Klasik Mantık: 9 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Bilgi Felsefesi: 1 exam(s)
+[scraper] course -> Felsefe Düşüncesinin Oluşumu: 1 exam(s)
+[scraper] course -> İlkçağ Klasik Dönem Felsefesi: 1 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Ahlak Felsefesi: 6 exam(s)
+[scraper] course -> Felsefenin Temel Disiplinleri: 4 exam(s)
+[scraper] course -> İslam Düşüncesine Giriş: 3 exam(s)
+[scraper] course -> Modern Mantık: 11 exam(s)
+[scraper] course -> Psikolojiye Giriş: 11 exam(s)
+[scraper] course -> Sosyolojiye Giriş-1: 13 exam(s)
+[scraper] course -> Akıl Ve Eylem: 1 exam(s)
+[scraper] course -> Felsefe Bilim Din İlişkileri: 1 exam(s)
+[scraper] course -> Klasik Türk Düşüncesi: 10 exam(s)
+[scraper] course -> Ortaçağ Felsefesi Tarih: 1 exam(s)
+[scraper] course -> Psikolojiye Giriş 2: 1 exam(s)
+[scraper] course -> Felsefe Tarihi Sorunları -1: 10 exam(s)
+[scraper] course -> Modern Felsefenin Oluşumu: 11 exam(s)
+[scraper] course -> Sosyal Psikolojiye Giriş 1: 8 exam(s)
+[scraper] course -> Sosyoloji Tarihi 1: 8 exam(s)
+[scraper] course -> Tarih Felsefesi: 20 exam(s)
+[scraper] course -> Türk İslam Felsefesi Tarihi 1: 3 exam(s)
+[scraper] course -> Felsefe Tarihi Sorunları 2: 5 exam(s)
+[scraper] course -> Mantık Felsefesi: 1 exam(s)
+[scraper] course -> Sosyal Psikolojiye Giriş-2: 14 exam(s)
+[scraper] course -> Sosyoloji Tarihi 2: 6 exam(s)
+[scraper] course -> Türk İslam Felsefesi Tarihi 2: 4 exam(s)
+[scraper] course -> 20. YY Felsefenin Temel Sorunları: 6 exam(s)
+[scraper] course -> Değer Felsefesi: 8 exam(s)
+[scraper] course -> Mantık Çeşitleri 1: 5 exam(s)
+[scraper] course -> Osmanlı Dönemi Düşünce Tarihi: 5 exam(s)
+[scraper] course -> Pozitivist Felsefe: 7 exam(s)
+[scraper] course -> Siyaset Felsefesi: 12 exam(s)
+[scraper] course -> 20. YY Felsefesi: 2 exam(s)
+[scraper] course -> Çağdaş Sosyoloji Teorileri: 5 exam(s)
+[scraper] department -> Siyaset Bilimi Ve Uluslararasi Iliskiler Lisans App
+[scraper] Siyaset Bilimi Ve Uluslararasi Iliskiler Lisans App: 50 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> Siyaset Bilimine Giriş: 13 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Uygarlık Tarihi: 8 exam(s)
+[scraper] course -> Yabancı Dil -1: 17 exam(s)
+[scraper] course -> Anayasa Hukuku: 8 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Davranış Bilimleri: 3 exam(s)
+[scraper] course -> Sosyoloji: 12 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Uluslararası İlişkilere Giriş: 4 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Kamu Yönetimi: 10 exam(s)
+[scraper] course -> Makro İktisat: 10 exam(s)
+[scraper] course -> Siyasal Düşünceler Tarihi: 11 exam(s)
+[scraper] course -> Siyasi Tarih: 8 exam(s)
+[scraper] course -> Türkiye’nin Toplumsal Yapısı: 16 exam(s)
+[scraper] course -> Uluslararası İlişkiler Teorisi: 10 exam(s)
+[scraper] course -> Çağdaş Siyasi Düşünceler: 5 exam(s)
+[scraper] course -> Enerji Politikaları: 2 exam(s)
+[scraper] course -> İnsan Hakları ve Demokratikleşme: 3 exam(s)
+[scraper] course -> Kamu Maliyesi: 7 exam(s)
+[scraper] course -> Osmanlı Diplomasi Tarihi: 6 exam(s)
+[scraper] course -> Sosyal Bilimlerde Yöntem: 2 exam(s)
+[scraper] course -> Karşılaştırmalı Siyaset: 7 exam(s)
+[scraper] course -> Politik Ekonomi: 11 exam(s)
+[scraper] course -> Türk Dış Politikası: 10 exam(s)
+[scraper] course -> Türk Siyasi Hayatı: 10 exam(s)
+[scraper] course -> Uluslararası Güvenlik Teorileri: 7 exam(s)
+[scraper] course -> Uluslararası hukuk: 7 exam(s)
+[scraper] course -> ABD Dış Politikası: 10 exam(s)
+[scraper] course -> Avrupa Birliği Türkiye: 7 exam(s)
+[scraper] course -> Siyasi Partiler Ve Seçim Sistemleri: 1 exam(s)
+[scraper] course -> Türk Dış Politikasında Güncel Sorunlar: 12 exam(s)
+[scraper] course -> Türkiye’de Siyasi Düşünce: 2 exam(s)
+[scraper] course -> Uluslararası Örgütler: 4 exam(s)
+[scraper] course -> Avrasya Jeopolitiği: 4 exam(s)
+[scraper] course -> Göç, Toplum, Siyaset: 7 exam(s)
+[scraper] course -> Küreselleşme Ve Uluslararası Sistem: 7 exam(s)
+[scraper] course -> Ortadoğu Siyaseti: 8 exam(s)
+[scraper] course -> Siyasi İletişim: 8 exam(s)
+[scraper] course -> Uluslararası Güvenlik: 5 exam(s)
+[scraper] course -> Balkanlar Siyaseti: 3 exam(s)
+[scraper] course -> Çatışma Çözüm Ve Müzakere Teknikleri: 4 exam(s)
+[scraper] course -> Devlet Kuramları: 4 exam(s)
+[scraper] course -> Diplomasi Ve Kriz Yönetimi: 5 exam(s)
+[scraper] course -> Gelişmekte Olan ülkeler Siyaseti: 5 exam(s)
+[scraper] course -> Uluslararası İlişkilerde Güncel Sorunlar: 3 exam(s)
+[scraper] department -> Isletme
+[scraper] Isletme: 50 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 2: 12 exam(s)
+[scraper] course -> İstatistik: 13 exam(s)
+[scraper] course -> Mikro İktisat: 9 exam(s)
+[scraper] course -> Muhasebeye Giriş: 12 exam(s)
+[scraper] course -> Temel Matematik: 6 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İşletme Matematiği: 2 exam(s)
+[scraper] course -> Makro İktisat: 10 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Yönetim Ve Organizasyon: 17 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> İşletme Finansına Giriş: 8 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Ticaret Hukuku: 10 exam(s)
+[scraper] course -> Finansal Yönetim: 1 exam(s)
+[scraper] course -> İstatistik Analiz: 6 exam(s)
+[scraper] course -> Maliyet Muhasebesi: 4 exam(s)
+[scraper] course -> Örgüt Kültürü: 1 exam(s)
+[scraper] course -> Pazarlama Yönetimi: 3 exam(s)
+[scraper] course -> Üretim Yönetimi: 8 exam(s)
+[scraper] course -> Bilimsel Araştırma Teknikleri: 18 exam(s)
+[scraper] course -> Liderlik Ve Motivasyon: 9 exam(s)
+[scraper] course -> Performans Ve Ücret Yönetimi: 9 exam(s)
+[scraper] course -> Türk Vergi Sistemi: 10 exam(s)
+[scraper] course -> Üretim Sistemleri Planlaması: 10 exam(s)
+[scraper] course -> Yönetim Muhasebesi: 9 exam(s)
+[scraper] course -> Çalışma Sosyoloji: 2 exam(s)
+[scraper] course -> Kariyer Yönetimi: 3 exam(s)
+[scraper] course -> Pazarlama Araştırmaları: 3 exam(s)
+[scraper] course -> Tüketici Davranışları: 6 exam(s)
+[scraper] course -> Yönetim Bilişim Sistemleri: 5 exam(s)
+[scraper] course -> Yöneylem Araştırması: 4 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> Modern Üretim Sistemleri: 7 exam(s)
+[scraper] course -> Profesyonel Satış Yönetimi: 5 exam(s)
+[scraper] course -> Reklam Yönetimi: 4 exam(s)
+[scraper] course -> Sermaye Piyasaları ve Finansal Kurumlar Yönetimi: 4 exam(s)
+[scraper] course -> Stratejik Yönetim: 16 exam(s)
+[scraper] course -> Denetim: 4 exam(s)
+[scraper] course -> Endüstriyel Kalite Kontrol: 3 exam(s)
+[scraper] course -> İş Sağlığı ve Güvenliği: 9 exam(s)
+[scraper] course -> Küresel Pazarlama: 1 exam(s)
+[scraper] course -> Müşteri İlişkileri Yönetimi: 5 exam(s)
+[scraper] course -> Pazarlama Stratejileri: 2 exam(s)
+[scraper] department -> Hukuk Buro Yonetimi Ve Sekreterligi App
+[scraper] Hukuk Buro Yonetimi Ve Sekreterligi App: 25 course(s)
+[scraper] course -> Anayasa Hukuku: 8 exam(s)
+[scraper] course -> A.İ.İnkılap Tarihi-1: 12 exam(s)
+[scraper] course -> Büro Yönetimi: 3 exam(s)
+[scraper] course -> Hukuki Yazışma: 1 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> A.İ.İnkılap Tarihi-2: 7 exam(s)
+[scraper] course -> İdare Hukuku: 10 exam(s)
+[scraper] course -> Medeni Usul Hukuku: 2 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Uyap – Ulusal yargı Ağı Bilişim Sistemi: 1 exam(s)
+[scraper] course -> Ceza Hukuku: 10 exam(s)
+[scraper] course -> Etkili iletişim Becerileri: 2 exam(s)
+[scraper] course -> Halkla İlişkiler: 13 exam(s)
+[scraper] course -> Medeni Hukuk: 2 exam(s)
+[scraper] course -> Takip Hukuku-1 (İcra): 2 exam(s)
+[scraper] course -> Ticaret Hukuku: 10 exam(s)
+[scraper] course -> Kıymetli Evrak Hukuku: 2 exam(s)
+[scraper] department -> Yasli Bakimi
+[scraper] Yasli Bakimi: 25 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi-1: 12 exam(s)
+[scraper] course -> İlk Yardım: 14 exam(s)
+[scraper] course -> İnsan İlişkileri Ve İletişim Yöntemleri: 6 exam(s)
+[scraper] course -> Psikoloji: 11 exam(s)
+[scraper] course -> Sosyoloji: 8 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi-2: 7 exam(s)
+[scraper] course -> Bakım Elemanı Yetiştirme Ve Geliştirme: 1 exam(s)
+[scraper] course -> Temel Gerontoloji: 1 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Yaşlanma Teorileri Ve Geriatrik Değerlendirme: 1 exam(s)
+[scraper] course -> Yaşlı Hizmetleri Ve Aile Danışmanlığı: 2 exam(s)
+[scraper] course -> Evde Yaşlı Bakım Hizmetleri: 4 exam(s)
+[scraper] course -> Yaşlı Bakım Mesleğinde Psikolojik Ve Etik Konular: 6 exam(s)
+[scraper] course -> Yaşlı Bakımında Fiziksel Yaklaşımlar: 5 exam(s)
+[scraper] course -> Yaşlılarda Fiziksel Sağlık Sorunları Ve Rehabilitasyon: 5 exam(s)
+[scraper] course -> Yaşlılarda Nörolojik Hastalıklar Ve Rehabilitasyon: 4 exam(s)
+[scraper] course -> Aktif Ve Sağlıklı Yaşlanma: 1 exam(s)
+[scraper] course -> Psiko-Sosyal Rehabilitasyon: 1 exam(s)
+[scraper] course -> Yaşlılarda Beslenme: 2 exam(s)
+[scraper] course -> Yaşlılık Planlaması Ve Stratejileri: 2 exam(s)
+[scraper] department -> Bankacilik Ve Sigortacilik
+[scraper] Bankacilik Ve Sigortacilik: 25 course(s)
+[scraper] course -> Atatürk İlkeler Ve İnkılap T -1: 12 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> Temel Hukuk: 9 exam(s)
+[scraper] course -> Türk Dili -1: 18 exam(s)
+[scraper] course -> Yabancı Dil -1: 17 exam(s)
+[scraper] course -> Atatürk İlkeler Ve İnkılap T -2: 7 exam(s)
+[scraper] course -> Borçlar Hukuk: 4 exam(s)
+[scraper] course -> Temel Kredi Bilgileri: 2 exam(s)
+[scraper] course -> Türk Dili -2: 5 exam(s)
+[scraper] course -> Yabancı Dil -2: 17 exam(s)
+[scraper] course -> İnsan İlişkileri ve İletişim Yöntemleri: 6 exam(s)
+[scraper] course -> Kredi Taleplerinin Değerlendirilmesi: 1 exam(s)
+[scraper] course -> Mal Sigortaları ( Yangın-Müh, Kaza Sorumluluk, Nakliyat ): 2 exam(s)
+[scraper] course -> Ticaret Hukuku: 10 exam(s)
+[scraper] course -> Hasar Yönetimi: 3 exam(s)
+[scraper] department -> Laborant Ve Veteriner Saglik
+[scraper] Laborant Ve Veteriner Saglik: 25 course(s)
+[scraper] course -> A. İ. Ve İnk. Tarihi 1: 12 exam(s)
+[scraper] course -> Mevzuat, Etik ve Hayvan Hakları: 6 exam(s)
+[scraper] course -> Temel Anatomi ve Histoloji Bilgisi: 5 exam(s)
+[scraper] course -> Temel Biyokimya ve Fizyoloji Bilgisi: 5 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> A. İ. Ve İnk. Tarihi 2: 7 exam(s)
+[scraper] course -> Çiftlik Hayvanları Dışındaki Türlerin Bakım ve Sağlığı -1: 9 exam(s)
+[scraper] course -> Gıda Güvenliği ve Hijyeni: 4 exam(s)
+[scraper] course -> Hayvan Besleme ve Rasyon Bilgisi: 4 exam(s)
+[scraper] course -> Patojenlere Giriş: 5 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Çiftlik Hayvanları Dışındaki Türlerin Bakımı ve Sağlığı- 2: 7 exam(s)
+[scraper] course -> İnfeksiyöz Hastalıklar: 8 exam(s)
+[scraper] course -> Kliniğe Girişin Temel İlkeleri: 6 exam(s)
+[scraper] course -> Sürü Sağlığı Yönetimi: 7 exam(s)
+[scraper] course -> Temel Gıda Teknolojisi: 7 exam(s)
+[scraper] course -> Temel Veteriner Zootekni: 6 exam(s)
+[scraper] course -> Acil Müdahale Teknikleri: 3 exam(s)
+[scraper] course -> Doğum ve Suni Tohumlama: 2 exam(s)
+[scraper] course -> Görüntüleme Teknikleri: 3 exam(s)
+[scraper] course -> Hippoterapi: 1 exam(s)
+[scraper] course -> Operasyon, Anestezi Ve Sterilizasyon: 2 exam(s)
+[scraper] course -> Sağım Hijyeni ve Mastitis Profilaksisi: 3 exam(s)
+[scraper] department -> Insan Kaynaklari Yonetimi Lisans
+[scraper] Insan Kaynaklari Yonetimi Lisans: 48 course(s)
+[scraper] course -> Bilimsel Araştırma Teknikleri: 18 exam(s)
+[scraper] course -> Çalışma Sosyolojisi: 2 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Atatürk İlk.ve İnk Tar-1: 12 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Yönetim Ve Organizasyon: 17 exam(s)
+[scraper] course -> Atatürk İlk. ve İnk. Tar-2: 7 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Çalışma Psikolojisi: 5 exam(s)
+[scraper] course -> Halkla İlişkiler: 13 exam(s)
+[scraper] course -> Temel Matematik: 6 exam(s)
+[scraper] course -> Üretim Yönetimi: 8 exam(s)
+[scraper] course -> Yeni Yönetim Yaklaşımları: 3 exam(s)
+[scraper] course -> Yönetim Bilişim Sistemleri: 5 exam(s)
+[scraper] course -> Çalışma Ekonomisi: 10 exam(s)
+[scraper] course -> Çalışma Hayatı ve Sorunları: 1 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> İstatistik: 13 exam(s)
+[scraper] course -> Pazarlama Yönetimi: 3 exam(s)
+[scraper] course -> İkna Teorileri ve Retorik: 4 exam(s)
+[scraper] course -> İnsan Kaynakları Bulma ve Seçme: 3 exam(s)
+[scraper] course -> İş Analizi ve İnsan Kaynakları Planlaması: 3 exam(s)
+[scraper] course -> İş Hukuku: 10 exam(s)
+[scraper] course -> Özlük İşleri ve Bordrolama: 4 exam(s)
+[scraper] course -> Stratejik Yönetim: 16 exam(s)
+[scraper] course -> Ergonomi: 3 exam(s)
+[scraper] course -> Etkili İletişim Becerileri: 2 exam(s)
+[scraper] course -> İş Değerleme ve Ücret Yönetimi: 2 exam(s)
+[scraper] course -> İşletmelerde Eğitim Yönetimi: 1 exam(s)
+[scraper] course -> Kurumsal Sosyal Sorumluluk: 1 exam(s)
+[scraper] course -> Örgüt Kültürü: 1 exam(s)
+[scraper] course -> İş Sağlığı ve Güvenliği: 9 exam(s)
+[scraper] course -> Kamu Personel Yönetimi: 6 exam(s)
+[scraper] course -> Kariyer Yönetimi: 3 exam(s)
+[scraper] course -> Liderlik ve Motivasyon: 9 exam(s)
+[scraper] course -> Performans Yönetimi: 3 exam(s)
+[scraper] course -> Toplam Kalite Yönetimi: 4 exam(s)
+[scraper] course -> İş Etiği: 1 exam(s)
+[scraper] course -> Kültürlerarası İletişim ve Sosyal Medya: 1 exam(s)
+[scraper] course -> Proje Yönetimi: 7 exam(s)
+[scraper] course -> Uluslararası İnsan Kaynakları Yönetimi: 1 exam(s)
+[scraper] department -> Sivil Hava Ulastirma Isletmeciligi
+[scraper] Sivil Hava Ulastirma Isletmeciligi: 25 course(s)
+[scraper] course -> Atatürk İ. Ve İ.Tarihi-1: 12 exam(s)
+[scraper] course -> Finansal Muhasebe: 9 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İ. Ve İ.Tarihi-2: 7 exam(s)
+[scraper] course -> Depo Tasarımı Ve Yönetimi: 12 exam(s)
+[scraper] course -> Pazarlama Yönetimi: 3 exam(s)
+[scraper] course -> Sivil Havacılık: 11 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Yer Hizmetleri: 3 exam(s)
+[scraper] course -> Halkla İlişkiler: 13 exam(s)
+[scraper] course -> Havacılık Hukuku: 7 exam(s)
+[scraper] course -> Havalimanı Yönetimi: 4 exam(s)
+[scraper] course -> Lojistik Yönetimi: 3 exam(s)
+[scraper] course -> Müşteri İlişkileri Yönetimi: 5 exam(s)
+[scraper] course -> Yolcu Hizmetleri: 2 exam(s)
+[scraper] course -> Hava Trafik Kuralları Ve Hizmetleri: 10 exam(s)
+[scraper] course -> Havacılık Güvenliği: 1 exam(s)
+[scraper] course -> Havacılık İşletmeciliği Terminolojisi: 5 exam(s)
+[scraper] course -> Havayolu Yönetimi: 3 exam(s)
+[scraper] course -> Rezervasyon Ve Bilet Satışı: 5 exam(s)
+[scraper] course -> Satış Yönetimi Ve Kişisel Satış: 8 exam(s)
+[scraper] department -> Perakende Satis Ve Magaza Yonetimi App
+[scraper] Perakende Satis Ve Magaza Yonetimi App: 26 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Bilimsel Araştırma Teknikleri: 11 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> Lojistik Yönetimi: 3 exam(s)
+[scraper] course -> Pazarlama Yönetimi: 3 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> Pazarlama Araştırmaları: 3 exam(s)
+[scraper] course -> Toplam Kalite Yönetimi: 4 exam(s)
+[scraper] course -> Tüketici Davranışları: 6 exam(s)
+[scraper] course -> Müşteri İlişkileri Yönetimi: 5 exam(s)
+[scraper] course -> Perakendecilikte Satış Yönetimi Ve Kişisel Satış: 8 exam(s)
+[scraper] course -> Reklam Yönetimi: 4 exam(s)
+[scraper] course -> Uluslararası Pazarlama: 7 exam(s)
+[scraper] course -> Yönetim Muhasebesi: 9 exam(s)
+[scraper] department -> Uluslararasi Trade Ve Lojistik Yonetimi Lisans App
+[scraper] Uluslararasi Trade Ve Lojistik Yonetimi Lisans App: 49 course(s)
+[scraper] department -> Kulturel Miras Ve Turizm
+[scraper] Kulturel Miras Ve Turizm: 26 course(s)
+[scraper] course -> Anadolu Uygarlıklar Tarihi: 3 exam(s)
+[scraper] course -> Arkeolojiye Giriş: 2 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Genel Turizm Bilgisi: 5 exam(s)
+[scraper] course -> Kültürel Miras Turizmine Giriş: 2 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Kültürel Mirasın Korunması: 1 exam(s)
+[scraper] course -> Turizm Pazarlaması: 1 exam(s)
+[scraper] course -> Türizm Ve Çevre: 1 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Yunan Roma Mimarisi Ve Sanatı: 1 exam(s)
+[scraper] course -> Beşeri Faktörlerin Turizme Etkisi: 9 exam(s)
+[scraper] course -> Bizans Mimarisi Ve Sanatı: 3 exam(s)
+[scraper] course -> Kırsal Turizm: 2 exam(s)
+[scraper] course -> Müzecilik: Dünya Ve Türkiye Müzeleri: 4 exam(s)
+[scraper] course -> Resim Sanatı Tarihi: 3 exam(s)
+[scraper] course -> Sanat Tarihi Ve Mitoloji: 5 exam(s)
+[scraper] course -> Anadolu’nun Tarihi Coğrafyası: 1 exam(s)
+[scraper] course -> Beylikler Devri Mimarisi Ve Sanatı: 1 exam(s)
+[scraper] course -> Doğal Faktörlerin Turizme Etkisi: 1 exam(s)
+[scraper] course -> Osmanlı Mimarisi Ve Sanatı: 1 exam(s)
+[scraper] course -> Turizm Araştırmaları: 1 exam(s)
+[scraper] course -> Turizmde Etik: 1 exam(s)
+[scraper] department -> Saglik Kurumlari Isletmeciligi
+[scraper] Saglik Kurumlari Isletmeciligi: 26 course(s)
+[scraper] course -> Atatürk İlk.Ve İnk.Tar-1: 12 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Tıbbi Dokümantasyon: 11 exam(s)
+[scraper] course -> Tıbbi Terminoloji: 2 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1 ( İngilizce ): 17 exam(s)
+[scraper] course -> Atatürk İlk.Ve İnk.Tar-2: 7 exam(s)
+[scraper] course -> İstatistik: 13 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Sağlık Ekonomisi: 2 exam(s)
+[scraper] course -> Sağlık Sistem Mühendisliğine Giriş: 1 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2 ( İngilizce ): 17 exam(s)
+[scraper] course -> Halk Sağlığı: 14 exam(s)
+[scraper] course -> İş Sağlığı ve Güvenliği: 9 exam(s)
+[scraper] course -> Sağlık Hizmetleri Pazarlaması: 7 exam(s)
+[scraper] course -> Sağlık Hukuku ve Mevzuatı: 4 exam(s)
+[scraper] course -> Sağlık İşletmeleri Yönetimi: 3 exam(s)
+[scraper] course -> Satın Alma ve Malzeme Yönetimi: 3 exam(s)
+[scraper] course -> Ergonomi: 3 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> Sağlık İşletmelerinde Finansal Yönetim: 1 exam(s)
+[scraper] course -> Sağlık Politikaları: 2 exam(s)
+[scraper] department -> Saglik Yonetimi Lisans Tamamlama
+[scraper] Saglik Yonetimi Lisans Tamamlama: 24 course(s)
+[scraper] course -> Acil Hizmetlerin Yönetimi: 5 exam(s)
+[scraper] course -> Bilimsel Araştırma Teknikleri: 18 exam(s)
+[scraper] course -> İlk Yardım: 14 exam(s)
+[scraper] course -> Sağlık İletişimi: 14 exam(s)
+[scraper] course -> Sağlık İşletmelerinde Risk Yönetimi: 4 exam(s)
+[scraper] course -> Sağlık Kurumları Yönetiminde Güncel Gelişmeler: 3 exam(s)
+[scraper] course -> Halkla İlişkiler: 13 exam(s)
+[scraper] course -> Sağlık Eğitimi: 8 exam(s)
+[scraper] course -> Sağlık İşletmelerinde Teknoloji Yönetimi: 3 exam(s)
+[scraper] course -> Temel Hastalıklar Bilgisi: 5 exam(s)
+[scraper] course -> Yönetimde Güncel Yaklaşımlar: 1 exam(s)
+[scraper] course -> Dünyada Ve Türkiye’de Sağlık Sistemleri: 9 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Sağlık Sigortacılığı: 6 exam(s)
+[scraper] course -> Sağlık Sosyolojisi: 6 exam(s)
+[scraper] course -> Stratejik Yönetim: 16 exam(s)
+[scraper] course -> Marka Yönetimi: 4 exam(s)
+[scraper] course -> Proje Yönetimi: 7 exam(s)
+[scraper] course -> Sağlık İşletmelerinde Yatırım Analizi: 2 exam(s)
+[scraper] course -> Sağlık Turizmi Yönetimi: 2 exam(s)
+[scraper] course -> Tıbbi Dömümantasyon Ve Sağlık İşlemleri: 14 exam(s)
+[scraper] course -> Tüketici Davranışları: 6 exam(s)
+[scraper] department -> Yonetim Bilisim Sistemleri Lisans
+[scraper] Yonetim Bilisim Sistemleri Lisans: 49 course(s)
+[scraper] course -> Atatürk İlkeleri ve İ.T.1: 12 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Matematik 1: 6 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dili 1: 17 exam(s)
+[scraper] course -> Yönetim Bilişim Sistemleri: 5 exam(s)
+[scraper] course -> Algoritmalar Ve Programlamaya Giriş: 7 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İ.T. 2: 7 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> Matematik 2: 3 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yönetim Ve Organizasyon: 17 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Nesneye Yönelik Programlama: 8 exam(s)
+[scraper] course -> Olasılık Ve İstatistik: 6 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Üretim Yönetimi: 8 exam(s)
+[scraper] course -> Veri Yapıları: 5 exam(s)
+[scraper] course -> Bilgisayar Organizasyonu: 4 exam(s)
+[scraper] course -> İletişim Sosyolojisi: 10 exam(s)
+[scraper] course -> Maliyet Muhasebesi: 4 exam(s)
+[scraper] course -> Veri Bilimi: 3 exam(s)
+[scraper] course -> Veri Tabanı Yönetim Sistemleri: 2 exam(s)
+[scraper] course -> Web Programlama 1: 6 exam(s)
+[scraper] course -> E-Ticaret: 6 exam(s)
+[scraper] course -> İşletim Sistemleri: 6 exam(s)
+[scraper] course -> İşletme Finansına Giriş: 8 exam(s)
+[scraper] course -> Mobil Programlama: 7 exam(s)
+[scraper] course -> Web Programlama 2: 4 exam(s)
+[scraper] course -> Yöneylem Araştırması: 4 exam(s)
+[scraper] course -> Benzetim: 1 exam(s)
+[scraper] course -> Bilgi Sistemleri Proje Yönetimi: 2 exam(s)
+[scraper] course -> Bilgisayar Ağları: 3 exam(s)
+[scraper] course -> Bilimsel Araştırma Teknikleri: 18 exam(s)
+[scraper] course -> Büyük Veri: 2 exam(s)
+[scraper] course -> Veri Koruma Hukuku: 4 exam(s)
+[scraper] course -> Endüstri 4.0: 8 exam(s)
+[scraper] course -> Kararalma Teknikleri: 1 exam(s)
+[scraper] course -> Makine Öğrenmesi: 8 exam(s)
+[scraper] course -> Python Programlama: 8 exam(s)
+[scraper] course -> R Programlama İle Veri Analizi: 4 exam(s)
+[scraper] course -> Yazılım Kalite Ve Testi: 8 exam(s)
+[scraper] course -> Bilişim Sistemleri Analiz Ve Tasarımı: 3 exam(s)
+[scraper] course -> Kurumsal Bilgi Sistemleri: 3 exam(s)
+[scraper] course -> Siber Güvenlik: 18 exam(s)
+[scraper] course -> Sistem Yönetimi Ve Bulut Bilişim: 4 exam(s)
+[scraper] course -> Veri Madenciliği: 17 exam(s)
+[scraper] course -> Yapay Zeka: 4 exam(s)
+[scraper] department -> Hemsirelik Lisans Tamamlama App
+[scraper] Hemsirelik Lisans Tamamlama App: 18 course(s)
+[scraper] course -> Biyoistatistik: 6 exam(s)
+[scraper] course -> Hemşirelik Bakım-1: 2 exam(s)
+[scraper] course -> Hemşirelik Bakım-2: 1 exam(s)
+[scraper] course -> Hemşirelik Bakım -5: 1 exam(s)
+[scraper] department -> Cocuk Gelisimi On Lisans Uzaktan
+[scraper] Cocuk Gelisimi On Lisans Uzaktan: 21 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap tarihi-1: 12 exam(s)
+[scraper] course -> Anne Baba Eğitimi: 19 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-2: 7 exam(s)
+[scraper] course -> Çocukluk Döneminde Sanat ve Yaratıcılık: 5 exam(s)
+[scraper] course -> Çocukluk ve Ergenlik Döneminde Gelişim: 7 exam(s)
+[scraper] course -> Okul Öncesi Eğitim Programları-I: 15 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> Çocuk Edebiyatı: 12 exam(s)
+[scraper] course -> Erken Müdahale Programları ve Gelişimsel Destek: 12 exam(s)
+[scraper] course -> Sağlık Eğitimi: 8 exam(s)
+[scraper] course -> Gelişimsel Psikopatoloji: 4 exam(s)
+[scraper] course -> İlk Yardım: 14 exam(s)
+[scraper] department -> Iktisat Uzaktan
+[scraper] Iktisat Uzaktan: 49 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-1: 2 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İktisada Giriş-1: 8 exam(s)
+[scraper] course -> Matematik-1: 4 exam(s)
+[scraper] course -> Sosyolojiye Giriş: 8 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-2: 2 exam(s)
+[scraper] course -> Finansal Muhasebe: 9 exam(s)
+[scraper] course -> İktisada Giriş-2: 3 exam(s)
+[scraper] course -> İktisat Tarihi: 3 exam(s)
+[scraper] course -> Matematik-2: 3 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-2: 17 exam(s)
+[scraper] course -> Kamu Yönetimi: 10 exam(s)
+[scraper] course -> Mikro İktisat: 9 exam(s)
+[scraper] course -> Türk İktisat Tarihi: 3 exam(s)
+[scraper] course -> Borçlar Hukuku: 4 exam(s)
+[scraper] course -> Çalışma Ekonomisi: 10 exam(s)
+[scraper] course -> İktisat Politikası: 3 exam(s)
+[scraper] course -> iktisat Sosyolojisi: 14 exam(s)
+[scraper] course -> Makro İktisat: 10 exam(s)
+[scraper] course -> Maliye Politikası: 8 exam(s)
+[scraper] course -> Para Teorisi Ve Politikası: 6 exam(s)
+[scraper] course -> Ticaret Hukuku: 10 exam(s)
+[scraper] course -> Türk Vergi Sistemleri: 10 exam(s)
+[scraper] course -> Uluslararası İktisat Teorisi: 2 exam(s)
+[scraper] course -> Ekonometri: 2 exam(s)
+[scraper] course -> İktisat metodolojisi: 2 exam(s)
+[scraper] course -> Maliyet Muhasebesi: 4 exam(s)
+[scraper] course -> İktisadi Büyüme: 4 exam(s)
+[scraper] course -> İktisadi Düşünce Tarihi: 5 exam(s)
+[scraper] course -> Yönetim Muhasebesi: 9 exam(s)
+[scraper] course -> Finansal Yönetim: 1 exam(s)
+[scraper] course -> iktisadi Analiz: 2 exam(s)
+[scraper] course -> İktisadi Kalkınma: 4 exam(s)
+[scraper] department -> Acil Durum Ve Afet Yonetimi App
+[scraper] Acil Durum Ve Afet Yonetimi App: 24 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> Afet Hukuku: 10 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-2: 17 exam(s)
+[scraper] course -> Acil Durum Yönetimi: 9 exam(s)
+[scraper] course -> Afetlerde Etik Değerler: 2 exam(s)
+[scraper] course -> İş Sağlığı Ve Güenliği: 9 exam(s)
+[scraper] department -> Acil Yardim Ve Afet Yonetimi App
+[scraper] Acil Yardim Ve Afet Yonetimi App: 23 course(s)
+[scraper] course -> Afetler Ve Coğrafi Bilgi Sistemleri: 1 exam(s)
+[scraper] course -> Afetlerde Bilişim Ve İletişim Teknolojilerinin Kullanımı: 1 exam(s)
+[scraper] course -> Afetler Lojistik Yönetimi: 1 exam(s)
+[scraper] course -> Merkezi Ve Yerel Yönetimlerde Afet Yönetimi: 2 exam(s)
+[scraper] course -> Risk Değerlendirmesi Ve Metodolojisi: 3 exam(s)
+[scraper] course -> Sağlık Eğitimi: 8 exam(s)
+[scraper] course -> Afetlerde Tıbbi Müdahale: 2 exam(s)
+[scraper] course -> İş Sağlığı ve Güvenliği: 9 exam(s)
+[scraper] course -> Acil Durum Ve Afet Yönetiminde Çağdaş Yaklaşımlar: 1 exam(s)
+[scraper] course -> Afetlerde Medya İletişimi: 1 exam(s)
+[scraper] course -> Afetlerde Sivil Toplum kuruluşları: 1 exam(s)
+[scraper] course -> Dağcılık: 1 exam(s)
+[scraper] course -> Kentleşme ve Afet Riskleri: 1 exam(s)
+[scraper] course -> Ulusal Ve Uluslararası Afet Mevzuatları: 1 exam(s)
+[scraper] department -> Marka Iletisimi
+[scraper] Marka Iletisimi: 26 course(s)
+[scraper] course -> Atatürk İlk.ve İnk Tar-1: 12 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlk. ve İnk. Tar-2: 7 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> Marka Yönetimi: 4 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Reklamcılık: 2 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Halkla İlişkiler: 13 exam(s)
+[scraper] course -> Kamuoyu Araştırmaları: 5 exam(s)
+[scraper] course -> Marka İletişimi: 6 exam(s)
+[scraper] course -> Stratejik Yönetim: 16 exam(s)
+[scraper] course -> Tüketici Davranışları: 6 exam(s)
+[scraper] course -> Türkiye’nin Toplumsal Yapısı: 16 exam(s)
+[scraper] course -> Kurumsal İletişim: 3 exam(s)
+[scraper] course -> Müşteri İlişkileri Yönetimi: 5 exam(s)
+[scraper] course -> Sosyal Medya: 1 exam(s)
+[scraper] course -> Sosyal Psikoloji: 8 exam(s)
+[scraper] department -> Grafik Tasarimi On Lisans
+[scraper] Grafik Tasarimi On Lisans: 26 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Bilgisayar Destekli Tasarım: 9 exam(s)
+[scraper] course -> Grafik Tasarım Tarihi: 12 exam(s)
+[scraper] course -> Temel Tasarım 1: 20 exam(s)
+[scraper] course -> Tipografi 1: 9 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> İngilizce 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Görsel Algı: 3 exam(s)
+[scraper] course -> Temel Tasarım 2: 1 exam(s)
+[scraper] course -> Tipografi 2: 6 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Türk Grafik Tasarım Tarihi: 4 exam(s)
+[scraper] course -> İngilizce 2: 17 exam(s)
+[scraper] course -> Ambalaj Grafiği Tasarımı: 8 exam(s)
+[scraper] course -> Dijital Fotoğrafçılık: 8 exam(s)
+[scraper] course -> Grafik Tasarım 1: 10 exam(s)
+[scraper] course -> Grafik Tasarımda Yaratıcılık Ve Fikir: 8 exam(s)
+[scraper] course -> Tasarım Ve Girişimcilik: 7 exam(s)
+[scraper] course -> Yayın Grafiği Tasarımı: 7 exam(s)
+[scraper] course -> Grafik Tasarım 2: 3 exam(s)
+[scraper] course -> Hareketli Grafik Tasarım: 1 exam(s)
+[scraper] course -> Marka İletişimi: 6 exam(s)
+[scraper] course -> Reklam Ve Analizi: 1 exam(s)
+[scraper] course -> Üç Boyutlu Modelleme Ve Animasyon: 1 exam(s)
+[scraper] course -> Yeni Medya Ve Dijital Kültür: 1 exam(s)
+[scraper] department -> Egzersiz Ve Spor Bilimleri
+[scraper] Egzersiz Ve Spor Bilimleri: 50 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Spor Yönetimine Giriş: 6 exam(s)
+[scraper] course -> Sporcu Sağlığı Ve İlkyardım: 7 exam(s)
+[scraper] course -> Sporda Yönetim Ve Organizasyon: 6 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> İngilizce 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Rekreasyon Bilimine Giriş: 2 exam(s)
+[scraper] course -> Spor Anatomisi: 13 exam(s)
+[scraper] course -> Spor Bilimlerine Giriş: 19 exam(s)
+[scraper] course -> Sporda İletişim Becerileri: 1 exam(s)
+[scraper] course -> Türk Dili 2: 18 exam(s)
+[scraper] course -> İngilizce 2: 17 exam(s)
+[scraper] course -> Dopingle Mücadele: 9 exam(s)
+[scraper] course -> Fair Play: 9 exam(s)
+[scraper] course -> Halk Sağlığı: 14 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> Spor Psikolojisi: 9 exam(s)
+[scraper] course -> Sporda Teknoloji Kullanımı: 10 exam(s)
+[scraper] course -> Spor Hukukunda Güncel Yaklaşımlar: 3 exam(s)
+[scraper] course -> Spor Sosyolojisi: 3 exam(s)
+[scraper] course -> Sporda Beslenme: 3 exam(s)
+[scraper] course -> Sporda Kişisel Gelişim: 3 exam(s)
+[scraper] course -> Türkiye’de Sporun Yönetim Yapısı: 3 exam(s)
+[scraper] course -> Yetenek Seçimi: 3 exam(s)
+[scraper] course -> Konuşma ve Beden Dili: 6 exam(s)
+[scraper] course -> Rekreasyon Yönetimi: 7 exam(s)
+[scraper] course -> Spor Bilimlerinde Araştırma Yöntemleri: 8 exam(s)
+[scraper] course -> Spor Tarihi: 9 exam(s)
+[scraper] course -> Spor ve Çevre: 4 exam(s)
+[scraper] course -> Sporda Çağdaş Yönetim Teknikleri: 7 exam(s)
+[scraper] course -> Antrenman Bilgisi: 2 exam(s)
+[scraper] course -> Performans Testleri: 2 exam(s)
+[scraper] course -> Spor Biyomekaniği ve Hareket Analizi: 1 exam(s)
+[scraper] course -> Spor İşletmeciliği: 2 exam(s)
+[scraper] course -> Sporda Kalite Yönetimi: 1 exam(s)
+[scraper] course -> Sporda Stratejik Yönetim: 2 exam(s)
+[scraper] course -> Etkili Sunum Teknikleri: 7 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Spor Bilimi Ve Felsefesi: 8 exam(s)
+[scraper] course -> Spor Ve Medya: 6 exam(s)
+[scraper] course -> Sporda Halkla İlişkiler: 4 exam(s)
+[scraper] course -> Beden Eğitimi Ve Oyun Eğitimi: 2 exam(s)
+[scraper] course -> Liderlik Ve Spor: 2 exam(s)
+[scraper] course -> Psikomotor Gelişim: 2 exam(s)
+[scraper] course -> Spor Pazarlaması: 2 exam(s)
+[scraper] course -> Spor Turizmi: 3 exam(s)
+[scraper] course -> Sporda Marka Yönetimi: 2 exam(s)
+[scraper] department -> Bilgisayar Programciligi
+[scraper] Bilgisayar Programciligi: 25 course(s)
+[scraper] course -> Açık Kaynak İşletim Sistemleri: 10 exam(s)
+[scraper] course -> Algoritmalar ve Programlamaya Giriş: 7 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Programcılar İçin Matematik: 6 exam(s)
+[scraper] course -> Türk Dili 1: 10 exam(s)
+[scraper] course -> Veri Tabanı Tasarımı: 11 exam(s)
+[scraper] course -> İngilizce 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> C# Programlama: 3 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Veri Tabanı Yönetimi: 16 exam(s)
+[scraper] course -> Web Tasarımı: 16 exam(s)
+[scraper] course -> İngilizce 2: 17 exam(s)
+[scraper] course -> Bilişim hukuku: 6 exam(s)
+[scraper] course -> PL/SQL Veritabanı Programlama: 5 exam(s)
+[scraper] course -> Nesneye Yönelik Programlama: 8 exam(s)
+[scraper] course -> Python Programlama: 8 exam(s)
+[scraper] course -> Web Programlama: 6 exam(s)
+[scraper] course -> Yazılım Kalite ve Testi: 8 exam(s)
+[scraper] course -> Bilgisayar Ağları: 3 exam(s)
+[scraper] course -> Bilişim Sistemleri Analiz Ve Tasarımı: 3 exam(s)
+[scraper] course -> Görsel Programlama: 4 exam(s)
+[scraper] course -> Karar Teorisi Ve Analizi: 3 exam(s)
+[scraper] course -> Makine Öğrenmesi: 8 exam(s)
+[scraper] course -> Mobil Programlama: 7 exam(s)
+[scraper] department -> E Ticaret Ve Pazarlama
+[scraper] E Ticaret Ve Pazarlama: 26 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Bilgi Teknolojileri: 10 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Lojistik Yönetimi: 3 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> İngilizce 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Dijital Pazarlama: 4 exam(s)
+[scraper] course -> E-Ticaret: 6 exam(s)
+[scraper] course -> Pazarlama Yönetimi: 3 exam(s)
+[scraper] course -> Türk Dili 2: 18 exam(s)
+[scraper] course -> İngilizce 2: 17 exam(s)
+[scraper] course -> Dijital Pazarlama İletişimi ve Mobil Pazarlama: 4 exam(s)
+[scraper] course -> E -Ticaret Ve Müşteri Davranışı: 5 exam(s)
+[scraper] course -> E-Ticaret Yapay Zeka: 3 exam(s)
+[scraper] course -> Proje Yönetimi: 7 exam(s)
+[scraper] course -> Uluslararası Pazarlama: 7 exam(s)
+[scraper] course -> Ürün ve Marka Yönetimi: 4 exam(s)
+[scraper] course -> E-Ticaret ve Web Tasarımı: 1 exam(s)
+[scraper] course -> Müşteri İlişkileri Yönetimi: 5 exam(s)
+[scraper] course -> Pazarlama Stratejileri: 2 exam(s)
+[scraper] department -> Rekreasyon Lisans
+[scraper] Rekreasyon Lisans: 43 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 1: 12 exam(s)
+[scraper] course -> Sporcu Sağlığı ve İlk Yardım: 7 exam(s)
+[scraper] course -> Sporda İş Alanları: 3 exam(s)
+[scraper] course -> Sporcu Yönetim Teknikleri: 4 exam(s)
+[scraper] course -> Sporda Yönetim Ve Organizasyon: 6 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> İngilizce 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi 2: 7 exam(s)
+[scraper] course -> Rekreasyon Bilimine Giriş: 2 exam(s)
+[scraper] course -> Spor Bilimlerine Giriş: 19 exam(s)
+[scraper] course -> Spor Ekonomisi Ve Spor Endüstrisi: 13 exam(s)
+[scraper] course -> Sporda İletişim Becerileri: 1 exam(s)
+[scraper] course -> Türk Dili 2: 18 exam(s)
+[scraper] course -> İngilizce 2: 17 exam(s)
+[scraper] course -> Rekreasyon Felsefesi: 7 exam(s)
+[scraper] course -> Rekreasyon Yönetimi: 7 exam(s)
+[scraper] course -> Serbest Zaman Sosyolojisi: 6 exam(s)
+[scraper] course -> Spor Psikolojisi: 9 exam(s)
+[scraper] course -> Yaşam Boyu Spor: 6 exam(s)
+[scraper] course -> Yerel Yönetimlerde Rekreasyon: 5 exam(s)
+[scraper] course -> E-Spora Giriş: 2 exam(s)
+[scraper] course -> Farkındalık Temelli Stres Yönetimi: 14 exam(s)
+[scraper] course -> Fiziksel Büyüme ve Motor Gelişim: 1 exam(s)
+[scraper] course -> Kampüs Rekreasyonu: 1 exam(s)
+[scraper] course -> Sporda Gönüllülük: 1 exam(s)
+[scraper] course -> Sporda Güncel Yaklaşımlar: 4 exam(s)
+[scraper] course -> Gelişim Oyunları: 3 exam(s)
+[scraper] course -> Serbest Zaman Eğitimi: 1 exam(s)
+[scraper] course -> Spor Bilimlerinde Araştırma Yöntemleri: 8 exam(s)
+[scraper] course -> Spor İşletmeciliği: 2 exam(s)
+[scraper] course -> Spor ve Çevre: 4 exam(s)
+[scraper] course -> Sporda Reklamcılık ve Tanıtım: 3 exam(s)
+[scraper] course -> Sporda Beslenme: 3 exam(s)
+[scraper] course -> Sporda Kalite Yönetimi: 1 exam(s)
+[scraper] course -> Sporda Stratejik Yönetim: 2 exam(s)
+[scraper] course -> Etkili Sunum Teknikleri: 7 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Spor Ve Medya: 6 exam(s)
+[scraper] course -> Liderlik Ve Spor: 2 exam(s)
+[scraper] course -> Spor Pazarlaması: 2 exam(s)
+[scraper] course -> Spor Turizmi: 3 exam(s)
+[scraper] course -> Sporda Kişisel Gelişim: 3 exam(s)
+[scraper] department -> Uluslararasi Girisimcilik
+[scraper] Uluslararasi Girisimcilik: 32 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 12 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İstatistik: 13 exam(s)
+[scraper] course -> Temel Ekonomi: 1 exam(s)
+[scraper] course -> Türk Dili I: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 7 exam(s)
+[scraper] course -> Dış Ticaret’e Giriş: 1 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Türk Dili II: 17 exam(s)
+[scraper] course -> Bilgi Teknolojileri: 10 exam(s)
+[scraper] course -> E-ticaret ve Müşteri Davranışı: 5 exam(s)
+[scraper] course -> Finansal Yönetim: 1 exam(s)
+[scraper] course -> Lojistik Yönetimi: 3 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Örgüt Kültürü: 1 exam(s)
+[scraper] course -> Pazarlama Stratejileri: 2 exam(s)
+[scraper] course -> Küresel Pazarlama: 1 exam(s)
+[scraper] course -> Müşteri İlişkileri Yönetimi: 5 exam(s)
+[scraper] course -> Ürün ve Marka Yönetimi: 4 exam(s)
+[scraper] course -> Çalışma Hayatı ve Sorunları: 1 exam(s)
+[scraper] course -> Kurumsal Bilgi Sistemleri: 3 exam(s)
+[scraper] course -> Üretim Yönetimi: 8 exam(s)
+[scraper] course -> Yönetim ve Organizasyon: 17 exam(s)
+[scraper] course -> E-ticaret ve Yapay Zeka: 3 exam(s)
+[scraper] course -> Proje Yönetimi: 7 exam(s)
+[scraper] course -> Stratejik Yönetim: 16 exam(s)
+[scraper] course -> Toplam Kalite Yönetimi: 4 exam(s)
+[scraper] department -> Adalet On Lisans App
+[scraper] Adalet On Lisans App: 26 course(s)
+[scraper] course -> Anayasa Hukuku: 8 exam(s)
+[scraper] course -> A.İ ve İnk.Tarihi-I: 12 exam(s)
+[scraper] course -> Genel Muhasebe: 12 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> Medeni Hukuk: 4 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil-I: 17 exam(s)
+[scraper] course -> A.İ ve İnk.Tarihi-II: 7 exam(s)
+[scraper] course -> Borçlar Hukuku: 4 exam(s)
+[scraper] course -> Ceza Hukuku Genel Hükümler: 2 exam(s)
+[scraper] course -> Türk Dili-II: 5 exam(s)
+[scraper] course -> Yabancı Dil-II: 17 exam(s)
+[scraper] course -> Yargı Örgütü ve Tebligat: 3 exam(s)
+[scraper] course -> Ceza Hukuku Özel Hükümler: 1 exam(s)
+[scraper] course -> Hukuk Dili Ve Adli Yazışma: 1 exam(s)
+[scraper] course -> İdare Hukuku: 10 exam(s)
+[scraper] course -> Kalem Mevzuatı: 1 exam(s)
+[scraper] course -> Medeni Usul Hukuku: 2 exam(s)
+[scraper] course -> Ticaret Hukuku: 10 exam(s)
+[scraper] course -> Banka Hukuku: 2 exam(s)
+[scraper] course -> Ceza Muhakemesi Ve İnfaz Hukuku: 3 exam(s)
+[scraper] course -> İdari Yargılama Hukuku: 6 exam(s)
+[scraper] course -> Uyap-Ulusal yargı Ağı Bilişim Sistemi: 1 exam(s)
+[scraper] department -> Isletme Yonetimi Onlisans
+[scraper] Isletme Yonetimi Onlisans: 27 course(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 12 exam(s)
+[scraper] course -> Bilgi Teknolojileri: 10 exam(s)
+[scraper] course -> Genel İktisat: 15 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 19 exam(s)
+[scraper] course -> İşletme Yönetimi: 13 exam(s)
+[scraper] course -> Pazarlama İlkeleri: 10 exam(s)
+[scraper] course -> Türk Dili I: 18 exam(s)
+[scraper] course -> Yabancı Dil -I: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 7 exam(s)
+[scraper] course -> İnsan Kaynakları Yönetimi: 11 exam(s)
+[scraper] course -> Muhasebe: 12 exam(s)
+[scraper] course -> Örgütsel Davranış: 10 exam(s)
+[scraper] course -> Türk Dili -II: 5 exam(s)
+[scraper] course -> Üretim Yönetimi: 8 exam(s)
+[scraper] course -> Yabancı Dil -II: 17 exam(s)
+[scraper] course -> Yönetim Ve Organizasyon: 17 exam(s)
+[scraper] course -> Girişimcilik: 17 exam(s)
+[scraper] course -> İş Sağlığı ve Güvenliği: 9 exam(s)
+[scraper] course -> İşletme Finansına Giriş: 8 exam(s)
+[scraper] course -> Stratejik Yönetim: 16 exam(s)
+[scraper] course -> Ürün ve Marka Yönetimi: 4 exam(s)
+[scraper] course -> Yeni Yönetim Yaklaşımları: 3 exam(s)
+[scraper] course -> Dijital Pazarlama: 4 exam(s)
+[scraper] course -> Etkili İletişim Becerileri: 2 exam(s)
+[scraper] course -> İş Etiği: 1 exam(s)
+[scraper] course -> Satış Yönetimi ve Kişisel Satış: 8 exam(s)
+[scraper] course -> Sosyal Medya: 1 exam(s)
+[scraper] department -> Ilahiyat Onlisans
+[scraper] Ilahiyat Onlisans: 30 course(s)
+[scraper] course -> Arapça I: 4 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 12 exam(s)
+[scraper] course -> İlk Dönem İslam Tarihi: 3 exam(s)
+[scraper] course -> İslam Ahlak Esasları: 3 exam(s)
+[scraper] course -> İslam İbadet Esasları: 3 exam(s)
+[scraper] course -> İslam İnanç Esasları: 3 exam(s)
+[scraper] course -> Türk Dili I: 18 exam(s)
+[scraper] course -> Yabancı Dil -I: 17 exam(s)
+[scraper] course -> Arapça II: 2 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 7 exam(s)
+[scraper] course -> Hadis Tarihi ve Usulü: 1 exam(s)
+[scraper] course -> Tefsir Tarihi ve Usulü: 2 exam(s)
+[scraper] course -> Türk Dili -II: 5 exam(s)
+[scraper] course -> Yabancı Dil -II: 17 exam(s)
+[scraper] course -> Arapça III: 2 exam(s)
+[scraper] course -> Din Psikolojisi: 3 exam(s)
+[scraper] course -> Günümüz Fıkıh Problemleri: 1 exam(s)
+[scraper] course -> İslam Düşünce Tarihi: 1 exam(s)
+[scraper] course -> İslam Mezhepleri Tarihi: 2 exam(s)
+[scraper] course -> İslam Sanatları Tarihi: 2 exam(s)
+[scraper] course -> Tefsir: 1 exam(s)
+[scraper] course -> Arapça IV: 2 exam(s)
+[scraper] course -> Din Eğitimi ve Din Hizmetlerinde Rehberlik: 1 exam(s)
+[scraper] course -> Din Sosyolojisi: 1 exam(s)
+[scraper] course -> Hadis: 1 exam(s)
+[scraper] course -> Kelama Giriş: 1 exam(s)
+[scraper] course -> Türk İslam Edebiyatı: 3 exam(s)
+[scraper] course -> Yaşayan Dünya Dinleri: 1 exam(s)
+[scraper] department -> Halkla Iliskiler Ve Tanitim Lisans Uzaktan
+[scraper] Halkla Iliskiler Ve Tanitim Lisans Uzaktan: 18 course(s)
+[scraper] course -> Atatürk İlk.ve İnk Tar-1: 12 exam(s)
+[scraper] course -> Etkili İletişim Becerileri: 2 exam(s)
+[scraper] course -> İletişim Tarihi: 2 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlk. ve İnk. Tar-2: 7 exam(s)
+[scraper] course -> Grafik Tasarım: 10 exam(s)
+[scraper] course -> Kitle İletişim Kuramları: 2 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> Sosyal Psikoloji: 8 exam(s)
+[scraper] course -> İkna Teorileri Ve Retorik: 4 exam(s)
+[scraper] course -> Kurumsal İletişim: 3 exam(s)
+[scraper] course -> Kamuoyu Araştırmaları: 5 exam(s)
+[scraper] course -> Sosyal Medya: 1 exam(s)
+[scraper] department -> Medya Ve Iletisim Uzaktan On Lisans Uzaktan
+[scraper] Medya Ve Iletisim Uzaktan On Lisans Uzaktan: 10 course(s)
+[scraper] course -> Atatürk İlk.ve İnk Tar-1: 12 exam(s)
+[scraper] course -> İletişim Bilimi: 12 exam(s)
+[scraper] course -> Türk Dili 1: 18 exam(s)
+[scraper] course -> Yabancı Dil 1: 17 exam(s)
+[scraper] course -> Atatürk İlk. ve İnk. Tar-2: 7 exam(s)
+[scraper] course -> Türk Dili 2: 5 exam(s)
+[scraper] course -> Yabancı Dil 2: 17 exam(s)
+[scraper] course -> İnternet ve Sosyal Medya Ortamında Pazarlama: 7 exam(s)
+[scraper] course -> Web Tasarımı: 16 exam(s)
+[scraper] course -> Etkili İletişim Becerileri: 2 exam(s)
+[scraper] department -> Cografi Bilgi Sistemleri On Lisans Uzaktan
+[scraper] Cografi Bilgi Sistemleri On Lisans Uzaktan: 8 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-1: 12 exam(s)
+[scraper] course -> İstatistik: 2 exam(s)
+[scraper] course -> Türk Dili-1: 18 exam(s)
+[scraper] course -> Yabancı Dil-1: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi-2: 7 exam(s)
+[scraper] course -> Türk Dili-2: 5 exam(s)
+[scraper] course -> Yabancı Dil-2: 17 exam(s)
+[scraper] course -> Uzaktan Algılama: 9 exam(s)
+[scraper] department -> Gazetecilik Lisans Uzaktan
+[scraper] Gazetecilik Lisans Uzaktan: 50 course(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi I: 12 exam(s)
+[scraper] course -> İletişim Tarihi: 2 exam(s)
+[scraper] course -> Kitle İletişim Kuramları: 2 exam(s)
+[scraper] course -> Medya Ve Siyaset: 2 exam(s)
+[scraper] course -> Temel Gazetecilik: 2 exam(s)
+[scraper] course -> Türk Dili I: 18 exam(s)
+[scraper] course -> Yabancı Dil I: 17 exam(s)
+[scraper] course -> Atatürk İlkeleri Ve İnkılap Tarihi II: 7 exam(s)
+[scraper] course -> Türk Dili II: 5 exam(s)
+[scraper] course -> Yabancı Dil II: 17 exam(s)
+[scraper] course -> Kurumsal İletişim: 3 exam(s)
+[scraper] ANADOLU_AOF: 58 department seed(s)
+[scraper] department -> Acil Durum Ve Afet Yonetimi Onlisans
+[scraper] Acil Durum Ve Afet Yonetimi Onlisans: 28 course(s)
+[scraper] course -> İNG101U İngilizce 1: 6 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> ADY208U Acil Durum ve Afetlerde Ulaştırma Yönetimi: 1 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Ascilik
+[scraper] Ascilik: 11 course(s)
+[scraper] course -> Yabancı Dil -1 (İngilizce -1): 6 exam(s)
+[scraper] course -> AŞÇ102U Gastronomi Tarihi: 1 exam(s)
+[scraper] course -> AŞÇ104U Beslenmenin Temel İlkeleri: 1 exam(s)
+[scraper] course -> AŞÇ106U Gastronomi ve Sürdürülebilirlik: 1 exam(s)
+[scraper] course -> AŞÇ108U Yemek Sosyolojisi: 1 exam(s)
+[scraper] course -> TRZ108U Turizimde Girişimcilik ve İnovasyon: 1 exam(s)
+[scraper] course -> Yabancı Dil -2 (İngilizce -2): 4 exam(s)
+[scraper] course -> TAR201U – Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TÜR201U türk dili I: 3 exam(s)
+[scraper] course -> TUR202U Türk Dili 2: 1 exam(s)
+[scraper] department -> Bankacilik Ve Sigortacilik Onlisans
+[scraper] Bankacilik Ve Sigortacilik Onlisans: 24 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Bilgisayar Programciligi Onlisans
+[scraper] Bilgisayar Programciligi Onlisans: 25 course(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> BİL107U Programlama I: 1 exam(s)
+[scraper] course -> HUK124U Bilişim Hukuku: 1 exam(s)
+[scraper] course -> WTK206U Web’de Telif Hakları ve Etik: 1 exam(s)
+[scraper] course -> YBS302U Ağ Yönetimi ve Bilgi Güvenliği: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Buro Yonetimi Ve Yonetici Asistanligi Onlisans
+[scraper] Buro Yonetimi Ve Yonetici Asistanligi Onlisans: 22 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> HİT102U Halkla İlişkiler: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> ADL201U Büro Teknolojileri: 1 exam(s)
+[scraper] course -> BYA203U Mesleki Yazışmalar: 1 exam(s)
+[scraper] course -> BYA205U Yönetici Asistanlığı: 1 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> BYA202U Dosyalama ve Arşivleme: 6 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Cografi Bilgi Sistemleri Onlisans
+[scraper] Cografi Bilgi Sistemleri Onlisans: 27 course(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Cagri Merkezi Hizmetleri Onlisans
+[scraper] Cagri Merkezi Hizmetleri Onlisans: 24 course(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] course -> İLT101U Bireyler Arası İletişim: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> HİT102U Halkla İlişkiler: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> PZL209U Tüketici Davranışları: 1 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Cocuk Gelisimi On Lisans
+[scraper] Cocuk Gelisimi On Lisans: 22 course(s)
+[scraper] course -> ÖMB301U Sınıf Yönetimi: 1 exam(s)
+[scraper] course -> ING101U İngilizce -1: 6 exam(s)
+[scraper] course -> ÇGE104U Hasta Çocukların Gelişimi Ve Eğitimi: 3 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> ÇGE203U Çocuk Ve Drama: 2 exam(s)
+[scraper] course -> ÇGE205U Çocuk Edebiyatı Ve Medya: 6 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TUR201U Türk Dili 1: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili 2: 1 exam(s)
+[scraper] department -> Dis Ticaret Onlisans
+[scraper] Dis Ticaret Onlisans: 21 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Elektrik Enerjisi Uretim Iletim Ve Dagitimi Onlisans
+[scraper] Elektrik Enerjisi Uretim Iletim Ve Dagitimi Onlisans: 24 course(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Emlak Yonetimi Onlisans
+[scraper] Emlak Yonetimi Onlisans: 22 course(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Engelli Bakimi Ve Rehabilitasyon Onlisans
+[scraper] Engelli Bakimi Ve Rehabilitasyon Onlisans: 24 course(s)
+[scraper] course -> SAĞ104U Temel Sağlık ve Hastalık Bilgisi: 1 exam(s)
+[scraper] course -> SAĞ210U İnsan Beden Yapısı ve Fizyolojisi: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Ev Idaresi Onlisans
+[scraper] Ev Idaresi Onlisans: 22 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Fotografcilik Ve Kameramanlik Onlisans
+[scraper] Fotografcilik Ve Kameramanlik Onlisans: 22 course(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Halkla Iliskiler Ve Tanitim Onlisans
+[scraper] Halkla Iliskiler Ve Tanitim Onlisans: 23 course(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> HİT102U Halkla İlişkiler: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Ilahiyat Onlisans
+[scraper] Ilahiyat Onlisans: 24 course(s)
+[scraper] department -> Insan Kaynaklari Yonetimi Onlisans
+[scraper] Insan Kaynaklari Yonetimi Onlisans: 23 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Is Sagligi Ve Guvenligi Onlisans
+[scraper] Is Sagligi Ve Guvenligi Onlisans: 24 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Isletme Yonetimi Onlisans
+[scraper] Isletme Yonetimi Onlisans: 24 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe I: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Kulturel Miras Ve Turizm Onlisans
+[scraper] Kulturel Miras Ve Turizm Onlisans: 22 course(s)
+[scraper] course -> ARK101U Anadolu Arkeolojisi: 3 exam(s)
+[scraper] course -> KMT103U Türkiye’nin Somut Olmayan Kültürel Mirası: 2 exam(s)
+[scraper] course -> MİT101U Mitoloji ve Din: 3 exam(s)
+[scraper] course -> SAN201U Akdeniz Uygarlıkları Sanatı: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Laborant Ve Veteriner Saglik Onlisans
+[scraper] Laborant Ve Veteriner Saglik Onlisans: 29 course(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Lojistik Onlisans
+[scraper] Lojistik Onlisans: 23 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Marka Iletisimi Onlisans
+[scraper] Marka Iletisimi Onlisans: 21 course(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> HİT102U Halkla İlişkiler: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> PZL209U Tüketici Davranışları: 1 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Medya Ve Iletisim Onlisans
+[scraper] Medya Ve Iletisim Onlisans: 22 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Menkul Kiymetler Ve Sermaye Piyasasi Onlisans
+[scraper] Menkul Kiymetler Ve Sermaye Piyasasi Onlisans: 22 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Muhasebe Ve Vergi Uygulamalari Onlisans
+[scraper] Muhasebe Ve Vergi Uygulamalari Onlisans: 25 course(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> İLT101U Bireyler Arası İletişim: 3 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe I: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Perakende Satis Ve Magaza Yonetimi Onlisans
+[scraper] Perakende Satis Ve Magaza Yonetimi Onlisans: 22 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> PZL209U Tüketici Davranışları: 1 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Radyo Ve Televizyon Programciligi Onlisans
+[scraper] Radyo Ve Televizyon Programciligi Onlisans: 22 course(s)
+[scraper] course -> SOS101U Sosyolojiye Giriş: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Saglik Kurumlari Isletmeciligi Onlisans
+[scraper] Saglik Kurumlari Isletmeciligi Onlisans: 23 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] department -> Sivil Hava Ulastirma Isletmeciligi Onlisans
+[scraper] Sivil Hava Ulastirma Isletmeciligi Onlisans: 24 course(s)
+[scraper] course -> HİŞ301U Havaalanı Sistemi: 2 exam(s)
+[scraper] course -> HİŞ305U Hava Trafik Kontrol Hizmetleri: 1 exam(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> PZL301U Havayolu Pazarlaması: 2 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] department -> Sosyal Hizmetler Onlisans
+[scraper] Sosyal Hizmetler Onlisans: 23 course(s)
+[scraper] course -> ÇEK101U Sosyal Politika: 1 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Sosyal Medya Yoneticiligi Onlisans
+[scraper] Sosyal Medya Yoneticiligi Onlisans: 22 course(s)
+[scraper] course -> ARY101U Sosyal Bilimlerde Araştırma Yöntemleri: 1 exam(s)
+[scraper] course -> HUK124U Bilişim Hukuku: 1 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Spor Yonetimi Onlisans
+[scraper] Spor Yonetimi Onlisans: 23 course(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Tarim Technolojisi Onlisans
+[scraper] Tarim Technolojisi Onlisans: 49 course(s)
+[scraper] department -> Tibbi Dokumantasyon Ve Sekreterlik
+[scraper] Tibbi Dokumantasyon Ve Sekreterlik: 24 course(s)
+[scraper] course -> BİL101U-Temel Bilgi Teknolojileri-1: 3 exam(s)
+[scraper] course -> SAĞ104U Temel Sağlık ve Hastalık Bilgisi: 1 exam(s)
+[scraper] course -> Yabancı Dil -1 (İngilizce -1): 6 exam(s)
+[scraper] course -> SAĞ101U temel ilk yardim bilgisi: 3 exam(s)
+[scraper] course -> SAĞ108U Sağlik Psikolojisi: 4 exam(s)
+[scraper] course -> Yabancı Dil -2 (İngilizce -2): 4 exam(s)
+[scraper] course -> ADL201U Büro Teknolojileri: 1 exam(s)
+[scraper] course -> BYA203U Mesleki Yazışmalar: 1 exam(s)
+[scraper] course -> BYA205U Yönetici Asistanlığı: 1 exam(s)
+[scraper] course -> SAK201U Sağlik Kurumları Yönetimi: 1 exam(s)
+[scraper] course -> TAR201U – Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TÜR201U türk dili I: 3 exam(s)
+[scraper] course -> BYA202U Dosyalama Arşivleme: 6 exam(s)
+[scraper] course -> TUR202U Türk Dili 2: 1 exam(s)
+[scraper] department -> Turizm Ve Otel Isletmeciligi Onlisans
+[scraper] Turizm Ve Otel Isletmeciligi Onlisans: 23 course(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> TRZ108U Turizimde Girişimcilik ve İnovasyon: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Turizm Ve Seyahat Hizmetleri Onlisans
+[scraper] Turizm Ve Seyahat Hizmetleri Onlisans: 22 course(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Yasli Bakimi Onlisans
+[scraper] Yasli Bakimi Onlisans: 22 course(s)
+[scraper] course -> SAĞ210U İnsan Beden Yapısı ve Fizyolojisi: 1 exam(s)
+[scraper] course -> SOS101U Sosyolojiye Giriş: 2 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Yerel Yonetimler Onlisans
+[scraper] Yerel Yonetimler Onlisans: 22 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> MLY203U Kamu Maliyesi: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Web Tasarim Ve Kodlama
+[scraper] Web Tasarim Ve Kodlama: 24 course(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 6 exam(s)
+[scraper] course -> HUK124U Bilişim Hukuku: 1 exam(s)
+[scraper] course -> WTK206U Web’de Telif Hakları ve Etik: 1 exam(s)
+[scraper] course -> YBS302U Ağ Yönetimi ve Bilgi Güvenliği: 1 exam(s)
+[scraper] course -> Yabancı Dil Dersleri: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Gorsel Iletisim Tasarimi Lisans
+[scraper] Gorsel Iletisim Tasarimi Lisans: 41 course(s)
+[scraper] course -> MİT101U Mitoloji ve Din: 3 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Felsefe Lisans
+[scraper] Felsefe Lisans: 57 course(s)
+[scraper] course -> ÇEK101U Sosyal Politika: 1 exam(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> SOS101U Sosyolojiye Giriş: 2 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] department -> Halkla Iliskiler Ve Reklamcilik
+[scraper] Halkla Iliskiler Ve Reklamcilik: 43 course(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> İNG101U İngilizce 1: 6 exam(s)
+[scraper] course -> HİT102U Halkla İlişkiler: 1 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> PZL209U Tüketici Davranışları: 1 exam(s)
+[scraper] department -> Saglik Yonetimi Lisans
+[scraper] Saglik Yonetimi Lisans: 48 course(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe I: 3 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> SAĞ104U Temel Sağlık ve Hastalık Bilgisi: 3 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> MLY203U Kamu Maliyesi: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> HUK303U Kamu Personel Hukuku: 1 exam(s)
+[scraper] course -> SAĞ101U Temel İlk Yardım Bilgisi: 3 exam(s)
+[scraper] course -> SAĞ210U İnsan Beden Yapısı ve Fizyolojisi: 1 exam(s)
+[scraper] department -> Sosyal Hizmet Lisans
+[scraper] Sosyal Hizmet Lisans: 8 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İNG101U İngilizce -1: 6 exam(s)
+[scraper] course -> İNG102U İngilizce -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Sosyoloji Lisans
+[scraper] Sosyoloji Lisans: 56 course(s)
+[scraper] course -> ÇEK101U Sosyal Politika: 1 exam(s)
+[scraper] course -> SOS101U Sosyolojiye Giriş: 2 exam(s)
+[scraper] course -> İNG101U İngilizce 1: 6 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Tarih Lisans
+[scraper] Tarih Lisans: 57 course(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> SOS101U Sosyolojiye Giriş: 2 exam(s)
+[scraper] department -> Turk Dili Ve Edebiyati Lisans
+[scraper] Turk Dili Ve Edebiyati Lisans: 55 course(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri I: 3 exam(s)
+[scraper] department -> Yonetim Bilisim Sistemleri Lisans
+[scraper] Yonetim Bilisim Sistemleri Lisans: 46 course(s)
+[scraper] course -> İKT101U İktisada Giriş: 1 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> HUK124U Bilişim Hukuku: 1 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> YBS302U Ağ Yönetimi ve Bilgi Güvenliği: 1 exam(s)
+[scraper] department -> Calisma Ekonomisi Ve Endustri Iliskileri Lisans
+[scraper] Calisma Ekonomisi Ve Endustri Iliskileri Lisans: 44 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe I: 3 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> MLY203U Kamu Maliyesi: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Iktisat Lisans
+[scraper] Iktisat Lisans: 19 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> KT103U İktisada Giriş 1: 2 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe 1: 3 exam(s)
+[scraper] course -> ING101U İngilizce -1: 6 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> MLY203U Kamu Maliyesi: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TUR201U Türk Dili 1: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili 2: 1 exam(s)
+[scraper] department -> Maliye Lisans
+[scraper] Maliye Lisans: 44 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe I: 3 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> MLY203U Kamu Maliyesi: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] department -> Siyaset Bilimi Ve Kamu Yonetimi Lisans
+[scraper] Siyaset Bilimi Ve Kamu Yonetimi Lisans: 44 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe I: 3 exam(s)
+[scraper] course -> SOS113U Davranış Bilimleri I: 2 exam(s)
+[scraper] course -> İNG101U İngilizce -1: 6 exam(s)
+[scraper] course -> İNG102U – İngilizce -2: 4 exam(s)
+[scraper] course -> MLY203U Kamu Maliyesi: 2 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> ARY101U Sosyal Bilimlerde Araştırma Yöntemleri: 1 exam(s)
+[scraper] course -> ÇEK101U Sosyal Politika: 1 exam(s)
+[scraper] course -> HUK303U Kamu Personel Hukuku: 1 exam(s)
+[scraper] course -> TAR118U Siyasi Tarih: 1 exam(s)
+[scraper] course -> ULİ305U Karşılaştırmalı Siyasal Sistemler: 1 exam(s)
+[scraper] department -> Uluslararasi Iliskiler Lisans
+[scraper] Uluslararasi Iliskiler Lisans: 45 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş I: 2 exam(s)
+[scraper] course -> Yabancı Dil -1: 6 exam(s)
+[scraper] course -> Yabancı Dil -2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili I: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili II: 1 exam(s)
+[scraper] course -> ULİ305U Karşılaştırmalı Siyasal Sistemler: 1 exam(s)
+[scraper] department -> Havacilik Yonetimi
+[scraper] Havacilik Yonetimi: 43 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş 1: 2 exam(s)
+[scraper] course -> MUH101U Genel Muhasebe: 1 exam(s)
+[scraper] course -> SOS113U Davranış Bilimleri 1: 2 exam(s)
+[scraper] course -> İNG101U İngilizce 1: 6 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TÜR201U Türk Dili 1: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili 2: 1 exam(s)
+[scraper] course -> FİN201U Finansal Yönetim 1: 1 exam(s)
+[scraper] course -> HİŞ301 Havalanı Sistemi: 2 exam(s)
+[scraper] course -> HİŞ303U Havacılık Güvenliği: 1 exam(s)
+[scraper] course -> HİŞ305U Hava Trafik Kontrol Hizmetleri: 1 exam(s)
+[scraper] course -> PZL301U Havayolu Pazarlaması: 2 exam(s)
+[scraper] course -> HİT102U Halkla İlişkiler: 1 exam(s)
+[scraper] department -> Isletme Lisans
+[scraper] Isletme Lisans: 33 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş 1: 2 exam(s)
+[scraper] course -> SOS113U Davranış Bilimleri 1: 2 exam(s)
+[scraper] course -> ING101U İngilizce -1: 6 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TUR201U Türk Dili 1: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili 2: 1 exam(s)
+[scraper] course -> FİN201U Finansal Yönetim 1: 1 exam(s)
+[scraper] department -> Turizm Isletmeciligi
+[scraper] Turizm Isletmeciligi: 8 course(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> ING101U İngilizce -1: 6 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TUR201U Türk Dili 1: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili 2: 1 exam(s)
+[scraper] department -> Uluslararasi Ticaret Ve Lojistik
+[scraper] Uluslararasi Ticaret Ve Lojistik: 18 course(s)
+[scraper] course -> BİL101U Temel Bilgi Teknolojileri-1: 3 exam(s)
+[scraper] course -> HUK101U Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İKT103U İktisada Giriş 1: 2 exam(s)
+[scraper] course -> MUH103U Genel Muhasebe 1: 3 exam(s)
+[scraper] course -> İŞL107U Genel İşletme: 2 exam(s)
+[scraper] course -> ING101U İngilizce -1: 6 exam(s)
+[scraper] course -> İNG102U İngilizce 2: 4 exam(s)
+[scraper] course -> TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: 2 exam(s)
+[scraper] course -> TUR201U Türk Dili 1: 3 exam(s)
+[scraper] course -> TÜR202U Türk Dili 2: 1 exam(s)
+[scraper] ATATURK_AOF: 27 department seed(s)
+[scraper] department -> Sosyal Hizmet Lisans
+[scraper] Sosyal Hizmet Lisans: 44 course(s)
+[scraper] course -> Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> Kamu Yönetimi: 2 exam(s)
+[scraper] course -> Psikoloji: 1 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> Türk Dili I: 1 exam(s)
+[scraper] course -> Yabancı Dil I: 5 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> Türk Dili II: 2 exam(s)
+[scraper] course -> Yabancı Dil II: 1 exam(s)
+[scraper] course -> İstatistiğe Giriş: 2 exam(s)
+[scraper] course -> Bireylerle Sosyal Hizmet: 2 exam(s)
+[scraper] course -> İnsan Davranışı ve Sosyal Çevre II: 2 exam(s)
+[scraper] course -> Rapor Yazma İlke ve Teknikleri: 2 exam(s)
+[scraper] course -> Sivil Toplum Örgütleri: 2 exam(s)
+[scraper] course -> Sosyal Güvenlik Sistemi: 2 exam(s)
+[scraper] course -> Sosyal Hizmet Etiği: 2 exam(s)
+[scraper] course -> Sosyal Politika: 2 exam(s)
+[scraper] course -> Araştırma Yöntem ve Teknikleri I: 1 exam(s)
+[scraper] department -> Sosyal Hizmet Lisans Tamamlama
+[scraper] Sosyal Hizmet Lisans Tamamlama: 22 course(s)
+[scraper] course -> İstatistiğe Giriş: 2 exam(s)
+[scraper] course -> Bireylerle Sosyal Hizmet: 2 exam(s)
+[scraper] department -> Saglik Yonetimi Lisans
+[scraper] Saglik Yonetimi Lisans: 52 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> SAG1001 Genel Muhasebe: 1 exam(s)
+[scraper] course -> SAG1003 Halkla İlişkiler: 2 exam(s)
+[scraper] course -> SAG1005 Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> SAG1007 İktisada Giriş: 2 exam(s)
+[scraper] course -> SAG1009 İşletme Bilimlerine Giriş: 3 exam(s)
+[scraper] course -> BIL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> SAG1002 Biyoistatistik: 1 exam(s)
+[scraper] course -> SAG1006 Sağlık Hukuku: 1 exam(s)
+[scraper] course -> SAG1008 Temel Sağlık Bilgisi: 1 exam(s)
+[scraper] course -> SAG1010 Tıbbi Terminoloji: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> SAG2001 Davranış Bilimleri: 2 exam(s)
+[scraper] course -> SAG2007 Sağlık Kurumlarında Maliyet Yönetimi: 1 exam(s)
+[scraper] course -> SAG2009 Tıbbi Kayıt ve Hastane Otomasyonu: 2 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> SAG2004 İlk Yardım ve Acil Sağlık Hizmetleri: 1 exam(s)
+[scraper] course -> SAG2006 Sağlık Ekonomisine Giriş: 1 exam(s)
+[scraper] course -> SAG2010 Sağlık Kurumları Yönetimi II: 1 exam(s)
+[scraper] course -> SAG3001 Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> SAG3003 Psikoloji: 1 exam(s)
+[scraper] course -> SAG3005 Örgütsel Davranış: 2 exam(s)
+[scraper] course -> SAG3007 Hastalıklar Bilgisi: 1 exam(s)
+[scraper] course -> SAG3009 Acil Servis Araçları Eğitimi: 1 exam(s)
+[scraper] course -> SAG3011 İş Sağlığı ve Güvenliği: 2 exam(s)
+[scraper] course -> SAG4001 Tıbbi Dokümantasyon: 1 exam(s)
+[scraper] course -> SAG4003 Sağlık Planlaması: 1 exam(s)
+[scraper] course -> SAG4007 Bina Yönetim Sistemleri: 2 exam(s)
+[scraper] course -> SAG4009 Hastane Bilgi Sistemleri: 1 exam(s)
+[scraper] course -> SAG4011 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> SAG4004 Kimyasal Maddeler ve Tehlikeleri: 1 exam(s)
+[scraper] course -> SAG4006 Sosyal Güvenlik Sistemi: 2 exam(s)
+[scraper] department -> Saglik Yonetimi Lisans Tamamlama
+[scraper] Saglik Yonetimi Lisans Tamamlama: 25 course(s)
+[scraper] course -> SAY1001 Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> SAY1003 Psikoloji: 1 exam(s)
+[scraper] course -> SAY1005 Örgütsel Davranış: 2 exam(s)
+[scraper] course -> SAY1009 İstatistiğe Giriş: 2 exam(s)
+[scraper] course -> SAY1011 İş Sağlığı ve Güvenliği: 2 exam(s)
+[scraper] course -> SAY1010 Tıbbi Terminoloji: 1 exam(s)
+[scraper] course -> SAY1002 Sağlık Hukuku: 1 exam(s)
+[scraper] course -> SAY2001 Tıbbi Dokümantasyon: 1 exam(s)
+[scraper] course -> SAY2003 Hastane Bilgi Sistemleri: 1 exam(s)
+[scraper] course -> SAY2009 Sağlık Planlaması: 1 exam(s)
+[scraper] course -> SAY2011 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> SAY2004 Sağlık Ekonomisine Giriş: 1 exam(s)
+[scraper] course -> SAY2006 Sosyal Güvenlik Sistemi: 2 exam(s)
+[scraper] department -> Tibbi Dokumantasyon Ve Sekreterlik
+[scraper] Tibbi Dokumantasyon Ve Sekreterlik: 28 course(s)
+[scraper] course -> TDS1001 İşletme Bilimlerine Giriş: 3 exam(s)
+[scraper] course -> TDS1003 Halkla İlişkiler: 2 exam(s)
+[scraper] course -> TDS1005 Çalışma İlkeleri ve Etik: 2 exam(s)
+[scraper] course -> TDS1007 Temel Anatomi: 2 exam(s)
+[scraper] course -> TDS1009 Davranış Bilimleri: 2 exam(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> TDS1002 Tıbbi Terminoloji: 1 exam(s)
+[scraper] course -> TDS1004 Sözlü İletişim ve Hitabet: 1 exam(s)
+[scraper] course -> TDS1006 Temel Sağlık Bilgisi: 1 exam(s)
+[scraper] course -> TDS1008 İlkyardım ve Acil Sağlık Hizmetleri: 1 exam(s)
+[scraper] course -> TDS1010 Dosyalama ve Arşivleme: 1 exam(s)
+[scraper] course -> BİL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> TDS2001 Hastalıklar Bilgisi: 1 exam(s)
+[scraper] course -> TDS2003 Tıbbi Kayıt ve Hastane Otomasyonu: 2 exam(s)
+[scraper] course -> TDS2007 Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> TDS2009 Tıbbi Dokümantasyon: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> TDS2002 Sağlık Ekonomisine Giriş: 1 exam(s)
+[scraper] course -> TDS2004 Biyoistatistik: 1 exam(s)
+[scraper] course -> TDS2006 Sağlık Kurumları Yönetimi II: 1 exam(s)
+[scraper] course -> TDS2008 Yazışma Teknikleri: 1 exam(s)
+[scraper] course -> TDS2010 Sağlık Hukuku: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] department -> Acil Durum Ve Afet Yonetimi On Lisans
+[scraper] Acil Durum Ve Afet Yonetimi On Lisans: 27 course(s)
+[scraper] course -> ADY1003 Davranış Bilimleri: 2 exam(s)
+[scraper] course -> ADY1005 Arama ve Kurtarma Bilgisi: 2 exam(s)
+[scraper] course -> ADY1007 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> ADY1009 İş Sağlığı ve Güvenliği: 2 exam(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> ADY1002 Lojistik Yönetimi: 1 exam(s)
+[scraper] course -> ADY1004 Kimyasal Maddeler ve Tehlikeleri: 1 exam(s)
+[scraper] course -> ADY1006 İlk Yardım ve Acil Sağlık Hizmetleri: 1 exam(s)
+[scraper] course -> ADY1008 Dosyalama ve Arşivleme: 1 exam(s)
+[scraper] course -> ADY1010 Afet ve Acil Durum Mevzuatı: 1 exam(s)
+[scraper] course -> BİL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> ADY2005 Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] department -> Cocuk Gelisimi Lisans
+[scraper] Cocuk Gelisimi Lisans: 40 course(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ÇGL1001 Çocuk Gelişimi I: 1 exam(s)
+[scraper] course -> ÇGL1005 Temel Anatomi: 2 exam(s)
+[scraper] course -> ÇGL1007 Psikoloji: 1 exam(s)
+[scraper] course -> ÇGL1009 İletişime Giriş: 3 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> ÇGL1002 Çocuk Gelişimi II: 1 exam(s)
+[scraper] course -> ÇGL1004 Çocuk ve Drama: 1 exam(s)
+[scraper] course -> ÇGL1006 Biyoistatistik: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ÇGL2001 Özel Eğitim-I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> ÇGL2002 Özel Eğitim-II: 1 exam(s)
+[scraper] course -> ÇGL3011 Araştırma Yöntem ve Teknikleri I: 1 exam(s)
+[scraper] department -> Cocuk Gelisimi On Lisans
+[scraper] Cocuk Gelisimi On Lisans: 27 course(s)
+[scraper] course -> ÇGE1001 Çocuk ve Oyun: 1 exam(s)
+[scraper] course -> ÇGE1005 Çocuk Gelişimi I: 1 exam(s)
+[scraper] course -> ÇGE1007 Özel Eğitim I: 1 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> ÇGE1002 Çocuk ve Drama: 1 exam(s)
+[scraper] course -> ÇGE1004 Çocuk Gelişimi II: 1 exam(s)
+[scraper] course -> ÇGE1006 Öğrenme ve Öğretme Teknikleri I: 1 exam(s)
+[scraper] course -> ÇGE1008 Özel Eğitim II: 1 exam(s)
+[scraper] course -> ÇGE1010 Aile Eğitimi: 1 exam(s)
+[scraper] course -> ÇGE1012 Kaynaştırma Eğitimi: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> ÇGE2009 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> ORT2001 Atatürk İlk. ve İnkılap Tar. I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ÇGE2010 İlk Yardım ve Acil Sağlık Hizm.: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlk. ve İnkılap Tar. II: 2 exam(s)
+[scraper] course -> ORT1004 Türk Dili II: 2 exam(s)
+[scraper] department -> Kamu Yonetimi Lisans
+[scraper] Kamu Yonetimi Lisans: 52 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> KAM1001 Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> KAM1003 İletişime Giriş: 3 exam(s)
+[scraper] course -> KAM1005 İktisada Giriş: 2 exam(s)
+[scraper] course -> KAM1009 Genel Muhasebe: 1 exam(s)
+[scraper] course -> BIL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> KAM2001 İdare Hukuku: 3 exam(s)
+[scraper] course -> KAM2005 Siyaset Bilimi: 3 exam(s)
+[scraper] course -> KAM2007 Kamu Yönetimi: 2 exam(s)
+[scraper] course -> KAM2009 İş Hukuku: 2 exam(s)
+[scraper] course -> ORT2001 Atatürk İlk. ve İnkılap Tar. I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlk. ve İnkılap Tar. II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> KAM3001 Borçlar Hukuku: 3 exam(s)
+[scraper] course -> KAM3003 Örgütsel Davranış: 2 exam(s)
+[scraper] course -> KAM3005 Sosyal Psikoloji: 2 exam(s)
+[scraper] course -> KAM3007 İstatistiğe Giriş: 2 exam(s)
+[scraper] course -> KAM3009 Siyaset Sosyolojisi: 2 exam(s)
+[scraper] course -> KAM3011 Kamu Yönetiminde Yeni Yaklaşımlar: 2 exam(s)
+[scraper] course -> KAM3006 Sosyal Politika: 2 exam(s)
+[scraper] course -> KAM4005 Yönetim ve Organizasyon: 2 exam(s)
+[scraper] department -> Bilgisayar Programciligi On Lisans
+[scraper] Bilgisayar Programciligi On Lisans: 26 course(s)
+[scraper] course -> BIL1001 Temel Matematik: 3 exam(s)
+[scraper] course -> BIL1003 Programlama Temelleri: 3 exam(s)
+[scraper] course -> BIL1005 Web Tasarımının Temelleri: 3 exam(s)
+[scraper] course -> BIL1007 Grafik Tasarımı: 3 exam(s)
+[scraper] course -> BİL1009 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT1003 Yabancı Dil I: 5 exam(s)
+[scraper] course -> BIL1010 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Türk Dili II: 2 exam(s)
+[scraper] course -> ORT1004 Yabancı Dil II: 1 exam(s)
+[scraper] course -> BİL2001 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> BİL2003 İnternet Programcılığı I: 2 exam(s)
+[scraper] course -> BİL2005 Görsel Programlama I: 2 exam(s)
+[scraper] course -> BİL2007 Nesne Tabanlı Programlama I: 3 exam(s)
+[scraper] course -> BİL2009 İletişime Giriş: 3 exam(s)
+[scraper] course -> ORT2001 Atatürk İlk. ve İnkılap Tar. I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlk. ve İnkılap Tar. II: 2 exam(s)
+[scraper] department -> Is Sagligi Ve Guvenligi On Lisans
+[scraper] Is Sagligi Ve Guvenligi On Lisans: 28 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ISG1001 Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İSG1003 İşletme Bilimlerine Giriş: 3 exam(s)
+[scraper] course -> İSG1005 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> İSG1007 İş Sağlığı ve Güvenliği: 2 exam(s)
+[scraper] course -> İSG1009 Arama ve Kurtarma Bilgisi: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> BİL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> İSG1004 İlk Yard. ve Acil Sağlık Hizmetl.: 1 exam(s)
+[scraper] course -> İSG1008 Kimyasal Maddeler ve Tehlikeleri: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> İSG2001 Taşımacılık Sistemleri: 2 exam(s)
+[scraper] course -> İSG2003 Bina Yönetim Sistemleri: 2 exam(s)
+[scraper] course -> İSG2005 Ergonomi: 2 exam(s)
+[scraper] course -> İSG2007 İş Hukuku: 2 exam(s)
+[scraper] course -> İSG2009 İş Sağlığı ve Güvenl. Yön. Sist.: 2 exam(s)
+[scraper] course -> ORT2001 Atatürk İlk. ve İnkılap Tar. I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> İSG2008 Tıbbi Terminoloji: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlk. ve İnkılap Tar. II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] department -> Is Sagligi Ve Guvenligi Lisans Tamamlama
+[scraper] Is Sagligi Ve Guvenligi Lisans Tamamlama: 21 course(s)
+[scraper] course -> İSGLT1003 İş Sağlığı ve Güvenliği: 2 exam(s)
+[scraper] course -> İSGLT3001 Arama ve Kurtarma Bilgisi: 2 exam(s)
+[scraper] course -> İSGLT3011 Ergonomi: 2 exam(s)
+[scraper] course -> İSGLT3013 İş Hukuku: 2 exam(s)
+[scraper] course -> İSGLT3004 İlk Yardım ve Acil Sağlık Hizmetleri: 1 exam(s)
+[scraper] course -> İSGLT3008 Kimyasal Maddeler ve Tehlikeleri: 1 exam(s)
+[scraper] course -> İSGLT3015 Tıbbi Terminoloji: 1 exam(s)
+[scraper] course -> İSGLT3005 İstatistiğe Giriş: 2 exam(s)
+[scraper] department -> Sosyoloji Lisans
+[scraper] Sosyoloji Lisans: 51 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> SOS1005 Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> SOS1007 Psikoloji: 1 exam(s)
+[scraper] course -> SOS1009 İstatistiğe Giriş: 2 exam(s)
+[scraper] course -> BIL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> SOS2005 İktisada Giriş: 2 exam(s)
+[scraper] course -> ORT2001 Atatürk İlk. ve İnkılap Tar. I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlk. ve İnkılap Tar. II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> SOS3009 Siyaset Sosyolojisi: 2 exam(s)
+[scraper] course -> SOS3008 Din Sosyolojisi: 1 exam(s)
+[scraper] course -> SOS4009 Sosyal Psikoloji: 2 exam(s)
+[scraper] course -> SOS4002 Sosyal Politika: 2 exam(s)
+[scraper] department -> Reklamcilik Lisans
+[scraper] Reklamcilik Lisans: 50 course(s)
+[scraper] course -> Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> Yabancı Dil I: 5 exam(s)
+[scraper] course -> Davranış Bilimleri: 2 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> İktisada Giriş: 2 exam(s)
+[scraper] course -> İletişime Giriş: 3 exam(s)
+[scraper] course -> Reklamcılığa Giriş: 1 exam(s)
+[scraper] course -> Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> Yabancı Dil II: 1 exam(s)
+[scraper] course -> Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> Türk Dili I: 1 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> Türk Dili II: 2 exam(s)
+[scraper] course -> Halkla İlişkiler: 2 exam(s)
+[scraper] course -> Grafik Tasarımı: 3 exam(s)
+[scraper] course -> Sosyal Psikoloji: 2 exam(s)
+[scraper] course -> Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] department -> Sivil Hava Ulastirma Isletmeciligi Onlisans
+[scraper] Sivil Hava Ulastirma Isletmeciligi Onlisans: 28 course(s)
+[scraper] course -> Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> Sivil Havacılığa Giriş: 1 exam(s)
+[scraper] course -> İktisada Giriş: 2 exam(s)
+[scraper] course -> İşletme Bilimlerine Giriş: 3 exam(s)
+[scraper] course -> İş Sağlığı ve Güvenliği: 2 exam(s)
+[scraper] course -> Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> Yabancı Dil I: 5 exam(s)
+[scraper] course -> Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> Yabancı Dil II: 1 exam(s)
+[scraper] course -> Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> Genel Muhasebe: 1 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> Türk Dili I: 1 exam(s)
+[scraper] course -> Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> Türk Dili II: 2 exam(s)
+[scraper] department -> Isletme Lisans
+[scraper] Isletme Lisans: 49 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> IŞL1003 Hukukun Temel Kavramları: 3 exam(s)
+[scraper] course -> IŞL1005 İktisada Giriş: 2 exam(s)
+[scraper] course -> IŞL1007 İşletme Bilimine Giriş: 3 exam(s)
+[scraper] course -> IŞL1009 Matematik I: 3 exam(s)
+[scraper] course -> İŞL1001 Genel Muhasebe: 1 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> BIL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> IŞL2001 Borçlar Hukuku: 3 exam(s)
+[scraper] course -> IŞL2003 Davranış Bilimleri: 2 exam(s)
+[scraper] course -> IŞL2005 İstatistiğe Giriş: 2 exam(s)
+[scraper] course -> IŞL2011 Yönetim ve Organizasyon: 2 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> IŞL3007 Örgütsel Davranış: 2 exam(s)
+[scraper] course -> IŞL4003 İş Hukuku: 2 exam(s)
+[scraper] department -> Rekreasyon Lisans
+[scraper] Rekreasyon Lisans: 39 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> BIL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> RKR1002 Genel Antrenman Bilgisi: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> RKR2002 Rekreasyon ve Çevre: 1 exam(s)
+[scraper] course -> RKR2004 Spor Psikolojisi: 1 exam(s)
+[scraper] course -> RKR2006 Açık Alan Rekreasyon Eğitimi: 1 exam(s)
+[scraper] course -> RKR3004 Eğitsel Oyunlar: 1 exam(s)
+[scraper] course -> RKR3006 Rekreasyon ve Sağlık: 1 exam(s)
+[scraper] course -> RKR3008 Drama ve Animasyon: 1 exam(s)
+[scraper] course -> RKR4002 Sporda Çocuk Koruma: 1 exam(s)
+[scraper] course -> RKR4004 Olimpik Spor Branşları: 1 exam(s)
+[scraper] department -> Grafik Sanatlar Lisans
+[scraper] Grafik Sanatlar Lisans: 40 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> ORT1001 Yabancı Dil I: 5 exam(s)
+[scraper] course -> GRF1003 İletişime Giriş: 3 exam(s)
+[scraper] course -> ORT1002 Yabancı Dil II: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> GRF3001 Web Tasarımının Temelleri: 3 exam(s)
+[scraper] department -> Web Tasarimi Ve Kodlama On Lisans
+[scraper] Web Tasarimi Ve Kodlama On Lisans: 26 course(s)
+[scraper] course -> WTK1003 Programlama Temelleri: 3 exam(s)
+[scraper] course -> WTK1009 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> WTK1001 Temel Matematik: 3 exam(s)
+[scraper] course -> ORT1001 Türk Dili I: 1 exam(s)
+[scraper] course -> WTK1005 Web Tasarımının Temelleri: 3 exam(s)
+[scraper] course -> ORT1003 Yabancı Dil I: 5 exam(s)
+[scraper] course -> WTK1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> ORT1002 Türk Dili II: 2 exam(s)
+[scraper] course -> ORT1004 Yabancı Dil II: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> WTK2001 Çalışma İlişkileri ve Etik: 2 exam(s)
+[scraper] course -> WTK2005 Görsel Programlama I: 2 exam(s)
+[scraper] course -> WTK2007 Grafik Tasarımı: 3 exam(s)
+[scraper] course -> WTK2003 Internet Programcılığı I: 2 exam(s)
+[scraper] course -> WTK2009 Nesne Tabanlı Programlama I: 3 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] department -> Islami Ilimler Ilahiyat On Lisans
+[scraper] Islami Ilimler Ilahiyat On Lisans: 30 course(s)
+[scraper] course -> BİL1001 Temel Bilgi Teknolojileri I: 2 exam(s)
+[scraper] course -> İLH1002 Arapça II: 1 exam(s)
+[scraper] course -> İLH1004 Hadis Tarihi ve Usulü: 1 exam(s)
+[scraper] course -> İLH1006 İslam Hukukuna Giriş: 1 exam(s)
+[scraper] course -> İLH1008 İslam Kurumları ve Medeniyeti: 1 exam(s)
+[scraper] course -> İLH1010 Tefsir Tarihi ve Usulü: 1 exam(s)
+[scraper] course -> BİL1002 Temel Bilgi Teknolojileri II: 1 exam(s)
+[scraper] course -> İLH1012 Türk İslam Edebiyatı: 1 exam(s)
+[scraper] course -> ORT2001 Atatürk İlkeleri ve İnkılap Tarihi I: 1 exam(s)
+[scraper] course -> ORT2003 Türk Dili I: 1 exam(s)
+[scraper] course -> İLH2002 Arapça IV: 1 exam(s)
+[scraper] course -> ORT2002 Atatürk İlkeleri ve İnkılap Tarihi II: 2 exam(s)
+[scraper] course -> İLH2004 Din Eğitimi ve Din Hizmetlerinde Rehberlik: 1 exam(s)
+[scraper] course -> İLH2006 Din Sosyolojisi: 1 exam(s)
+[scraper] course -> İLH2008 Hadis: 1 exam(s)
+[scraper] course -> İLH2010 Kelama Giriş: 1 exam(s)
+[scraper] course -> ORT2004 Türk Dili II: 2 exam(s)
+[scraper] course -> İLH2012 Yaşayan Dünya Dinleri: 1 exam(s)
+[scraper] department -> Ataturk Ilkeleri Ve Inkilap Tarihi 1
+[scraper] Ataturk Ilkeleri Ve Inkilap Tarihi 1: 37 course(s)
+[scraper] course -> 2024-25 Final Soruları: 1 exam(s)
+[scraper] department -> Ataturk Ilkeleri Ve Inkilap Tarihi 2
+[scraper] Ataturk Ilkeleri Ve Inkilap Tarihi 2: 33 course(s)
+[scraper] course -> 2024-25 Vize Soruları: 1 exam(s)
+[scraper] course -> Final Deneme -14: 1 exam(s)
+[scraper] course -> Ünite -14: 1 exam(s)
+[scraper] department -> Turk Dili 1
+[scraper] Turk Dili 1: 36 course(s)
+[scraper] course -> 2024-25 Final Soruları: 1 exam(s)
+[scraper] department -> Turk Dili 2
+[scraper] Turk Dili 2: 2 course(s)
+[scraper] course -> 2024-25 Vize Soruları: 1 exam(s)
+[scraper] course -> 2024-25 Final Soruları: 1 exam(s)
+[scraper] department -> Yabanci Dil 1
+[scraper] Yabanci Dil 1: 38 course(s)
+[scraper] course -> 2024-25 Final Soruları: 1 exam(s)
+[scraper] course -> 2024-25 Vize Soruları: 1 exam(s)
+[scraper] course -> 2023-24 Final Soruları: 1 exam(s)
+[scraper] course -> 2023-24 Vize Soruları: 1 exam(s)
+[scraper] department -> Yabanci Dil 2
+[scraper] Yabanci Dil 2: 1 course(s)
+[scraper] course -> 2024-25 Vize Soruları: 1 exam(s)
+[scraper] department -> Temel Sigortacilik Ve Risk
+[scraper] Temel Sigortacilik Ve Risk: 5 course(s)
+{
+  "universities": 3,
+  "departments": 131,
+  "courses": 4059,
+  "exams": 9623,
+  "questionsInserted": 86426,
+  "questionsUpdated": 88182,
+  "errors": [
+    "Course Anatomi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Aİ İnklap tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Psikoloji: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Aİ İnklap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Gelişim Psikolojisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yaşam Becerileri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ.İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Psikoloji: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ.İnkılap Tarihi II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. Ve İnk. Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. Ve İnk. Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Anatomi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ. Ve İnklap Tarihi-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Psikolojiye Giriş-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ. Ve İnklap Tarihi-II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sosyal Psikolojiye Giriş-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Aİ İnkılap Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Aİ İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Siyasal Düşünceler Tarihi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türkiye’nin Toplumsal Yapısı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. ve İnk. Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İlk Yardım: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. ve İnk. Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Biyoistatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ ve İnk. Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel Kimya: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ ve İnk. Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İş Hukuku: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Makine Ve Teçhizat-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İlk Yardım: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Uyarı İşaretleri Ve Etiketleme: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İktisada Giriş-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Çalışma Ekonomisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Örgütsel Davranış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1 ( İngilizce ): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2 ( İngilizce ): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dış Politikası: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. Ve İnk. Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. Ve İnk. Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Psikolojiye Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sosyal Psikolojiye Giriş 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Tarih Felsefesi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Felsefe Tarihi Sorunları 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sosyal Psikolojiye Giriş-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sosyoloji Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Çağdaş Sosyoloji Teorileri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Siyaset Bilimine Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Anayasa Hukuku: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Makro İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Siyasal Düşünceler Tarihi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türkiye’nin Toplumsal Yapısı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Çağdaş Siyasi Düşünceler: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Avrupa Birliği Türkiye: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Temel Matematik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Makro İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İnsan Kaynakları Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik Analiz: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Maliyet Muhasebesi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Bilimsel Araştırma Teknikleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Anayasa Hukuku: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ.İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Halkla İlişkiler: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İlk Yardım: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Psikoloji: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeler Ve İnkılap T -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Temel Hukuk: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeler Ve İnkılap T -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İnsan İlişkileri ve İletişim Yöntemleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. Ve İnk. Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A. İ. Ve İnk. Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Bilimsel Araştırma Teknikleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk.ve İnk Tar-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Örgütsel Davranış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk. ve İnk. Tar-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Halkla İlişkiler: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Temel Matematik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Üretim Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Stratejik Yönetim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Kamu Personel Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Liderlik ve Motivasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İ. Ve İ.Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İ. Ve İ.Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Halkla İlişkiler: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İnsan Kaynakları Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Perakendecilikte Satış Yönetimi Ve Kişisel Satış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk.Ve İnk.Tar-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1 ( İngilizce ): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk.Ve İnk.Tar-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2 ( İngilizce ): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Bilimsel Araştırma Teknikleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İlk Yardım: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Halkla İlişkiler: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sağlık Eğitimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Stratejik Yönetim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Tıbbi Dömümantasyon Ve Sağlık İşlemleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İ.T.1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Matematik 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Bilişim Sistemleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İ.T. 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Matematik 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Üretim Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Maliyet Muhasebesi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Bilimsel Araştırma Teknikleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Siber Güvenlik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Biyoistatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Çocukluk ve Ergenlik Döneminde Gelişim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sağlık Eğitimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İlk Yardım: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İktisada Giriş-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İktisada Giriş-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Matematik-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Çalışma Ekonomisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İktisat Politikası: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course iktisat Sosyolojisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Makro İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Maliyet Muhasebesi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İktisadi Büyüme: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Muhasebesi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk.ve İnk Tar-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk. ve İnk. Tar-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Örgütsel Davranış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Halkla İlişkiler: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Stratejik Yönetim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türkiye’nin Toplumsal Yapısı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İnsan Kaynakları Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Veri Tabanı Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Web Tasarımı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sporcu Sağlığı ve İlk Yardım: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Spor Bilimlerine Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Spor Ve Medya: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İstatistik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Örgütsel Davranış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course E-ticaret ve Müşteri Davranışı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Ürün ve Marka Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Stratejik Yönetim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ ve İnk.Tarihi-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course A.İ ve İnk.Tarihi-II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İdari Yargılama Hukuku: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Genel İktisat: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Hukukun Temel Kavramları: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İşletme Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Pazarlama İlkeleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Muhasebe: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Örgütsel Davranış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yönetim Ve Organizasyon: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Girişimcilik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Stratejik Yönetim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Ürün ve Marka Yönetimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Satış Yönetimi ve Kişisel Satış: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri ve İnkılap Tarihi II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk.ve İnk Tar-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk. ve İnk. Tar-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Sosyal Psikoloji: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk.ve İnk Tar-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İletişim Bilimi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlk. ve İnk. Tar-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil-2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Uzaktan Algılama: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Atatürk İlkeleri Ve İnkılap Tarihi II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil II: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Kurumsal İletişim: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1 (İngilizce -1): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2 (İngilizce -2): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U – Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U türk dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course ING101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TUR201U Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U-Temel Bilgi Teknolojileri-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1 (İngilizce -1): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U temel ilk yardim bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2 (İngilizce -2): duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U – Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U türk dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BYA202U Dosyalama Arşivleme: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil Dersleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG101U İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course SAĞ101U Temel İlk Yardım Bilgisi: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG101U İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course ING101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TUR201U Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U – İngilizce -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Yabancı Dil -2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG101U İngilizce 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TÜR201U Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course ING101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TUR201U Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course ING101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TUR201U Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL101U Temel Bilgi Teknolojileri-1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course ING101U İngilizce -1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İNG102U İngilizce 2: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TAR201U Atatürk İlkeleri ve İnkılap Tarihi 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course TUR201U Türk Dili 1: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course KAM1003 İletişime Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course BİL2009 İletişime Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course İletişime Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course Grafik Tasarımı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course IŞL1009 Matematik I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course IŞL2001 Borçlar Hukuku: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course GRF1003 İletişime Giriş: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course GRF3001 Web Tasarımının Temelleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course WTK1003 Programlama Temelleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course WTK1001 Temel Matematik: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course WTK1005 Web Tasarımının Temelleri: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course WTK2007 Grafik Tasarımı: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\"",
+    "Course WTK2009 Nesne Tabanlı Programlama I: duplicate key value violates unique constraint \"idx_exams_course_identity_unique\""
+  ]
+}
