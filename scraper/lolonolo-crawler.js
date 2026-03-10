@@ -30,11 +30,13 @@ function loadCanonicalSeeds(filePath = path.join(__dirname, 'department-seeds.ge
 }
 
 function extractContentRoot($) {
-    return $('.entry-content').first().length
-        ? $('.entry-content').first()
-        : $('main').first().length
-            ? $('main').first()
-            : $('body');
+    return $('#cm-primary article').first().length
+        ? $('#cm-primary article').first()
+        : $('.entry-content').first().length
+            ? $('.entry-content').first()
+            : $('main').first().length
+                ? $('main').first()
+                : $('body');
 }
 
 function isLikelyCourseUrl(seed, href, label) {
@@ -143,7 +145,26 @@ function parseDepartmentPage(html, seed) {
     };
 }
 
-function parseCoursePage(html) {
+function isLikelyExamUrlForCourse(course, href, label) {
+    try {
+        const pathname = new URL(href).pathname.toLowerCase();
+        const courseSlug = String(course?.course_slug || '').toLowerCase();
+        const courseNameAscii = toAsciiSearchText(course?.course_name || '');
+        const labelAscii = toAsciiSearchText(label);
+
+        if (!courseSlug && !courseNameAscii) return false;
+        if (pathname.includes(courseSlug)) return true;
+        if (courseNameAscii && labelAscii.includes(courseNameAscii)) return true;
+
+        const slugTokens = courseSlug.split('-').filter((token) => token.length >= 4);
+        const matchedTokens = slugTokens.filter((token) => pathname.includes(token) || labelAscii.includes(token));
+        return matchedTokens.length >= Math.min(2, slugTokens.length) && matchedTokens.length > 0;
+    } catch {
+        return false;
+    }
+}
+
+function parseCoursePage(html, course) {
     const $ = cheerio.load(html);
     const root = extractContentRoot($);
     const exams = [];
@@ -153,6 +174,7 @@ function parseCoursePage(html) {
         const href = $(anchor).attr('href');
         const label = textOf($(anchor));
         if (!href || !label || !/^https?:\/\//i.test(href)) return;
+        if (!isLikelyExamUrlForCourse(course, href, label)) return;
 
         const type = normalizeExamType(label);
         const year = normalizeAcademicYear(label);
