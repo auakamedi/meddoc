@@ -407,7 +407,6 @@ router.get('/data/exams', async (req, res) => {
         `;
         const groupOrder = `
             GROUP BY e.id, e.title, e.exam_year_label, e.exam_type, c.name, c.year_number, c.semester, c.year_label
-            HAVING COUNT(q.id) > 0
             ORDER BY c.year_number NULLS LAST, c.semester NULLS LAST, c.name, e.exam_year_start DESC NULLS LAST, e.exam_year_label DESC NULLS LAST, e.exam_type
         `;
 
