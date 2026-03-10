@@ -1,26 +1,34 @@
 const path = require('path');
 
+function resolvePdfPath(fileName) {
+    const overrideDir = process.env.SCRAPER_PDF_DIR;
+    if (overrideDir) {
+        return path.resolve(overrideDir, fileName);
+    }
+    return path.resolve(`C:/Users/Hp/Downloads/${fileName}`);
+}
+
 const UNIVERSITY_SEED_CONFIG = [
     {
         key: 'AUZEF',
         name: 'Istanbul Universitesi AUZEF',
         shortName: 'AUZEF',
         baseUrl: 'https://lolonolo.com/auzef/',
-        pdfPath: path.resolve('C:/Users/Hp/Downloads/auzef_bolum_listesi.pdf')
+        pdfPath: resolvePdfPath('auzef_bolum_listesi.pdf')
     },
     {
         key: 'ANADOLU_AOF',
         name: 'Anadolu Universitesi AOF',
         shortName: 'Anadolu AOF',
         baseUrl: 'https://lolonolo.com/anadolu-aof/',
-        pdfPath: path.resolve('C:/Users/Hp/Downloads/anadolu_aof_bolum_listesi.pdf')
+        pdfPath: resolvePdfPath('anadolu_aof_bolum_listesi.pdf')
     },
     {
         key: 'ATATURK_AOF',
         name: 'Ataturk Universitesi AOF',
         shortName: 'Ataturk AOF',
         baseUrl: 'https://lolonolo.com/ataturk-aof/',
-        pdfPath: path.resolve('C:/Users/Hp/Downloads/ataturk_aof_bolum_listesi.pdf')
+        pdfPath: resolvePdfPath('ataturk_aof_bolum_listesi.pdf')
     }
 ];
 
