@@ -180,23 +180,48 @@ function parseCoursePage(html) {
 }
 
 function parseExamPage(html) {
-    const text = cheerio.load(html).text().replace(/\r/g, '');
-    const startMatch = text.match(/(?:^|\n)\s*1\.\s[\s\S]{0,800}?\n\s*A[).:-]/u);
-    const trimmedText = startMatch ? text.slice(startMatch.index).trim() : text;
+    const text = cheerio.load(html).text().replace(/\r/g, '').replace(/\u00a0/g, ' ');
+    const startMatch = text.match(/(?:^|\n)\s*1\.\s/u);
+    const trimmedText = startMatch ? text.slice(startMatch.index).trim() : text.trim();
+    const blocks = trimmedText
+        .split(/\n(?=\s*\d+\.\s)/u)
+        .map((part) => part.trim())
+        .filter(Boolean);
     const questions = [];
-    const regex = /(?:^|\n)\s*(\d+)\.\s*(.+?)\n\s*A[).:-]\s*(.+?)\n\s*B[).:-]\s*(.+?)\n\s*C[).:-]\s*(.+?)\n\s*D[).:-]\s*(.+?)\n\s*E[).:-]\s*(.+?)\n\s*(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([A-E])/gisu;
 
-    let match;
-    while ((match = regex.exec(trimmedText)) !== null) {
+    for (const block of blocks) {
+        const numberMatch = block.match(/^(\d+)\.\s*/u);
+        if (!numberMatch) continue;
+
+        const questionNo = Number(numberMatch[1]);
+        const body = block.slice(numberMatch[0].length).trim();
+        const answerMatch = body.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([A-E])\s*$/iu);
+        if (!answerMatch) continue;
+
+        const correctOption = String(answerMatch[1]).toUpperCase();
+        const withoutAnswer = body.slice(0, answerMatch.index).trim();
+        const optionMatches = [...withoutAnswer.matchAll(/(?:^|\n)\s*([A-E])[).:-]\s*(.+?)(?=(?:\n\s*[A-E][).:-])|$)/gsu)];
+        if (optionMatches.length !== 5) continue;
+
+        const questionText = withoutAnswer.slice(0, optionMatches[0].index).trim();
+        if (!questionText) continue;
+
+        const optionMap = {};
+        for (const match of optionMatches) {
+            optionMap[match[1].toUpperCase()] = cleanInlineQuestionText(normalizeSeedText(match[2]));
+        }
+
+        if (!optionMap.A || !optionMap.B || !optionMap.C || !optionMap.D || !optionMap.E) continue;
+
         const payload = QuestionSchema.parse({
-            question_no: Number(match[1]),
-            question_text: cleanInlineQuestionText(normalizeSeedText(match[2])),
-            option_a: cleanInlineQuestionText(normalizeSeedText(match[3])),
-            option_b: cleanInlineQuestionText(normalizeSeedText(match[4])),
-            option_c: cleanInlineQuestionText(normalizeSeedText(match[5])),
-            option_d: cleanInlineQuestionText(normalizeSeedText(match[6])),
-            option_e: cleanInlineQuestionText(normalizeSeedText(match[7])),
-            correct_option: String(match[8]).toUpperCase()
+            question_no: questionNo,
+            question_text: cleanInlineQuestionText(normalizeSeedText(questionText)),
+            option_a: optionMap.A,
+            option_b: optionMap.B,
+            option_c: optionMap.C,
+            option_d: optionMap.D,
+            option_e: optionMap.E,
+            correct_option: correctOption
         });
 
         questions.push({
