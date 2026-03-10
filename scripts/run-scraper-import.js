@@ -264,7 +264,9 @@ async function runScraperImport() {
                 const exams = options.examLimit > 0 ? courseResult.exams.slice(0, options.examLimit) : courseResult.exams;
                 console.log(`[scraper] course -> ${course.course_name}: ${exams.length} exam(s)`);
 
-                for (const exam of exams) {
+                for (let examIndex = 0; examIndex < exams.length; examIndex += 1) {
+                    const exam = exams[examIndex];
+                    console.log(`[scraper] exam -> ${course.course_name} [${examIndex + 1}/${exams.length}]: ${exam.title}`);
                     const existingExam = await getExistingExam(courseId, exam);
                     const incomingHash = hashText(`${exam.exam_url}|${exam.title}`);
                     const shouldSkipExam = options.mode === 'incremental'
@@ -278,6 +280,7 @@ async function runScraperImport() {
 
                     if (shouldSkipExam) {
                         summary.skipped_exams += 1;
+                        console.log(`[scraper] exam skipped -> ${exam.title}`);
                         continue;
                     }
 
@@ -291,7 +294,10 @@ async function runScraperImport() {
                         'UPDATE exams SET question_count = (SELECT COUNT(*)::int FROM questions WHERE exam_id = $1), updated_at = NOW() WHERE id = $1',
                         [examId]
                     );
+                    console.log(`[scraper] exam done -> ${exam.title}: ${examResult.questions.length} question(s)`);
                 }
+
+                console.log(`[scraper] course done -> ${course.course_name}: totals exams=${summary.exams}, questions=${summary.questions}`);
 
                 await updateRun(runId, 'running', summary);
             }
