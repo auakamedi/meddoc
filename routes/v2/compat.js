@@ -150,22 +150,22 @@ function formatQuestionForClient(questionRow) {
 
 
 // ============================================================
-// COMPATIBILITY ROUTES Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â bridges old frontend API -> V2 backend
+// COMPATIBILITY ROUTES - bridges old frontend API -> V2 backend
 // ============================================================
 
 // POST /api/login
 router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
-        if (!email || !password) return res.status(400).json({ error: 'E-posta ve ÅŸifre gereklidir.' });
+        if (!email || !password) return res.status(400).json({ error: 'E-posta ve \u015fifre gereklidir.' });
 
         const result = await query('SELECT * FROM users WHERE email = $1', [email]);
         const user = result.rows[0];
 
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-            return res.status(401).json({ error: 'GeÃ§ersiz e-posta veya ÅŸifre' });
+            return res.status(401).json({ error: 'Ge\u00e7ersiz e-posta veya \u015fifre' });
         }
-        if (!user.is_active) return res.status(403).json({ error: 'HesabÃ‡ÂÃ‚Ã‚Â±nÃ‡ÂÃ‚Ã‚Â±z askÃ‡ÂÃ‚Ã‚Â±ya alÃ‡ÂÃ‚Ã‚Â±nmÃ‡ÂÃ‚Ã‚Â±ÅŸ.' });
+        if (!user.is_active) return res.status(403).json({ error: 'Hesab\u0131n\u0131z ask\u0131ya al\u0131nm\u0131\u015f.' });
 
         const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
 
@@ -175,7 +175,7 @@ router.post('/login', async (req, res) => {
         res.json({ token, user });
     } catch (err) {
         console.error('Login error:', err);
-        res.status(500).json({ error: 'GiriÅŸ sÃ‡ÂÃ‚Ã‚Â±rasÃ‡ÂÃ‚Ã‚Â±nda bir hata oluÅŸtu' });
+        res.status(500).json({ error: 'Giri\u015f s\u0131ras\u0131nda bir hata olu\u015ftu' });
     }
 });
 
@@ -183,20 +183,20 @@ router.post('/login', async (req, res) => {
 router.post('/register', async (req, res) => {
     try {
         const { email, password, name, school_key, department_idx } = req.body;
-        if (!email || !password) return res.status(400).json({ error: 'E-posta ve ÅŸifre gereklidir.' });
+        if (!email || !password) return res.status(400).json({ error: 'E-posta ve \u015fifre gereklidir.' });
 
         const regSetting = await query("SELECT value FROM settings WHERE key = 'registration_enabled'").catch(() => ({ rows: [] }));
         const isRegEnabled = String(regSetting.rows[0]?.value || 'true').toLowerCase() !== 'false';
         if (!isRegEnabled) {
-            return res.status(403).json({ error: 'Yeni kullanÃ‡ÂÃ‚Ã‚Â±cÃ‡ÂÃ‚Ã‚Â± kaydÃ‡ÂÃ‚Ã‚Â± geÃ§ici olarak kapatÃ‡ÂÃ‚Ã‚Â±lmÃ‡ÂÃ‚Ã‚Â±ÅŸtÃ‡ÂÃ‚Ã‚Â±r.' });
+            return res.status(403).json({ error: 'Yeni kullan\u0131c\u0131 kayd\u0131 ge\u00e7ici olarak kapat\u0131lm\u0131\u015ft\u0131r.' });
         }
 
         const checkUser = await query('SELECT id FROM users WHERE email = $1', [email]);
-        if (checkUser.rows.length > 0) return res.status(400).json({ error: 'Bu e-posta adresiyle kayÃ‡ÂÃ‚Ã‚Â±tlÃ‡ÂÃ‚Ã‚Â± bir hesap zaten var.' });
+        if (checkUser.rows.length > 0) return res.status(400).json({ error: 'Bu e-posta adresiyle kay\u0131tl\u0131 bir hesap zaten var.' });
 
         // Split name into first/last
         const parts = (name || '').trim().split(' ');
-        const first_name = parts[0] || 'KullanÃ‡ÂÃ‚Ã‚Â±cÃ‡ÂÃ‚Ã‚Â±';
+        const first_name = parts[0] || 'Kullan\u0131c\u0131';
         const last_name = parts.slice(1).join(' ') || '';
 
         const password_hash = await bcrypt.hash(password, 10);
@@ -218,11 +218,11 @@ router.post('/register', async (req, res) => {
         });
     } catch (err) {
         console.error('Register error:', err);
-        res.status(500).json({ error: 'KayÃ‡ÂÃ‚Ã‚Â±t sÃ‡ÂÃ‚Ã‚Â±rasÃ‡ÂÃ‚Ã‚Â±nda bir hata oluÅŸtu' });
+        res.status(500).json({ error: 'Kay\u0131t s\u0131ras\u0131nda bir hata olu\u015ftu' });
     }
 });
 
-// GET /api/data/schools Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns university->department->course hierarchy
+// GET /api/data/schools - returns university->department->course hierarchy
 router.get('/data/schools', async (req, res) => {
     try {
         const result = await query(`
@@ -289,11 +289,11 @@ router.get('/data/schools', async (req, res) => {
         res.json(payload);
     } catch (err) {
         console.error('Schools data error:', err);
-        res.status(500).json({ error: 'Okul verileri yuklenemedi' });
+        res.status(500).json({ error: 'Okul verileri y\u00fcklenemedi' });
     }
 });
 
-// GET /api/user Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns current user from token
+// GET /api/user - returns current user from token
 router.get('/user', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -301,17 +301,17 @@ router.get('/user', async (req, res) => {
 
         const decoded = jwt.verify(token, JWT_SECRET);
         const result = await query('SELECT id, email, first_name, last_name, role, university_id FROM users WHERE id = $1', [decoded.id]);
-        if (result.rows.length === 0) return res.status(404).json({ error: 'KullanÃ‡ÂÃ‚Ã‚Â±cÃ‡ÂÃ‚Ã‚Â± bulunamadÃ‡ÂÃ‚Ã‚Â±' });
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Kullan\u0131c\u0131 bulunamad\u0131' });
 
         const user = result.rows[0];
         user.name = `${user.first_name} ${user.last_name}`.trim();
         res.json({ user });
     } catch (err) {
-        res.status(401).json({ error: 'GeÃ§ersiz token' });
+        res.status(401).json({ error: 'Ge\u00e7ersiz token' });
     }
 });
 
-// GET /api/data/exams Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns exams for user's department with question counts
+// GET /api/data/exams - returns exams for user's department with question counts
 router.get('/data/exams', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -367,11 +367,11 @@ router.get('/data/exams', async (req, res) => {
         })));
     } catch (err) {
         console.error('Exams data error:', err);
-        res.status(500).json({ error: 'Sinav verileri yuklenemedi' });
+        res.status(500).json({ error: 'S\u0131nav verileri y\u00fcklenemedi' });
     }
 });
 
-// GET /api/data/departments Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns departments for a university
+// GET /api/data/departments - returns departments for a university
 router.get('/data/departments', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -379,7 +379,7 @@ router.get('/data/departments', async (req, res) => {
 
         const decoded = jwt.verify(token, JWT_SECRET);
         const userResult = await query('SELECT university_id FROM users WHERE id = $1', [decoded.id]);
-        if (userResult.rows.length === 0) return res.status(404).json({ error: 'KullanÃ‡ÂÃ‚Ã‚Â±cÃ‡ÂÃ‚Ã‚Â± bulunamadÃ‡ÂÃ‚Ã‚Â±' });
+        if (userResult.rows.length === 0) return res.status(404).json({ error: 'Kullan\u0131c\u0131 bulunamad\u0131' });
 
         const uniId = userResult.rows[0].university_id;
         if (!uniId) return res.json([]);
@@ -388,11 +388,11 @@ router.get('/data/departments', async (req, res) => {
         res.json(depts.rows);
     } catch (err) {
         console.error('Departments error:', err);
-        res.status(500).json({ error: 'BÃ¶lÃ¼m verileri yÃ¼klenemedi' });
+        res.status(500).json({ error: 'B\u00f6l\u00fcm verileri y\u00fcklenemedi' });
     }
 });
 
-// GET /api/quiz/exam/:examId Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns questions for a specific exam
+// GET /api/quiz/exam/:examId - returns questions for a specific exam
 router.get('/quiz/exam/:examId', async (req, res) => {
     try {
         const { examId } = req.params;
@@ -414,10 +414,10 @@ router.get('/quiz/exam/:examId', async (req, res) => {
         res.json(formatted);
     } catch (err) {
         console.error('Exam questions error:', err);
-        res.status(500).json({ error: 'SÃ‡ÂÃ‚Ã‚Â±nav sorularÃ‡ÂÃ‚Ã‚Â± yÃ¼klenemedi' });
+        res.status(500).json({ error: 'S\u0131nav sorular\u0131 y\u00fcklenemedi' });
     }
 });
-// GET /api/me Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns current user profile + subscription info
+// GET /api/me - returns current user profile + subscription info
 router.get('/me', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -431,7 +431,7 @@ router.get('/me', async (req, res) => {
             LEFT JOIN departments dep ON dep.id = u.department_id
             WHERE u.id = $1
         `, [decoded.id]);
-        if (result.rows.length === 0) return res.status(404).json({ error: 'KullanÃ‡ÂÃ‚Ã‚Â±cÃ‡ÂÃ‚Ã‚Â± bulunamadÃ‡ÂÃ‚Ã‚Â±' });
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Kullan\u0131c\u0131 bulunamad\u0131' });
         const user = result.rows[0];
         user.name = `${user.first_name} ${user.last_name}`.trim();
         user.school_key = user.university_slug ? buildSchoolKey(user.university_slug) : (user.university_name ? buildSchoolKey(user.university_name) : null);
@@ -486,11 +486,11 @@ router.get('/me', async (req, res) => {
         res.json({ user, hasActiveSubscription, trialSeconds, todayUsage, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
-        res.status(401).json({ error: 'GeÃ§ersiz token' });
+        res.status(401).json({ error: 'Ge\u00e7ersiz token' });
     }
 });
 
-// POST /api/subscription/cancel Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â soft cancel (keeps active until expiry)
+// POST /api/subscription/cancel - soft cancel (keeps active until expiry)
 // POST /api/subscription/cancel â€” subscription management entrypoint
 router.post('/subscription/cancel', async (req, res) => {
     try {
@@ -506,7 +506,7 @@ router.post('/subscription/cancel', async (req, res) => {
             LIMIT 1
         `, [decoded.id]);
         if (subResult.rows.length === 0) {
-            return res.status(404).json({ error: 'Aktif abonelik bulunamadÄ±.' });
+            return res.status(404).json({ error: 'Aktif abonelik bulunamadi.' });
         }
 
         const activeSub = subResult.rows[0];
@@ -527,7 +527,7 @@ router.post('/subscription/cancel', async (req, res) => {
 });
 
 
-// GET /api/data/settings Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â returns monthly price and trial settings
+// GET /api/data/settings - returns monthly price and trial settings
 router.get('/data/settings', async (req, res) => {
     try {
         const result = await query("SELECT key, value FROM settings WHERE key IN ('monthly_price', 'trial_seconds', 'site_name', 'maintenance_mode', 'registration_enabled', 'max_daily_questions', 'site_logo_url', 'site_favicon_url')").catch(() => ({ rows: [] }));
@@ -536,7 +536,7 @@ router.get('/data/settings', async (req, res) => {
         res.json({
             monthly_price: settings.monthly_price || '49.99',
             trial_seconds: parseInt(settings.trial_seconds || 600),
-            site_name: settings.site_name || 'AÃ§Ã‡ÂÃ‚Ã‚Â±k ve Uzaktan Akademi',
+            site_name: settings.site_name || 'Acik ve Uzaktan Akademi',
             maintenance_mode: settings.maintenance_mode || 'false',
             registration_enabled: settings.registration_enabled || 'true',
             max_daily_questions: settings.max_daily_questions || '100',
@@ -547,7 +547,7 @@ router.get('/data/settings', async (req, res) => {
         res.json({
             monthly_price: '49.99',
             trial_seconds: 600,
-            site_name: 'AÃ§Ã‡ÂÃ‚Ã‚Â±k ve Uzaktan Akademi',
+            site_name: 'Acik ve Uzaktan Akademi',
             maintenance_mode: 'false',
             registration_enabled: 'true',
             max_daily_questions: '100',
@@ -557,7 +557,7 @@ router.get('/data/settings', async (req, res) => {
     }
 });
 
-// POST /api/quiz/answer Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â answer a question
+// POST /api/quiz/answer - answer a question
 router.post('/quiz/answer', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -567,7 +567,7 @@ router.post('/quiz/answer', async (req, res) => {
 
         // Get question
         const qResult = await query('SELECT id, question_text, options, explanation FROM questions WHERE id = $1', [question_id]);
-        if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadÃ‡ÂÃ‚Ã‚Â±' });
+        if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadi' });
         const q = qResult.rows[0];
         const normalized = normalizeQuestionOptions(q.options);
         if (normalized.options.length < 2 || normalized.correctIdx < 0) {
@@ -592,7 +592,7 @@ router.post('/quiz/answer', async (req, res) => {
         res.json({
             correct: isCorrect,
             correct_idx: correctIdx,
-            explanation: q.explanation || (isCorrect ? '' : `DoÃ‡ÂÃƒâ€¦Ã‚Â¸ru cevap: ${correctLetter}`)
+            explanation: q.explanation || (isCorrect ? '' : `Dogru cevap: ${correctLetter}`)
         });
     } catch (err) {
         console.error('Answer error:', err);
@@ -600,7 +600,7 @@ router.post('/quiz/answer', async (req, res) => {
     }
 });
 
-// GET /api/quiz/mistakes Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â wrong answers
+// GET /api/quiz/mistakes - wrong answers
 router.get('/quiz/mistakes', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -635,7 +635,7 @@ router.get('/quiz/mistakes', async (req, res) => {
     }
 });
 
-// GET /api/quiz/mistakes/review Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â get wrong answers as quiz questions
+// GET /api/quiz/mistakes/review - get wrong answers as quiz questions
 router.get('/quiz/mistakes/review', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -658,7 +658,7 @@ router.get('/quiz/mistakes/review', async (req, res) => {
     }
 });
 
-// GET /api/quiz/questions Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â random questions fallback
+// GET /api/quiz/questions - random questions fallback
 router.get('/quiz/questions', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -689,7 +689,7 @@ router.get('/quiz/questions', async (req, res) => {
     }
 });
 
-// POST /api/usage/tick Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â track usage time
+// POST /api/usage/tick - track usage time
 router.post('/usage/tick', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -711,7 +711,7 @@ router.post('/usage/tick', async (req, res) => {
         const trialSeconds = parseInt(settingsResult.rows[0]?.value || 600);
 
         if (totalUsed >= trialSeconds) {
-            return res.status(402).json({ error: 'GÃ¼nlÃ¼k Ã¼cretsiz kullanÃ‡ÂÃ‚Ã‚Â±m sÃ¼reniz doldu.' });
+            return res.status(402).json({ error: 'Gunluk ucretsiz kullanim sureniz doldu.' });
         }
 
         res.json({ used: totalUsed, remaining: trialSeconds - totalUsed });
@@ -721,7 +721,7 @@ router.post('/usage/tick', async (req, res) => {
     }
 });
 
-// GET /api/analytics Ã­Â¢Ã¢Ã¢â‚¬Å¡Ã‚Â¬Ã¢Ã¢â€šÂ¬Ã‚Â performance stats
+// GET /api/analytics - performance stats
 router.get('/analytics', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -765,18 +765,18 @@ router.post('/user/change-password', async (req, res) => {
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
         const { currentPassword, newPassword } = req.body;
-        if (!currentPassword || !newPassword) return res.json({ error: 'TÃ¼m alanlarÃ‡ÂÃ‚Ã‚Â± doldurun.' });
-        if (newPassword.length < 6) return res.json({ error: 'Yeni ÅŸifre en az 6 karakter olmalÃ‡ÂÃ‚Ã‚Â±.' });
+        if (!currentPassword || !newPassword) return res.json({ error: 'Tum alanlari doldurun.' });
+        if (newPassword.length < 6) return res.json({ error: 'Yeni sifre en az 6 karakter olmali.' });
         const userResult = await query('SELECT password_hash FROM users WHERE id = $1', [decoded.id]);
-        if (!userResult.rows.length) return res.json({ error: 'KullanÃ‡ÂÃ‚Ã‚Â±cÃ‡ÂÃ‚Ã‚Â± bulunamadÃ‡ÂÃ‚Ã‚Â±.' });
+        if (!userResult.rows.length) return res.json({ error: 'Kullanici bulunamadi.' });
         const valid = await bcrypt.compare(currentPassword, userResult.rows[0].password_hash);
-        if (!valid) return res.json({ error: 'Mevcut ÅŸifre yanlÃ‡ÂÃ‚Ã‚Â±ÅŸ.' });
+        if (!valid) return res.json({ error: 'Mevcut sifre yanlis.' });
         const newHash = await bcrypt.hash(newPassword, 10);
         await query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, decoded.id]);
         res.json({ success: true });
     } catch (err) {
         console.error('Change password error:', err);
-        res.json({ error: 'Ã‡Â¦Ã‚Ã‚Âifre deÃ‡ÂÃƒâ€¦Ã‚Â¸iÅŸtirilemedi.' });
+        res.json({ error: 'Sifre degistirilemedi.' });
     }
 });
 
@@ -787,7 +787,7 @@ router.post('/feedback', async (req, res) => {
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
         const { subject, message } = req.body;
-        if (!message?.trim()) return res.json({ error: 'Mesaj boÅŸ olamaz.' });
+        if (!message?.trim()) return res.json({ error: 'Mesaj bos olamaz.' });
         const userResult = await query('SELECT email, first_name, last_name FROM users WHERE id = $1', [decoded.id]);
         const user = userResult.rows[0];
         const senderName = user ? `${user.first_name} ${user.last_name}`.trim() : 'Anonim';
@@ -797,7 +797,7 @@ router.post('/feedback', async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error('Feedback error:', err);
-        res.json({ error: 'Geri bildirim gÃ¶nderilemedi.' });
+        res.json({ error: 'Geri bildirim gonderilemedi.' });
     }
 });
 
@@ -957,7 +957,7 @@ async function recordLemonPayment({ userId, orderId, subscriptionId, customerId,
     ]);
 }
 
-// POST /api/payment/initialize â€”Â Lemon Squeezy hosted checkout
+// POST /api/payment/initialize - Lemon Squeezy hosted checkout
 router.post('/payment/initialize', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
@@ -965,10 +965,10 @@ router.post('/payment/initialize', async (req, res) => {
 
         const decoded = jwt.verify(token, JWT_SECRET);
         const userResult = await query('SELECT id, email, first_name, last_name FROM users WHERE id = $1', [decoded.id]);
-        if (!userResult.rows.length) return res.status(404).json({ error: 'KullanÄ±cÄ± bulunamadÄ±' });
+        if (!userResult.rows.length) return res.status(404).json({ error: 'Kullanici bulunamadi' });
 
         const user = userResult.rows[0];
-        const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Meddoc KullanÄ±cÄ±sÄ±';
+        const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Meddoc Kullanicisi';
         const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
         const redirectUrl = `${baseUrl}/?checkout=success`;
         const checkout = await createCheckout({
@@ -980,7 +980,7 @@ router.post('/payment/initialize', async (req, res) => {
 
         const checkoutUrl = checkout?.attributes?.url;
         if (!checkoutUrl) {
-            return res.status(502).json({ error: 'Checkout URL alÄ±namadÄ±.' });
+            return res.status(502).json({ error: 'Checkout URL alinamadi.' });
         }
 
         res.json({
@@ -993,11 +993,11 @@ router.post('/payment/initialize', async (req, res) => {
         if (statusCode === 401) statusCode = 502; // Preserve frontend session by not returning 401 on external auth error
         const details = err.response?.data?.errors?.[0]?.detail || err.message;
         console.error('Lemon checkout init error:', details);
-        res.status(statusCode).json({ error: 'Ã–deme baÅŸlatÄ±lamadÄ±', details });
+        res.status(statusCode).json({ error: 'Odeme baslatilamadi', details });
     }
 });
 
-// POST /api/payment/webhook â€”Â Lemon Squeezy webhook
+// POST /api/payment/webhook - Lemon Squeezy webhook
 router.post('/payment/webhook', async (req, res) => {
     try {
         verifyWebhookSignature(req.rawBody || JSON.stringify(req.body || {}), req.headers['x-signature']);
@@ -1033,7 +1033,7 @@ router.post('/payment/webhook', async (req, res) => {
     } catch (err) {
         const statusCode = err.statusCode || 500;
         console.error('Lemon webhook error:', err.message);
-        res.status(statusCode).json({ error: 'Webhook iÅŸlenemedi' });
+        res.status(statusCode).json({ error: 'Webhook islenemedi' });
     }
 });
 
@@ -1045,7 +1045,7 @@ router.post('/forgot-password', async (req, res) => {
         const userResult = await query('SELECT id, email FROM users WHERE email = $1', [email]);
         if (!userResult.rows.length) {
             // Don't reveal if email exists or not (security best practice)
-            return res.json({ message: 'EÃ‡ÂÃƒâ€¦Ã‚Â¸er bu e-posta kayÃ‡ÂÃ‚Ã‚Â±tlÃ‡ÂÃ‚Ã‚Â±ysa, ÅŸifre sÃ‡ÂÃ‚Ã‚Â±fÃ‡ÂÃ‚Ã‚Â±rlama baÃ‡ÂÃƒâ€¦Ã‚Â¸lantÃ‡ÂÃ‚Ã‚Â±sÃ‡ÂÃ‚Ã‚Â± gÃ¶nderildi.' });
+            return res.json({ message: 'Eger bu e-posta kayitliysa, sifre sifirlama baglantisi gonderildi.' });
         }
         // Generate temporary password
         const crypto = require('crypto');
@@ -1053,11 +1053,11 @@ router.post('/forgot-password', async (req, res) => {
         const tempHash = await bcrypt.hash(tempPassword, 10);
         await query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
         // In production, send email with temp password
-        console.log(`[FORGOT PASSWORD] ${email} -> GeÃ§ici ÅŸifre: ${tempPassword}`);
-        res.json({ message: `GeÃ§ici ÅŸifre oluÅŸturuldu. (Konsola yazdÃ‡ÂÃ‚Ã‚Â±rÃ‡ÂÃ‚Ã‚Â±ldÃ‡ÂÃ‚Ã‚Â±: ${tempPassword})` });
+        console.log(`[FORGOT PASSWORD] ${email} -> Gecici sifre: ${tempPassword}`);
+        res.json({ message: `Gecici sifre olusturuldu. (Konsola yazdirildi: ${tempPassword})` });
     } catch (err) {
         console.error('Forgot password error:', err);
-        res.json({ error: 'Ã‡Â¦Ã‚Ã‚Âifre sÃ‡ÂÃ‚Ã‚Â±fÃ‡ÂÃ‚Ã‚Â±rlanamadÃ‡ÂÃ‚Ã‚Â±.' });
+        res.json({ error: 'Sifre sifirlanamadi.' });
     }
 });
 
