@@ -16,10 +16,10 @@ async function createRun(mode, sourceName) {
 async function updateRun(runId, status, summary, errorMessage = null) {
     await query(`
         UPDATE scrape_runs
-        SET status = $2,
+        SET status = $2::varchar,
             summary = $3::jsonb,
-            error_message = $4,
-            finished_at = CASE WHEN $2 = 'running' THEN NULL ELSE NOW() END
+            error_message = $4::text,
+            finished_at = CASE WHEN $2::varchar = 'running' THEN NULL ELSE NOW() END
         WHERE id = $1
     `, [runId, status, JSON.stringify(summary || {}), errorMessage]);
 }
