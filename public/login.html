@@ -500,9 +500,11 @@
 
         <div class="divider">veya</div>
 
-        <div style="margin-top: 18px; padding: 18px; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; background: rgba(255,255,255,0.02);">
+        <div id="guestContactModal" style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;" onclick="if (event.target === this) closeGuestContactModal()">
+            <div style="width:min(92vw,520px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
             <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
             <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Giriş yapmadan bize mesaj bırakabilirsiniz. Mesajınız admin panelindeki İletişim Formları bölümüne düşer.</p>
+            <button type="button" onclick="closeGuestContactModal()" style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
             <form id="guestContactForm">
                 <div class="input-group">
                     <label>Ad Soyad</label>
@@ -536,10 +538,14 @@
                     <span id="guestContactBtnText">Mesaj Gönder</span>
                 </button>
             </form>
+            </div>
         </div>
 
         <div class="register-link">
             Hesabın yok mu? <a href="/register.html">Ücretsiz Kayıt Ol</a>
+            <div style="margin-top:10px;">
+                <a href="#" onclick="openGuestContactModal(event)">Yardıma ihtiyacın mı var?</a>
+            </div>
         </div>
     </div>
     
@@ -643,6 +649,15 @@
         }
     </script>
     <script>
+        function openGuestContactModal(e) {
+            if (e) e.preventDefault();
+            document.getElementById('guestContactModal').style.display = 'flex';
+        }
+
+        function closeGuestContactModal() {
+            document.getElementById('guestContactModal').style.display = 'none';
+        }
+
         window.forgotPassword = async function (e) {
             e.preventDefault();
             const email = document.getElementById('email').value.trim();
@@ -700,6 +715,7 @@
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Mesaj gonderilemedi.');
                 this.reset();
+                closeGuestContactModal();
                 document.getElementById('successText').textContent = data.message || 'Mesajınız iletildi.';
                 document.getElementById('successMsg').classList.add('show');
                 document.getElementById('errorMsg').classList.remove('show');
