@@ -22,6 +22,30 @@
         gtag('js', new Date());
 
         gtag('config', 'G-G6V4RVLJN5');
+        async function forgotPassword(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            if (!email) {
+                document.getElementById('errorText').textContent = 'Lutfen e-posta adresinizi girin.';
+                document.getElementById('errorMsg').classList.add('show');
+                return;
+            }
+            try {
+                const res = await fetch('/api/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Sifre sifirlama e-postasi gonderilemedi.');
+                document.getElementById('successText').textContent = data.message || 'Yeni sifreniz e-posta adresinize gonderildi.';
+                document.getElementById('successMsg').classList.add('show');
+                document.getElementById('errorMsg').classList.remove('show');
+            } catch (err) {
+                document.getElementById('errorText').textContent = err.message || 'Bir hata olustu.';
+                document.getElementById('errorMsg').classList.add('show');
+            }
+        }
     </script>
     <style>
         * {
@@ -543,6 +567,7 @@
                 });
 
                 const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Sifre sifirlama e-postasi gonderilemedi.');
                 if (!res.ok) throw new Error(data.error || 'Giriş başarısız');
 
                 localStorage.setItem('token', data.token);
@@ -580,6 +605,32 @@
                 document.getElementById('errorMsg').classList.remove('show');
             } catch (err) { document.getElementById('errorText').textContent = 'Bir hata oluştu.'; document.getElementById('errorMsg').classList.add('show'); }
         }
+    </script>
+    <script>
+        window.forgotPassword = async function (e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            if (!email) {
+                document.getElementById('errorText').textContent = 'Lutfen e-posta adresinizi girin.';
+                document.getElementById('errorMsg').classList.add('show');
+                return;
+            }
+            try {
+                const res = await fetch('/api/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Sifre sifirlama e-postasi gonderilemedi.');
+                document.getElementById('successText').textContent = data.message || 'Yeni sifreniz e-posta adresinize gonderildi.';
+                document.getElementById('successMsg').classList.add('show');
+                document.getElementById('errorMsg').classList.remove('show');
+            } catch (err) {
+                document.getElementById('errorText').textContent = err.message || 'Bir hata olustu.';
+                document.getElementById('errorMsg').classList.add('show');
+            }
+        };
     </script>
 </body>
 

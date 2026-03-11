@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { query } = require('../../db-v2');
 const { cancelSubscription: cancelLemonSubscription, createCheckout, verifyWebhookSignature } = require('../../services/lemon-squeezy');
+const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { config } = require('../../config');
 
 const JWT_SECRET = config.jwtSecret;
@@ -12,6 +13,16 @@ const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
 
 function buildSchoolKey(value = '') {
     return String(value || 'school').toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+}
+
+function generateTemporaryPassword(length = 10) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    const bytes = crypto.randomBytes(length);
+    let output = '';
+    for (let i = 0; i < length; i += 1) {
+        output += alphabet[bytes[i] % alphabet.length];
+    }
+    return output;
 }
 
 async function resolveRegistrationTargets(schoolKey, departmentIdx) {
@@ -1109,20 +1120,22 @@ router.post('/forgot-password', async (req, res) => {
         if (!email) return res.json({ error: 'E-posta gerekli.' });
         const userResult = await query('SELECT id, email FROM users WHERE email = $1', [email]);
         if (!userResult.rows.length) {
-            // Don't reveal if email exists or not (security best practice)
-            return res.json({ message: 'Eger bu e-posta kayitliysa, sifre sifirlama baglantisi gonderildi.' });
+            return res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
         }
-        // Generate temporary password
-        const crypto = require('crypto');
-        const tempPassword = crypto.randomBytes(4).toString('hex');
+
+        if (!hasMailConfig()) {
+            console.error('Forgot password mail config missing.');
+            return res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
+        }
+
+        const tempPassword = generateTemporaryPassword();
         const tempHash = await bcrypt.hash(tempPassword, 10);
         await query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
-        // In production, send email with temp password
-        console.log(`[FORGOT PASSWORD] ${email} -> Gecici sifre: ${tempPassword}`);
-        res.json({ message: `Gecici sifre olusturuldu. (Konsola yazdirildi: ${tempPassword})` });
+        await sendPasswordResetEmail({ to: email, temporaryPassword: tempPassword });
+        res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
     } catch (err) {
         console.error('Forgot password error:', err);
-        res.json({ error: 'Sifre sifirlanamadi.' });
+        res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
     }
 });
 
