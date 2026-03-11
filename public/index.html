@@ -1001,7 +1001,7 @@
         };
 
         const letters = ['A', 'B', 'C', 'D', 'E'];
-        let userData = null, schoolsData = null, myDepartment = null, currentSchool = null;
+        let userData = null, schoolsData = null, myDepartment = null;
         let liveSeconds = 600, liveUsed = 0, isUnlimited = false;
         let quizQuestions = [], quizIdx = 0, quizCorrect = 0, quizWrong = 0, quizAnswered = false;
         let allExams = [], activeTypeFilter = 'all', activeCourseFilter = '';
@@ -1102,38 +1102,7 @@
                         }
                     }
                 }
-                if (!school && me.user.university_id) {
-                    school = Object.values(schoolsData).find((item) => String(item.id) === String(me.user.university_id)) || null;
-                }
-                currentSchool = school || null;
-                myDepartment = null;
-                if (school?.departments?.length) {
-                    if (Number.isInteger(me.user.department_idx) && me.user.department_idx >= 0) {
-                        myDepartment = school.departments[me.user.department_idx] || null;
-                    }
-                    if (!myDepartment && me.user.department_id) {
-                        myDepartment = school.departments.find((d) => String(d.id) === String(me.user.department_id)) || null;
-                    }
-                    if (!myDepartment && me.user.department_name) {
-                        myDepartment = school.departments.find((d) => d.name === me.user.department_name) || null;
-                    }
-                    if (!myDepartment && me.user.department_name) {
-                        const normalizedDepartmentName = normalizeExamText(me.user.department_name);
-                        myDepartment = school.departments.find((d) => normalizeExamText(d.name) === normalizedDepartmentName)
-                            || school.departments.find((d) => normalizeExamText(d.name).includes(normalizedDepartmentName) || normalizedDepartmentName.includes(normalizeExamText(d.name)))
-                            || null;
-                    }
-                    if (!myDepartment && school.departments.length === 1) {
-                        myDepartment = school.departments[0];
-                    }
-                    if (!myDepartment) {
-                        myDepartment = [...school.departments].sort((a, b) => {
-                            const aCount = Array.isArray(a.courses) ? a.courses.length : 0;
-                            const bCount = Array.isArray(b.courses) ? b.courses.length : 0;
-                            return bCount - aCount;
-                        })[0] || null;
-                    }
-                }
+                myDepartment = school?.departments ? school.departments[me.user.department_idx] : null;
 
                 // Sidebar
                 const uniName = me.user.university_name || school?.name || '\u00dcniversite Se\u00e7ilmedi';
@@ -1514,52 +1483,18 @@
             const courseColors = ['#4361ee', '#06d6a0', '#ef476f', '#f9a826', '#7b2fbe', '#00b4d8', '#ff6b6b', '#48bfe3', '#e77f67', '#38b000'];
             const getIcon = (idx) => examIcons[idx % examIcons.length];
             const cMap = {};
-            const deptCourses = Array.isArray(myDepartment?.courses) ? myDepartment.courses : [];
-            const schoolCourses = Array.isArray(currentSchool?.departments)
-                ? currentSchool.departments.flatMap((department) => Array.isArray(department.courses) ? department.courses : [])
-                : [];
-            const visibleCourses = deptCourses.length ? deptCourses : schoolCourses;
 
-            visibleCourses.forEach(c => {
-                const yearNumber = Number(c.year_number || 0);
-                const semester = normalizeExamText(c.semester || '');
-                let termKey = null;
-                if (yearNumber && semester.includes('guz')) termKey = `${yearNumber}guz`;
-                else if (yearNumber && semester.includes('bahar')) termKey = `${yearNumber}bahar`;
-
-                cMap[c.name] = {
-                    id: c.id,
-                    name: c.name,
-                    mappedSem: termKey,
-                    semesterLabel: c.year_label || 'Donem Bilinmiyor',
-                    exams: allExams.filter(e => e.course_name === c.name),
-                    examCount: Number(c.exam_count || 0),
-                    questionCount: Number(c.question_count || 0)
-                };
+            allExams.forEach(e => {
+                const termKey = getCourseSemesterKey(e);
+                if (!cMap[e.course_name]) {
+                    cMap[e.course_name] = { name: e.course_name, mappedSem: termKey, semesterLabel: getCourseSemesterLabel(e), exams: [] };
+                }
+                cMap[e.course_name].exams.push(e);
+                if (!cMap[e.course_name].mappedSem && termKey) cMap[e.course_name].mappedSem = termKey;
+                if ((!cMap[e.course_name].semesterLabel || cMap[e.course_name].semesterLabel === 'Donem Bilinmiyor') && getCourseSemesterLabel(e)) {
+                    cMap[e.course_name].semesterLabel = getCourseSemesterLabel(e);
+                }
             });
-
-            if (!visibleCourses.length) {
-                allExams.forEach(e => {
-                    const termKey = getCourseSemesterKey(e);
-                    if (!cMap[e.course_name]) {
-                        cMap[e.course_name] = {
-                            name: e.course_name,
-                            mappedSem: termKey,
-                            semesterLabel: getCourseSemesterLabel(e),
-                            exams: [],
-                            examCount: 0,
-                            questionCount: 0
-                        };
-                    }
-                    cMap[e.course_name].exams.push(e);
-                    cMap[e.course_name].examCount = cMap[e.course_name].exams.length;
-                    cMap[e.course_name].questionCount = cMap[e.course_name].exams.reduce((s, exam) => s + (parseInt(exam.question_count) || 0), 0);
-                    if (!cMap[e.course_name].mappedSem && termKey) cMap[e.course_name].mappedSem = termKey;
-                    if ((!cMap[e.course_name].semesterLabel || cMap[e.course_name].semesterLabel === 'Donem Bilinmiyor') && getCourseSemesterLabel(e)) {
-                        cMap[e.course_name].semesterLabel = getCourseSemesterLabel(e);
-                    }
-                });
-            }
 
             const filterContainer = document.getElementById('courseTermFilters');
             if (filterContainer && filterContainer.children.length <= 1) {
@@ -1585,8 +1520,7 @@
 
             grid.innerHTML = courseList.map((c, i) => {
                 const color = courseColors[i % courseColors.length];
-                const totalQ = Number(c.questionCount || c.exams.reduce((s, e) => s + (parseInt(e.question_count) || 0), 0));
-                const examCount = Number(c.examCount || c.exams.length || 0);
+                const totalQ = c.exams.reduce((s, e) => s + (parseInt(e.question_count) || 0), 0);
                 const courseInfo = `${c.name} dersi kapsaminda ${totalQ} soruluk sinav arsivi bulundu.`;
                 const semLabel = c.semesterLabel || 'Donem Bilinmiyor';
 
@@ -1600,7 +1534,7 @@
                                 <div title="${c.name}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;">${c.name}</div>
                                 <div title="${courseInfo}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${courseInfo}</div>
                                 <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
-                                    <span style="font-size:10px;font-weight:800;padding:4px 10px;border-radius:10px;background:${color}33;color:${color}ee;border:1px solid ${color}44;box-shadow:0 2px 8px ${color}11">${examCount} Sinav Acik -></span>
+                                    <span style="font-size:10px;font-weight:800;padding:4px 10px;border-radius:10px;background:${color}33;color:${color}ee;border:1px solid ${color}44;box-shadow:0 2px 8px ${color}11">${c.exams.length} Sinav Acik -></span>
                                 </div>
                             </div>
                         </div>

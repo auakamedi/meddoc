@@ -1,6 +1,5 @@
 const cron = require('node-cron');
 const { query } = require('../db-v2');
-const { createBackup } = require('../services/backup');
 
 /**
  * Subscription Cron Job
@@ -79,20 +78,6 @@ async function processSubscriptions() {
 }
 
 function startSubscriptionCron() {
-    // Run daily at 00:00
-    cron.schedule('0 0 * * *', async () => {
-        console.log('[BACKUP CRON] Starting automatic daily backup...');
-        try {
-            const backup = await createBackup({ trigger: 'scheduled' });
-            console.log(`[BACKUP CRON] Backup completed: ${backup.id}`);
-        } catch (err) {
-            console.error('[BACKUP CRON] Backup failed:', err);
-        }
-    }, {
-        timezone: 'Europe/Istanbul'
-    });
-    console.log('[BACKUP CRON] Scheduled for 00:00 daily (Europe/Istanbul)');
-
     // Run daily at 00:05
     cron.schedule('5 0 * * *', () => {
         processSubscriptions();

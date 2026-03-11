@@ -5,7 +5,6 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { query } = require('../../db-v2');
 const { cancelSubscription: cancelLemonSubscription, createCheckout, verifyWebhookSignature } = require('../../services/lemon-squeezy');
-const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { config } = require('../../config');
 
 const JWT_SECRET = config.jwtSecret;
@@ -13,16 +12,6 @@ const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
 
 function buildSchoolKey(value = '') {
     return String(value || 'school').toUpperCase().replace(/[^A-Z0-9]+/g, '_');
-}
-
-function generateTemporaryPassword(length = 10) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-    const bytes = crypto.randomBytes(length);
-    let output = '';
-    for (let i = 0; i < length; i += 1) {
-        output += alphabet[bytes[i] % alphabet.length];
-    }
-    return output;
 }
 
 async function resolveRegistrationTargets(schoolKey, departmentIdx) {
@@ -418,21 +407,15 @@ router.get('/data/exams', async (req, res) => {
         `;
         const groupOrder = `
             GROUP BY e.id, e.title, e.exam_year_label, e.exam_type, c.name, c.year_number, c.semester, c.year_label
+            HAVING COUNT(q.id) > 0
             ORDER BY c.year_number NULLS LAST, c.semester NULLS LAST, c.name, e.exam_year_start DESC NULLS LAST, e.exam_year_label DESC NULLS LAST, e.exam_type
         `;
 
         if (deptId) {
             exams = await query(`${baseSelect} WHERE d.id = $1 ${groupOrder}`, [deptId]);
-            if (!exams.rows.length && uniId) {
-                exams = await query(`${baseSelect} WHERE d.university_id = $1 ${groupOrder}`, [uniId]);
-            }
         } else if (uniId) {
             exams = await query(`${baseSelect} WHERE d.university_id = $1 ${groupOrder}`, [uniId]);
         } else {
-            exams = await query(`${baseSelect} ${groupOrder}`);
-        }
-
-        if (!exams.rows.length) {
             exams = await query(`${baseSelect} ${groupOrder}`);
         }
 
@@ -863,34 +846,6 @@ router.post('/user/change-password', async (req, res) => {
     }
 });
 
-router.post('/contact', async (req, res) => {
-    try {
-        const name = String(req.body?.name || '').trim();
-        const email = String(req.body?.email || '').trim();
-        const subject = String(req.body?.subject || '').trim();
-        const message = String(req.body?.message || '').trim();
-        const source = String(req.body?.source || '').trim().toLowerCase();
-
-        if (!name || !email || !message) {
-            return res.status(400).json({ error: 'Ad, e-posta ve mesaj zorunludur.' });
-        }
-
-        const taggedSubject = source
-            ? `[${source}] ${subject || 'Iletisim Formu'}`
-            : (subject || 'Iletisim Formu');
-
-        await query(
-            'INSERT INTO contact_messages (sender_name, sender_email, subject, message) VALUES ($1, $2, $3, $4)',
-            [name, email, taggedSubject, message]
-        );
-
-        res.json({ success: true, message: 'Mesajiniz iletildi.' });
-    } catch (err) {
-        console.error('Public contact error:', err);
-        res.status(500).json({ error: 'Mesaj gonderilemedi.' });
-    }
-});
-
 // POST /api/feedback
 router.post('/feedback', async (req, res) => {
     try {
@@ -1155,22 +1110,20 @@ router.post('/forgot-password', async (req, res) => {
         if (!email) return res.json({ error: 'E-posta gerekli.' });
         const userResult = await query('SELECT id, email FROM users WHERE email = $1', [email]);
         if (!userResult.rows.length) {
-            return res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
+            // Don't reveal if email exists or not (security best practice)
+            return res.json({ message: 'Eger bu e-posta kayitliysa, sifre sifirlama baglantisi gonderildi.' });
         }
-
-        if (!hasMailConfig()) {
-            console.error('Forgot password mail config missing.');
-            return res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
-        }
-
-        const tempPassword = generateTemporaryPassword();
+        // Generate temporary password
+        const crypto = require('crypto');
+        const tempPassword = crypto.randomBytes(4).toString('hex');
         const tempHash = await bcrypt.hash(tempPassword, 10);
         await query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
-        await sendPasswordResetEmail({ to: email, temporaryPassword: tempPassword });
-        res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
+        // In production, send email with temp password
+        console.log(`[FORGOT PASSWORD] ${email} -> Gecici sifre: ${tempPassword}`);
+        res.json({ message: `Gecici sifre olusturuldu. (Konsola yazdirildi: ${tempPassword})` });
     } catch (err) {
         console.error('Forgot password error:', err);
-        res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
+        res.json({ error: 'Sifre sifirlanamadi.' });
     }
 });
 

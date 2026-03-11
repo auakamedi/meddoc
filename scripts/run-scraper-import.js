@@ -4,20 +4,6 @@ const { UNIVERSITY_SEED_CONFIG } = require('../scraper/constants');
 const { normalizeAcademicYear } = require('../scraper/normalize');
 const { migrateV2, query, closePool } = require('../db-v2');
 
-async function withTimeout(label, ms, task) {
-    let timer = null;
-    try {
-        return await Promise.race([
-            task(),
-            new Promise((_, reject) => {
-                timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
-            })
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
-}
-
 async function createRun(mode, sourceName) {
     const result = await query(`
         INSERT INTO scrape_runs (source_name, mode, status, started_at, summary)
@@ -228,10 +214,7 @@ function buildOptions() {
         seedLimit: Number(process.env.SEED_LIMIT || 0),
         courseLimit: Number(process.env.COURSE_LIMIT || 0),
         examLimit: Number(process.env.EXAM_LIMIT || 0),
-        forceExams: String(process.env.SCRAPER_FORCE_EXAMS || '').toLowerCase() === 'true',
-        departmentTimeoutMs: Number(process.env.SCRAPER_DEPARTMENT_TIMEOUT_MS || 45000),
-        courseTimeoutMs: Number(process.env.SCRAPER_COURSE_TIMEOUT_MS || 45000),
-        examTimeoutMs: Number(process.env.SCRAPER_EXAM_TIMEOUT_MS || 45000)
+        forceExams: String(process.env.SCRAPER_FORCE_EXAMS || '').toLowerCase() === 'true'
     };
 }
 
@@ -266,11 +249,7 @@ async function runScraperImport() {
             const universityId = await upsertUniversity(seed);
             summary.universities += 1;
 
-            const departmentResult = await withTimeout(
-                `Department crawl ${seed.department_url}`,
-                options.departmentTimeoutMs,
-                () => crawlDepartment(seed, { retries: 1, retryDelayMs: 500 })
-            );
+            const departmentResult = await crawlDepartment(seed, { retries: 1, retryDelayMs: 500 });
             const departmentId = await upsertDepartment(universityId, departmentResult.department);
             summary.departments += 1;
             console.log(`[scraper] department -> ${departmentResult.department.department_name}: ${departmentResult.courses.length} course(s)`);
@@ -281,23 +260,7 @@ async function runScraperImport() {
                 const courseId = await upsertCourse(departmentId, course, index + 1);
                 summary.courses += 1;
 
-                let courseResult;
-                try {
-                    courseResult = await withTimeout(
-                        `Course crawl ${course.course_url}`,
-                        options.courseTimeoutMs,
-                        () => crawlCourse(course, { retries: 1, retryDelayMs: 500 })
-                    );
-                } catch (err) {
-                    summary.issues += 1;
-                    await writeIssue(runId, 'course', course.course_url, err.code || 'COURSE_CRAWL_ERROR', err.message, {
-                        course_name: course.course_name,
-                        course_url: course.course_url
-                    });
-                    console.error(`[scraper] course error -> ${course.course_name}: ${err.message}`);
-                    await updateRun(runId, 'running', summary);
-                    continue;
-                }
+                const courseResult = await crawlCourse(course, { retries: 1, retryDelayMs: 500 });
                 const exams = options.examLimit > 0 ? courseResult.exams.slice(0, options.examLimit) : courseResult.exams;
                 console.log(`[scraper] course -> ${course.course_name}: ${exams.length} exam(s)`);
 
@@ -321,25 +284,7 @@ async function runScraperImport() {
                         continue;
                     }
 
-                    let examResult;
-                    try {
-                        examResult = await withTimeout(
-                            `Exam crawl ${exam.exam_url}`,
-                            options.examTimeoutMs,
-                            () => crawlExam(exam, { retries: 1, retryDelayMs: 500 })
-                        );
-                    } catch (err) {
-                        summary.issues += 1;
-                        await writeIssue(runId, 'exam', exam.exam_url, err.code || 'EXAM_CRAWL_ERROR', err.message, {
-                            course_name: course.course_name,
-                            exam_title: exam.title,
-                            exam_url: exam.exam_url
-                        });
-                        console.error(`[scraper] exam error -> ${exam.title}: ${err.message}`);
-                        await updateRun(runId, 'running', summary);
-                        continue;
-                    }
-
+                    const examResult = await crawlExam(exam, { retries: 1, retryDelayMs: 500 });
                     for (const question of examResult.questions) {
                         await upsertQuestion(examId, question);
                         summary.questions += 1;

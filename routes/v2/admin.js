@@ -6,7 +6,6 @@ const router = express.Router();
 const { authMiddleware, adminMiddleware } = require('../../middleware/v2/auth');
 const { query, pool } = require('../../db-v2');
 const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
-const { createBackup, listBackups, restoreBackup, BACKUP_KEEP_COUNT } = require('../../services/backup');
 const {
     LOG_FILE,
     ERR_FILE,
@@ -47,38 +46,6 @@ async function setSetting(key, value) {
         VALUES ($1, $2, NOW())
         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `, [key, String(value)]);
-}
-
-async function verifyAdminCredentials(client, adminId, email, password) {
-    if (!email || !password) {
-        const err = new Error('MISSING_ADMIN_CREDENTIALS');
-        err.code = 'MISSING_ADMIN_CREDENTIALS';
-        throw err;
-    }
-
-    const adminResult = await client.query(
-        'SELECT id, email, password_hash FROM users WHERE id = $1 AND role = $2',
-        [adminId, 'admin']
-    );
-
-    if (!adminResult.rows.length) {
-        const err = new Error('ADMIN_NOT_FOUND');
-        err.code = 'ADMIN_NOT_FOUND';
-        throw err;
-    }
-
-    const admin = adminResult.rows[0];
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const currentEmail = String(admin.email || '').trim().toLowerCase();
-    const passwordOk = await bcrypt.compare(String(password), admin.password_hash || '');
-
-    if (normalizedEmail !== currentEmail || !passwordOk) {
-        const err = new Error('INVALID_ADMIN_CREDENTIALS');
-        err.code = 'INVALID_ADMIN_CREDENTIALS';
-        throw err;
-    }
-
-    return admin;
 }
 
 function normalizePlan(value) {
@@ -893,10 +860,6 @@ router.post('/scraper/logs/clear', async (req, res) => {
 router.post('/scraper/clear', async (req, res) => {
     const client = await pool.connect();
     try {
-        const adminId = req.user.id || req.user.userId;
-        const { email, password } = req.body || {};
-        await verifyAdminCredentials(client, adminId, email, password);
-
         await client.query('BEGIN');
         await client.query('DELETE FROM scrape_issues');
         await client.query('DELETE FROM scrape_runs');
@@ -912,73 +875,7 @@ router.post('/scraper/clear', async (req, res) => {
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('Scraper clear data error:', err);
-        if (err.code === 'MISSING_ADMIN_CREDENTIALS') {
-            return res.status(400).json({ error: 'Temizleme icin e-posta ve sifre zorunludur.' });
-        }
-        if (err.code === 'ADMIN_NOT_FOUND' || err.code === 'INVALID_ADMIN_CREDENTIALS') {
-            return res.status(403).json({ error: 'Giris bilgileri dogrulanamadi.' });
-        }
         res.status(500).json({ error: 'Scraper verileri temizlenemedi.' });
-    } finally {
-        client.release();
-    }
-});
-
-router.get('/backups', async (req, res) => {
-    try {
-        const backups = await listBackups();
-        res.json({
-            retention_count: BACKUP_KEEP_COUNT,
-            schedule: 'Her gun 00:00',
-            backups: backups.map((item) => ({
-                id: item.id,
-                trigger: item.trigger,
-                created_at: item.created_at,
-                table_counts: item.table_counts,
-                uploads: item.uploads
-            }))
-        });
-    } catch (err) {
-        console.error('Backup list error:', err);
-        res.status(500).json({ error: 'Yedekler alinamadi.' });
-    }
-});
-
-router.post('/backups/create', async (req, res) => {
-    try {
-        const backup = await createBackup({ trigger: 'manual' });
-        res.json({ success: true, backup });
-    } catch (err) {
-        console.error('Backup create error:', err);
-        res.status(500).json({ error: 'Yedek olusturulamadi.' });
-    }
-});
-
-router.post('/backups/restore', async (req, res) => {
-    const client = await pool.connect();
-    try {
-        const adminId = req.user.id || req.user.userId;
-        const { backup_id, email, password } = req.body || {};
-
-        if (!backup_id) {
-            return res.status(400).json({ error: 'Geri yuklenecek yedek secilmelidir.' });
-        }
-
-        await verifyAdminCredentials(client, adminId, email, password);
-        const restored = await restoreBackup(backup_id);
-        res.json({ success: true, backup: restored });
-    } catch (err) {
-        console.error('Backup restore error:', err);
-        if (err.code === 'MISSING_ADMIN_CREDENTIALS') {
-            return res.status(400).json({ error: 'Geri yukleme icin e-posta ve sifre zorunludur.' });
-        }
-        if (err.code === 'ADMIN_NOT_FOUND' || err.code === 'INVALID_ADMIN_CREDENTIALS') {
-            return res.status(403).json({ error: 'Giris bilgileri dogrulanamadi.' });
-        }
-        if (err.code === 'BACKUP_NOT_FOUND' || err.code === 'BACKUP_DATABASE_NOT_FOUND') {
-            return res.status(404).json({ error: 'Yedek bulunamadi.' });
-        }
-        res.status(500).json({ error: 'Yedek geri yuklenemedi.' });
     } finally {
         client.release();
     }

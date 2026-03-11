@@ -19,7 +19,7 @@ COPY package*.json ./
 COPY . .
 COPY --from=admin-build /app/public/admin ./public/admin
 
-RUN mkdir -p /app/public/uploads /app/backups
+RUN mkdir -p /app/public/uploads
 
 EXPOSE 3000
 CMD ["npm", "run", "start:web"]

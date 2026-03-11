@@ -30,13 +30,11 @@ function loadCanonicalSeeds(filePath = path.join(__dirname, 'department-seeds.ge
 }
 
 function extractContentRoot($) {
-    return $('#cm-primary article').first().length
-        ? $('#cm-primary article').first()
-        : $('.entry-content').first().length
-            ? $('.entry-content').first()
-            : $('main').first().length
-                ? $('main').first()
-                : $('body');
+    return $('.entry-content').first().length
+        ? $('.entry-content').first()
+        : $('main').first().length
+            ? $('main').first()
+            : $('body');
 }
 
 function isLikelyCourseUrl(seed, href, label) {
@@ -145,26 +143,7 @@ function parseDepartmentPage(html, seed) {
     };
 }
 
-function isLikelyExamUrlForCourse(course, href, label) {
-    try {
-        const pathname = new URL(href).pathname.toLowerCase();
-        const courseSlug = String(course?.course_slug || '').toLowerCase();
-        const courseNameAscii = toAsciiSearchText(course?.course_name || '');
-        const labelAscii = toAsciiSearchText(label);
-
-        if (!courseSlug && !courseNameAscii) return false;
-        if (pathname.includes(courseSlug)) return true;
-        if (courseNameAscii && labelAscii.includes(courseNameAscii)) return true;
-
-        const slugTokens = courseSlug.split('-').filter((token) => token.length >= 4);
-        const matchedTokens = slugTokens.filter((token) => pathname.includes(token) || labelAscii.includes(token));
-        return matchedTokens.length >= Math.min(2, slugTokens.length) && matchedTokens.length > 0;
-    } catch {
-        return false;
-    }
-}
-
-function parseCoursePage(html, course) {
+function parseCoursePage(html) {
     const $ = cheerio.load(html);
     const root = extractContentRoot($);
     const exams = [];
@@ -174,7 +153,6 @@ function parseCoursePage(html, course) {
         const href = $(anchor).attr('href');
         const label = textOf($(anchor));
         if (!href || !label || !/^https?:\/\//i.test(href)) return;
-        if (!isLikelyExamUrlForCourse(course, href, label)) return;
 
         const type = normalizeExamType(label);
         const year = normalizeAcademicYear(label);
@@ -255,73 +233,6 @@ function parseExamPage(html) {
     return { questions };
 }
 
-function parseExamPageDom(html) {
-    const $ = cheerio.load(html);
-    const questions = [];
-
-    $('.hdq_question').each((_, node) => {
-        const $question = $(node);
-        const headingText = normalizeSeedText($question.find('.hdq_question_heading').first().text()).trim();
-        if (!headingText) return;
-
-        const headingMatch = headingText.match(/^#?\s*(\d+)\.\s*(.+)$/u);
-        const questionNo = headingMatch ? Number(headingMatch[1]) : null;
-        const questionText = cleanInlineQuestionText(normalizeSeedText(headingMatch ? headingMatch[2] : headingText));
-        if (!questionNo || !questionText) return;
-
-        const optionMap = {};
-        let correctOption = null;
-
-        $question.find('.hdq_label_answer').each((__, labelNode) => {
-            const $label = $(labelNode);
-            const input = $label.find('input').first();
-            const inputTitle = normalizeSeedText(input.attr('title') || '');
-            const spanText = normalizeSeedText($label.find('span').last().text() || '');
-            const rawText = inputTitle || spanText;
-            const optionMatch = rawText.match(/^([A-E])[).:-]\s*(.+)$/u);
-            if (!optionMatch) return;
-
-            const letter = String(optionMatch[1]).toUpperCase();
-            const optionText = cleanInlineQuestionText(normalizeSeedText(optionMatch[2]));
-            if (!optionText) return;
-
-            optionMap[letter] = optionText;
-            if (String(input.attr('value') || '').trim() === '1') {
-                correctOption = letter;
-            }
-        });
-
-        if (!correctOption) {
-            const answerText = normalizeSeedText($question.find('.hdq_question_after_text').text()).trim();
-            const answerMatch = answerText.match(/(?:Dogru Cevap|Doğru Cevap|Cevap)\s*[:：-]?\s*([A-E])[).:-]?\s*(.+)?$/iu);
-            if (answerMatch) {
-                correctOption = String(answerMatch[1]).toUpperCase();
-            }
-        }
-
-        if (!optionMap.A || !optionMap.B || !optionMap.C || !optionMap.D || !optionMap.E) return;
-        if (!correctOption || !optionMap[correctOption]) return;
-
-        const payload = QuestionSchema.parse({
-            question_no: questionNo,
-            question_text: questionText,
-            option_a: optionMap.A,
-            option_b: optionMap.B,
-            option_c: optionMap.C,
-            option_d: optionMap.D,
-            option_e: optionMap.E,
-            correct_option: correctOption
-        });
-
-        questions.push({
-            ...payload,
-            source_hash: hashText(`${payload.question_no}|${payload.question_text}|${payload.correct_option}`)
-        });
-    });
-
-    return { questions };
-}
-
 async function crawlDepartment(seed, options = {}) {
     const http = options.http || createScraperHttpClient(options);
     const html = await http.fetchHtml(seed.department_url);
@@ -337,7 +248,7 @@ async function crawlCourse(course, options = {}) {
 async function crawlExam(exam, options = {}) {
     const http = options.http || createScraperHttpClient(options);
     const html = await http.fetchHtml(exam.exam_url);
-    return parseExamPageDom(html, exam);
+    return parseExamPage(html, exam);
 }
 
 module.exports = {
