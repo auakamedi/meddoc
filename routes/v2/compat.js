@@ -423,9 +423,16 @@ router.get('/data/exams', async (req, res) => {
 
         if (deptId) {
             exams = await query(`${baseSelect} WHERE d.id = $1 ${groupOrder}`, [deptId]);
+            if (!exams.rows.length && uniId) {
+                exams = await query(`${baseSelect} WHERE d.university_id = $1 ${groupOrder}`, [uniId]);
+            }
         } else if (uniId) {
             exams = await query(`${baseSelect} WHERE d.university_id = $1 ${groupOrder}`, [uniId]);
         } else {
+            exams = await query(`${baseSelect} ${groupOrder}`);
+        }
+
+        if (!exams.rows.length) {
             exams = await query(`${baseSelect} ${groupOrder}`);
         }
 

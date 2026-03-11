@@ -1001,7 +1001,7 @@
         };
 
         const letters = ['A', 'B', 'C', 'D', 'E'];
-        let userData = null, schoolsData = null, myDepartment = null;
+        let userData = null, schoolsData = null, myDepartment = null, currentSchool = null;
         let liveSeconds = 600, liveUsed = 0, isUnlimited = false;
         let quizQuestions = [], quizIdx = 0, quizCorrect = 0, quizWrong = 0, quizAnswered = false;
         let allExams = [], activeTypeFilter = 'all', activeCourseFilter = '';
@@ -1102,6 +1102,10 @@
                         }
                     }
                 }
+                if (!school && me.user.university_id) {
+                    school = Object.values(schoolsData).find((item) => String(item.id) === String(me.user.university_id)) || null;
+                }
+                currentSchool = school || null;
                 myDepartment = null;
                 if (school?.departments?.length) {
                     if (Number.isInteger(me.user.department_idx) && me.user.department_idx >= 0) {
@@ -1112,6 +1116,22 @@
                     }
                     if (!myDepartment && me.user.department_name) {
                         myDepartment = school.departments.find((d) => d.name === me.user.department_name) || null;
+                    }
+                    if (!myDepartment && me.user.department_name) {
+                        const normalizedDepartmentName = normalizeExamText(me.user.department_name);
+                        myDepartment = school.departments.find((d) => normalizeExamText(d.name) === normalizedDepartmentName)
+                            || school.departments.find((d) => normalizeExamText(d.name).includes(normalizedDepartmentName) || normalizedDepartmentName.includes(normalizeExamText(d.name)))
+                            || null;
+                    }
+                    if (!myDepartment && school.departments.length === 1) {
+                        myDepartment = school.departments[0];
+                    }
+                    if (!myDepartment) {
+                        myDepartment = [...school.departments].sort((a, b) => {
+                            const aCount = Array.isArray(a.courses) ? a.courses.length : 0;
+                            const bCount = Array.isArray(b.courses) ? b.courses.length : 0;
+                            return bCount - aCount;
+                        })[0] || null;
                     }
                 }
 
@@ -1495,8 +1515,12 @@
             const getIcon = (idx) => examIcons[idx % examIcons.length];
             const cMap = {};
             const deptCourses = Array.isArray(myDepartment?.courses) ? myDepartment.courses : [];
+            const schoolCourses = Array.isArray(currentSchool?.departments)
+                ? currentSchool.departments.flatMap((department) => Array.isArray(department.courses) ? department.courses : [])
+                : [];
+            const visibleCourses = deptCourses.length ? deptCourses : schoolCourses;
 
-            deptCourses.forEach(c => {
+            visibleCourses.forEach(c => {
                 const yearNumber = Number(c.year_number || 0);
                 const semester = normalizeExamText(c.semester || '');
                 let termKey = null;
@@ -1514,7 +1538,7 @@
                 };
             });
 
-            if (!deptCourses.length) {
+            if (!visibleCourses.length) {
                 allExams.forEach(e => {
                     const termKey = getCourseSemesterKey(e);
                     if (!cMap[e.course_name]) {
