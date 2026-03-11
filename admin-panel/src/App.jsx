@@ -148,7 +148,16 @@ function App() {
     setUser(null)
   }
 
-  if (checking) return null
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-dark flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4 text-gray-300">
+          <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="text-sm">Admin paneli yükleniyor...</div>
+        </div>
+      </div>
+    )
+  }
   if (!user) return <AdminLogin onLogin={handleLogin} />
 
   return (

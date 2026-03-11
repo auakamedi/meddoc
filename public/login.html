@@ -22,29 +22,6 @@
         gtag('js', new Date());
 
         gtag('config', 'G-G6V4RVLJN5');
-        async function forgotPassword(e) {
-            e.preventDefault();
-            const email = document.getElementById('email').value.trim();
-            if (!email) {
-                document.getElementById('errorText').textContent = 'Lutfen e-posta adresinizi girin.';
-                document.getElementById('errorMsg').classList.add('show');
-                return;
-            }
-            try {
-                const res = await fetch('/api/forgot-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email })
-                });
-                const data = await res.json();
-                document.getElementById('successText').textContent = data.message || 'Yeni sifreniz e-posta adresinize gonderildi.';
-                document.getElementById('successMsg').classList.add('show');
-                document.getElementById('errorMsg').classList.remove('show');
-            } catch (err) {
-                document.getElementById('errorText').textContent = err.message || 'Bir hata olustu.';
-                document.getElementById('errorMsg').classList.add('show');
-            }
-        }
     </script>
     <style>
         * {
@@ -380,6 +357,25 @@
             color: #9cb1fc;
         }
 
+        .modal-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px 16px;
+            color: #e4e6f0;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .modal-input:focus {
+            border-color: #4361ee;
+            background: rgba(67, 97, 238, 0.05);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
         .error-alert {
             background: rgba(239, 71, 111, 0.1);
             border: 1px solid rgba(239, 71, 111, 0.3);
@@ -500,10 +496,26 @@
 
         <div class="divider">veya</div>
 
+        <div id="resetPasswordModal" style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;" onclick="if (event.target === this) closeResetPasswordModal()">
+            <div style="width:min(92vw,460px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Şifre Yenile</div>
+            <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Kayıtlı e-posta adresinizi girin. Yeni şifreniz e-posta adresinize gönderilecektir.</p>
+            <button type="button" onclick="closeResetPasswordModal()" style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
+            <form id="resetPasswordForm">
+                <div class="input-group">
+                    <label>Kayıtlı E-posta Adresi</label>
+                    <input type="email" id="resetEmail" class="modal-input" placeholder="ornek@email.com" required>
+                </div>
+                <button type="submit" class="login-btn" id="resetPasswordBtn" style="margin-top: 4px;">
+                    <span id="resetPasswordBtnText">Yeni Şifre Gönder</span>
+                </button>
+            </form>
+            </div>
+        </div>
+
         <div id="guestContactModal" style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;" onclick="if (event.target === this) closeGuestContactModal()">
             <div style="width:min(92vw,520px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
             <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
-            <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Giriş yapmadan bize mesaj bırakabilirsiniz. Mesajınız admin panelindeki İletişim Formları bölümüne düşer.</p>
             <button type="button" onclick="closeGuestContactModal()" style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
             <form id="guestContactForm">
                 <div class="input-group">
@@ -529,10 +541,7 @@
                 </div>
                 <div class="input-group">
                     <label>Mesaj</label>
-                    <div class="input-wrapper" style="height: auto;">
-                        <textarea id="guestContactMessage" placeholder="Mesajınızı yazın" rows="4" required style="width:100%; background:transparent; border:none; color:#fff; padding:16px 50px 16px 18px; resize:vertical; font-family:inherit;"></textarea>
-                        <i class="bi bi-send" style="top: 18px;"></i>
-                    </div>
+                    <textarea id="guestContactMessage" placeholder="Mesajınızı yazın" rows="5" required style="width:100%; min-height:120px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); border-radius:14px; color:#fff; padding:16px 18px; resize:vertical; font-family:inherit; outline:none; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.04);"></textarea>
                 </div>
                 <button type="submit" class="login-btn" id="guestContactBtn" style="margin-top: 4px;">
                     <span id="guestContactBtnText">Mesaj Gönder</span>
@@ -634,21 +643,19 @@
                 document.getElementById('btnSpinner').style.display = 'none';
             }
         });
-        // Forgot password
-        async function forgotPassword(e) {
-            e.preventDefault();
-            const email = document.getElementById('email').value.trim();
-            if (!email) { document.getElementById('errorText').textContent = 'Lütfen e-posta adresinizi girin.'; document.getElementById('errorMsg').classList.add('show'); return; }
-            try {
-                const res = await fetch('/api/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
-                const data = await res.json();
-                document.getElementById('successText').textContent = data.message || 'Şifre sıfırlama bağlantısı gönderildi.';
-                document.getElementById('successMsg').classList.add('show');
-                document.getElementById('errorMsg').classList.remove('show');
-            } catch (err) { document.getElementById('errorText').textContent = 'Bir hata oluştu.'; document.getElementById('errorMsg').classList.add('show'); }
-        }
     </script>
     <script>
+        function openResetPasswordModal(e) {
+            if (e) e.preventDefault();
+            const email = document.getElementById('email')?.value.trim();
+            document.getElementById('resetEmail').value = email || '';
+            document.getElementById('resetPasswordModal').style.display = 'flex';
+        }
+
+        function closeResetPasswordModal() {
+            document.getElementById('resetPasswordModal').style.display = 'none';
+        }
+
         function openGuestContactModal(e) {
             if (e) e.preventDefault();
             document.getElementById('guestContactModal').style.display = 'flex';
@@ -658,14 +665,26 @@
             document.getElementById('guestContactModal').style.display = 'none';
         }
 
-        window.forgotPassword = async function (e) {
+        window.forgotPassword = function (e) {
+            openResetPasswordModal(e);
+        };
+
+        document.getElementById('resetPasswordForm').addEventListener('submit', async function (e) {
             e.preventDefault();
-            const email = document.getElementById('email').value.trim();
+            const email = document.getElementById('resetEmail').value.trim();
+            const btn = document.getElementById('resetPasswordBtn');
+            const btnText = document.getElementById('resetPasswordBtnText');
+
             if (!email) {
-                document.getElementById('errorText').textContent = 'Lutfen e-posta adresinizi girin.';
+                document.getElementById('errorText').textContent = 'Lütfen kayıtlı e-posta adresinizi girin.';
                 document.getElementById('errorMsg').classList.add('show');
+                document.getElementById('successMsg').classList.remove('show');
                 return;
             }
+
+            btn.disabled = true;
+            btnText.textContent = 'Gönderiliyor...';
+
             try {
                 const res = await fetch('/api/forgot-password', {
                     method: 'POST',
@@ -673,15 +692,20 @@
                     body: JSON.stringify({ email })
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Sifre sifirlama e-postasi gonderilemedi.');
-                document.getElementById('successText').textContent = data.message || 'Yeni sifreniz e-posta adresinize gonderildi.';
+                if (!res.ok) throw new Error(data.error || 'Şifre yenileme e-postası gönderilemedi.');
+                document.getElementById('successText').textContent = data.message || 'Yeni şifreniz kayıtlı e-posta adresinize gönderildi.';
                 document.getElementById('successMsg').classList.add('show');
                 document.getElementById('errorMsg').classList.remove('show');
+                closeResetPasswordModal();
             } catch (err) {
-                document.getElementById('errorText').textContent = err.message || 'Bir hata olustu.';
+                document.getElementById('errorText').textContent = err.message || 'Bir hata oluştu.';
                 document.getElementById('errorMsg').classList.add('show');
+                document.getElementById('successMsg').classList.remove('show');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Yeni Şifre Gönder';
             }
-        };
+        });
     </script>
     <script>
         document.getElementById('guestContactForm').addEventListener('submit', async function (e) {

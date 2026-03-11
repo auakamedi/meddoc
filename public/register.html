@@ -35,6 +35,7 @@
             min-height: 100vh;
             display: flex;
             color: #e4e6f0;
+            position: relative;
         }
 
         .reg-left {
@@ -106,61 +107,98 @@
         }
 
         .hero-text h2 {
-            font-size: 34px;
+            font-size: 38px;
             font-weight: 800;
-            line-height: 1.3;
+            line-height: 1.25;
             margin-bottom: 16px;
-            background: linear-gradient(135deg, #fff 0%, #a8c0ff 100%);
+            background: linear-gradient(135deg, #e4e6f0, #a8b0d0);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
         .hero-text p {
-            font-size: 15px;
+            font-size: 16px;
             color: #a0abc0;
             line-height: 1.7;
-            max-width: 420px;
+            max-width: 440px;
+        }
+
+        .feature-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 40px;
+            position: relative;
+            z-index: 1;
+            max-width: 520px;
+        }
+
+        .feature-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 13px;
+            color: #c0c8e0;
+        }
+
+        .feature-badge i {
+            color: #06d6a0;
+            font-size: 16px;
         }
 
         .stats-row {
             display: flex;
-            gap: 24px;
-            margin-top: 40px;
+            gap: 12px;
+            margin-top: 22px;
             position: relative;
             z-index: 1;
+            max-width: 420px;
+            flex-wrap: wrap;
         }
 
         .stat-item {
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            padding: 20px 24px;
-            text-align: center;
+            border-radius: 14px;
+            padding: 14px 16px;
+            text-align: left;
             flex: 1;
+            min-width: 150px;
         }
 
         .stat-item .num {
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 800;
             color: #4361ee;
+            line-height: 1;
         }
 
         .stat-item .lbl {
-            font-size: 12px;
+            font-size: 11px;
             color: #a0abc0;
-            margin-top: 4px;
+            margin-top: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
         }
 
         .reg-right {
             width: 560px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: space-between;
             padding: 50px 60px;
             background: #0f1320;
             border-left: 1px solid rgba(255, 255, 255, 0.06);
             overflow-y: auto;
+        }
+
+        .register-right-inner {
+            width: 100%;
         }
 
         .steps-nav {
@@ -545,6 +583,23 @@
             display: flex;
         }
 
+        .success-alert {
+            background: rgba(6, 214, 160, 0.1);
+            border: 1px solid rgba(6, 214, 160, 0.3);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: #06d6a0;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .success-alert.show {
+            display: flex;
+        }
+
         .login-link {
             text-align: center;
             font-size: 14px;
@@ -562,19 +617,173 @@
             color: #9cb1fc;
         }
 
+        .register-legal {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .register-legal-trust {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .register-legal-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #06d6a0;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(6, 214, 160, 0.1);
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(6, 214, 160, 0.2);
+        }
+
+        .register-legal img {
+            height: 22px;
+            opacity: 0.9;
+        }
+
+        .register-legal-links {
+            font-size: 11px;
+            color: #4a5a80;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .register-legal-links a {
+            color: #4a5a80;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .register-legal-links a:hover {
+            color: #8892b0;
+        }
+
+        .contact-textarea {
+            width: 100%;
+            min-height: 120px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            color: #fff;
+            padding: 16px 18px;
+            resize: vertical;
+            font-family: inherit;
+            outline: none;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .contact-textarea:focus {
+            border-color: #4361ee;
+            background: rgba(67, 97, 238, 0.05);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
         @media (max-width: 900px) {
             body {
                 flex-direction: column;
             }
 
             .reg-left {
-                display: none;
+                display: flex;
+                padding: 36px 24px 28px;
+                min-height: auto;
             }
 
             .reg-right {
                 width: 100%;
-                min-height: 100vh;
-                padding: 30px;
+                min-height: auto;
+                padding: 28px 24px 32px;
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.06);
+            }
+
+            .register-legal {
+                margin-top: 24px;
+            }
+
+            .hero-text h2 {
+                font-size: 30px;
+            }
+
+            .feature-badges {
+                margin-top: 24px;
+                gap: 10px;
+            }
+
+            .feature-badge {
+                font-size: 12px;
+                padding: 9px 12px;
+            }
+
+            .stats-row {
+                max-width: 100%;
+            }
+
+            .stat-item {
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .reg-left {
+                padding: 28px 18px 22px;
+            }
+
+            .reg-right {
+                padding: 22px 18px 28px;
+            }
+
+            .brand-logo {
+                margin-bottom: 28px;
+            }
+
+            .hero-text h2 {
+                font-size: 26px;
+            }
+
+            .hero-text p {
+                font-size: 14px;
+            }
+
+            .stats-row {
+                gap: 10px;
+            }
+
+            .stat-item {
+                padding: 12px 14px;
+            }
+
+            .stat-item .num {
+                font-size: 20px;
+            }
+
+            .steps-nav {
+                margin-bottom: 24px;
+            }
+
+            .step-dot {
+                width: 32px;
+                height: 32px;
+                font-size: 12px;
+            }
+
+            .step-label {
+                font-size: 10px;
             }
         }
     </style>
@@ -588,124 +797,152 @@
                 <h1>Açık ve Uzaktan <span>Akademi</span></h1>
             </div>
             <div class="hero-text">
-                <h2>Başarıya Giden Yolda<br>İlk Adımı Atın</h2>
-                <p>Türkiye'nin en kapsamlı çıkmış soru ve ders çalışma platformuna ücretsiz kayıt olun. Binlerce soru ve detaya anında erişin.</p>
+                <h2>Sınavlarına En Doğru<br>Kaynakla Başla</h2>
+                <p>AUZEF, Anadolu AÖF ve Atatürk AÖF için hazırlanmış çıkmış soru arşivi, akıllı filtreleme ve düzenli çalışma akışıyla hesabını birkaç adımda oluştur.</p>
+            </div>
+            <div class="feature-badges">
+                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> 3 Üniversite</div>
+                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Çıkmış Soru Arşivi</div>
+                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Mobil Uyumlu</div>
+                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Hızlı Kayıt</div>
             </div>
             <div class="stats-row">
                 <div class="stat-item">
-                    <div class="num" id="stat-questions">0</div>
-                    <div class="lbl">Soru</div>
+                    <div class="num">100 Bin+</div>
+                    <div class="lbl">Toplam Soru</div>
                 </div>
                 <div class="stat-item">
-                    <div class="num" id="stat-exams">0</div>
-                    <div class="lbl">Sınav</div>
+                    <div class="num">10 Bin+</div>
+                    <div class="lbl">Sınav Arşivi</div>
                 </div>
             </div>
         </div>
 
         <div class="reg-right">
-            <!-- Step Nav -->
-            <div class="steps-nav">
-                <div class="step-col">
-                    <div class="step-dot active" id="sd1">1</div>
-                    <div class="step-label active" id="sl1">Okul</div>
-                </div>
-                <div class="step-line" id="line1"></div>
-                <div class="step-col">
-                    <div class="step-dot" id="sd2">2</div>
-                    <div class="step-label" id="sl2">Bölüm</div>
-                </div>
-                <div class="step-line" id="line2"></div>
-                <div class="step-col">
-                    <div class="step-dot" id="sd3">3</div>
-                    <div class="step-label" id="sl3">Hesap</div>
-                </div>
-            </div>
-
-            <div class="error-alert" id="errorMsg"><i class="bi bi-exclamation-circle-fill"></i><span
-                    id="errorText"></span>
-            </div>
-
-            <!-- STEP 1 -->
-            <div class="step-panel active" id="panel1">
-                <div class="form-title">Üniversitenizi Seçin</div>
-                <div class="form-subtitle">Lütfen eğitim aldığınız veya hazırlanmak istediğiniz üniversiteyi seçin.</div>
-                <div class="school-cards" id="schoolGrid"></div>
-                <div class="btn-row" style="margin-top:24px">
-                    <button class="btn-next" id="next1" disabled style="flex:1">Devam Et <i
-                            class="bi bi-arrow-right"></i></button>
-                </div>
-            </div>
-
-            <!-- STEP 2 -->
-            <div class="step-panel" id="panel2">
-                <div class="form-title">Bölümünüzü Seçin</div>
-                <div class="form-subtitle" id="schoolNameLabel">Seçtiğiniz üniversiteye ait bölümler listelenmiştir.</div>
-                <div class="dept-search-wrap">
-                    <i class="bi bi-search"></i>
-                    <input type="text" class="dept-search" id="deptSearch" placeholder="Bölüm ara...">
-                </div>
-                <div class="dept-list" id="deptGrid"></div>
-                <div class="btn-row" style="margin-top:20px">
-                    <button class="btn-back" id="back2"><i class="bi bi-arrow-left"></i> Geri</button>
-                    <button class="btn-next" id="next2" disabled>Devam Et <i class="bi bi-arrow-right"></i></button>
-                </div>
-            </div>
-
-            <!-- STEP 3 -->
-            <div class="step-panel" id="panel3">
-                <div class="form-title">Hesabını Oluştur</div>
-                <div class="form-subtitle">Son adım! Bilgilerini gir ve başla</div>
-
-                <div class="selected-info" id="selectedInfo"><i class="bi bi-check-circle-fill"></i>
-                    <div></div>
+            <div class="register-right-inner">
+                <!-- Step Nav -->
+                <div class="steps-nav">
+                    <div class="step-col">
+                        <div class="step-dot active" id="sd1">1</div>
+                        <div class="step-label active" id="sl1">Okul</div>
+                    </div>
+                    <div class="step-line" id="line1"></div>
+                    <div class="step-col">
+                        <div class="step-dot" id="sd2">2</div>
+                        <div class="step-label" id="sl2">Bölüm</div>
+                    </div>
+                    <div class="step-line" id="line2"></div>
+                    <div class="step-col">
+                        <div class="step-dot" id="sd3">3</div>
+                        <div class="step-label" id="sl3">Hesap</div>
+                    </div>
                 </div>
 
-                <form id="registerForm">
-                    <div class="input-group">
-                        <label>Ad Soyad</label>
-                        <div class="input-wrapper">
-                            <input type="text" id="name" placeholder="Adınız Soyadınız" required>
-                            <i class="bi bi-person"></i>
+                <div class="error-alert" id="errorMsg"><i class="bi bi-exclamation-circle-fill"></i><span
+                        id="errorText"></span>
+                </div>
+                <div class="success-alert" id="successMsg"><i class="bi bi-check-circle-fill"></i><span
+                        id="successText"></span>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="step-panel active" id="panel1">
+                    <div class="form-title">Üniversitenizi Seçin</div>
+                    <div class="form-subtitle">Eğitim aldığınız veya hazırlanmak istediğiniz üniversiteyi seçerek devam edin.</div>
+                    <div class="school-cards" id="schoolGrid"></div>
+                    <div class="btn-row" style="margin-top:24px">
+                        <button class="btn-next" id="next1" disabled style="flex:1">Devam Et <i
+                                class="bi bi-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="step-panel" id="panel2">
+                    <div class="form-title">Bölümünüzü Seçin</div>
+                    <div class="form-subtitle" id="schoolNameLabel">Seçtiğiniz üniversiteye ait bölümler listelenmiştir.</div>
+                    <div class="dept-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" class="dept-search" id="deptSearch" placeholder="Bölüm ara...">
+                    </div>
+                    <div class="dept-list" id="deptGrid"></div>
+                    <div class="btn-row" style="margin-top:20px">
+                        <button class="btn-back" id="back2"><i class="bi bi-arrow-left"></i> Geri</button>
+                        <button class="btn-next" id="next2" disabled>Devam Et <i class="bi bi-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="step-panel" id="panel3">
+                    <div class="form-title">Hesabını Oluştur</div>
+                    <div class="form-subtitle">Son adım. Bilgilerini gir ve çalışmaya başla.</div>
+
+                    <div class="selected-info" id="selectedInfo"><i class="bi bi-check-circle-fill"></i>
+                        <div></div>
+                    </div>
+
+                    <form id="registerForm">
+                        <div class="input-group">
+                            <label>Ad Soyad</label>
+                            <div class="input-wrapper">
+                                <input type="text" id="name" placeholder="Adınız Soyadınız" required>
+                                <i class="bi bi-person"></i>
+                            </div>
                         </div>
-                    </div>
-                    <div class="input-group">
-                        <label>E-posta Adresi</label>
-                        <div class="input-wrapper">
-                            <input type="email" id="email" placeholder="ornek@email.com" required>
-                            <i class="bi bi-envelope"></i>
+                        <div class="input-group">
+                            <label>E-posta Adresi</label>
+                            <div class="input-wrapper">
+                                <input type="email" id="email" placeholder="ornek@email.com" required>
+                                <i class="bi bi-envelope"></i>
+                            </div>
                         </div>
-                    </div>
-                    <div class="input-group">
-                        <label>Şifre (en az 6 karakter)</label>
-                        <div class="input-wrapper">
-                            <input type="password" id="password" placeholder="••••••••" required minlength="6">
-                            <i class="bi bi-lock"></i>
+                        <div class="input-group">
+                            <label>Şifre (en az 6 karakter)</label>
+                            <div class="input-wrapper">
+                                <input type="password" id="password" placeholder="••••••••" required minlength="6">
+                                <i class="bi bi-lock"></i>
+                            </div>
+                            <div class="password-strength">
+                                <div class="bar" id="pwdBar"></div>
+                            </div>
                         </div>
-                        <div class="password-strength">
-                            <div class="bar" id="pwdBar"></div>
+                        <div class="btn-row">
+                            <button type="button" class="btn-back" id="back3"><i class="bi bi-arrow-left"></i> Geri</button>
+                            <button type="submit" class="btn-next" id="submitBtn">
+                                <span id="btnText">Kayıt Ol</span>
+                                <div class="spinner" id="btnSpinner"></div>
+                            </button>
                         </div>
-                    </div>
-                    <div class="btn-row">
-                        <button type="button" class="btn-back" id="back3"><i class="bi bi-arrow-left"></i> Geri</button>
-                        <button type="submit" class="btn-next" id="submitBtn">
-                            <span id="btnText">Kayıt Ol</span>
-                            <div class="spinner" id="btnSpinner"></div>
-                        </button>
-                    </div>
-                </form>
-            </div>
+                    </form>
+                </div>
 
-            <div class="login-link">Zaten hesabın var mı? <a href="/login.html">Giriş Yap</a>
-                <div style="margin-top:10px;">
-                    <a href="#" onclick="openGuestRegisterContactModal(event)">Yardıma ihtiyacın mı var?</a>
+                <div class="login-link">Zaten hesabın var mı? <a href="/login.html">Giriş Yap</a>
+                    <div style="margin-top:10px;">
+                        <a href="#" onclick="openGuestRegisterContactModal(event)">Yardıma ihtiyacın mı var?</a>
+                    </div>
                 </div>
             </div>
+
+            <div class="register-legal">
+                <div class="register-legal-trust">
+                    <div class="register-legal-badge">
+                        <i class="bi bi-shield-lock-fill"></i> 256-Bit SSL Secure
                     </div>
+                    <img src="/assets/logo2.png" alt="Ödeme yöntemleri">
+                </div>
+                <div class="register-legal-links">
+                    <a href="/about">Hakkımızda</a>
+                    <span>·</span>
+                    <a href="/distance-selling">Mesafeli Satış Sözleşmesi</a>
+                    <span>·</span>
+                    <a href="/privacy-policy">Gizlilik Politikası</a>
+                    <span>·</span>
+                    <a href="/refund-policy">İade Politikası</a>
+                </div>
+            </div>
+        </div>
             <div id="guestRegisterContactModal" style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;" onclick="if (event.target === this) closeGuestRegisterContactModal()">
                 <div style="width:min(92vw,520px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
                 <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
-                <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Kayıt olmadan bize mesaj gönderebilirsiniz. Mesajınız admin panelindeki İletişim Formları ekranında görünür.</p>
                 <button type="button" onclick="closeGuestRegisterContactModal()" style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
                 <form id="guestRegisterContactForm">
                     <div class="input-group">
@@ -731,10 +968,7 @@
                     </div>
                     <div class="input-group">
                         <label>Mesaj</label>
-                        <div class="input-wrapper" style="height: auto;">
-                            <textarea id="guestRegisterContactMessage" placeholder="Mesajınızı yazın" rows="4" required style="width:100%; background:transparent; border:none; color:#fff; padding:16px 50px 16px 18px; resize:vertical; font-family:inherit;"></textarea>
-                            <i class="bi bi-send" style="top: 18px;"></i>
-                        </div>
+                        <textarea id="guestRegisterContactMessage" class="contact-textarea" placeholder="Mesajınızı yazın" rows="5" required></textarea>
                     </div>
                     <button type="submit" class="btn-next" id="guestRegisterContactBtn" style="width: 100%;">
                         <span id="guestRegisterContactBtnText">Mesaj Gönder</span>
@@ -743,29 +977,6 @@
                 </div>
             </div>
     </main>
-
-    <!-- Global Footer -->
-    <div style="width: 100%; position: absolute; bottom: 0; left: 0; padding: 16px 40px; z-index: 10; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
-        <!-- Sol Taraf: Logolar -->
-        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 6px; color: #06d6a0; font-size: 11px; font-weight: 700; background: rgba(6, 214, 160, 0.1); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(6, 214, 160, 0.2);">
-                <i class="bi bi-shield-lock-fill"></i> 256-Bit SSL Secure
-            </div>
-            <img src="/assets/logo2.png" alt="Ödeme Yöntemleri" style="height: 22px; opacity: 0.9; transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.9'">
-        </div>
-        
-        <!-- Sağ Taraf: Linkler -->
-        <div style="font-size: 11px; color: #4a5a80; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <a href="/about" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Hakkımızda</a>
-            <span>·</span>
-            <a href="/distance-selling" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Mesafeli Satış Sözleşmesi</a>
-            <span>·</span>
-            <a href="/privacy-policy" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Gizlilik Politikası</a>
-            <span>·</span>
-            <a href="/refund-policy" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">İade Politikası</a>
-        </div>
-    </div>
-
 
     <script>
         if (localStorage.getItem('token')) window.location.href = '/';
@@ -807,33 +1018,6 @@
                 console.error('Okul verileri yüklenemedi:', err);
                 // Fail gracefully, maybe show a toast
             }
-        }
-
-        async function loadStats() {
-            try {
-                const res = await fetch('/api/public/stats');
-                const data = await res.json();
-                // Simple animation for numbers
-                animateValue('stat-questions', 0, data.questions, 1500);
-                animateValue('stat-exams', 0, data.exams, 1500);
-            } catch (err) {
-                console.error("Stats fail", err);
-            }
-        }
-
-        function animateValue(id, start, end, duration) {
-            const obj = document.getElementById(id);
-            if (!obj) return;
-            let startTimestamp = null;
-            const step = (timestamp) => {
-                if (!startTimestamp) startTimestamp = timestamp;
-                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-                obj.innerHTML = Math.floor(progress * (end - start)).toLocaleString('tr-TR');
-                if (progress < 1) {
-                    window.requestAnimationFrame(step);
-                }
-            };
-            window.requestAnimationFrame(step);
         }
 
         function renderSchools() {
@@ -979,7 +1163,6 @@
         });
 
         loadSchools();
-        loadStats();
     </script>
     <script>
         function openGuestRegisterContactModal(e) {
@@ -1006,6 +1189,7 @@
             if (!payload.name || !payload.email || !payload.message) {
                 document.getElementById('errorText').textContent = 'Ad, e-posta ve mesaj zorunludur.';
                 document.getElementById('errorMsg').classList.add('show');
+                document.getElementById('successMsg')?.classList.remove('show');
                 return;
             }
 
@@ -1022,10 +1206,13 @@
                 if (!res.ok) throw new Error(data.error || 'Mesaj gonderilemedi.');
                 this.reset();
                 closeGuestRegisterContactModal();
-                alert(data.message || 'Mesajınız iletildi.');
+                document.getElementById('successText') && (document.getElementById('successText').textContent = data.message || 'Mesajınız iletildi.');
+                document.getElementById('successMsg')?.classList.add('show');
+                document.getElementById('errorMsg').classList.remove('show');
             } catch (err) {
                 document.getElementById('errorText').textContent = err.message || 'Mesaj gonderilemedi.';
                 document.getElementById('errorMsg').classList.add('show');
+                document.getElementById('successMsg')?.classList.remove('show');
             } finally {
                 btn.disabled = false;
                 btnText.textContent = 'Mesaj Gönder';

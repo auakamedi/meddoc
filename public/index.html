@@ -962,7 +962,7 @@
             <div
                 style="background:rgba(255,255,255,0.05);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);margin-bottom:20px">
                 <div style="font-size:14px;color:var(--text-muted)">Ayl&#305;k Sadece</div>
-                <div style="font-size:32px;font-weight:900;color:#fff;margin:4px 0" id="pwPrice">â‚º49.99</div>
+                <div style="font-size:32px;font-weight:900;color:#fff;margin:4px 0" id="pwPrice">&#8378;49.99</div>
                 <div style="font-size:12px;color:var(--text-dim)">&#304;stedi&#287;in zaman iptal et.</div>
             </div>
 
@@ -1152,11 +1152,11 @@
                     if (me.subscription_cancelled) {
                         cancelInfo.innerHTML = `<div style="background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.3);border-radius:12px;padding:12px 16px;font-size:13px">
                             <i class="bi bi-info-circle" style="color:var(--warning);margin-right:6px"></i>
-                            Aboneli\u011finiz <strong>${endDate.toLocaleDateString('tr-TR')}</strong> tarihinde sona erecek.
+                            Aboneli\u011finiz iptal edildi. Eri\u015fiminiz <strong>${endDate.toLocaleDateString('tr-TR')}</strong> tarihine kadar devam edecek; sonras\u0131nda yenilenmeyecek ve tekrar \u00fccret al\u0131nmayacak.
                         </div>`;
                     } else {
                         cancelInfo.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between">
-                            <span style="color:var(--text-dim);font-size:13px;font-weight:700">Abonelik \u0130ptali</span>
+                            <span style="color:var(--text-dim);font-size:13px;font-weight:700">Aboneli\u011fi Sonland\u0131r</span>
                             <button class="btn-ghost" onclick="cancelSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--danger);border-color:rgba(239,71,111,0.3)">
                                 <i class="bi bi-x-circle" style="margin-right:4px"></i>\u0130ptal Et
                             </button>
@@ -1184,7 +1184,7 @@
                     startUsageTick();
                 }
 
-                document.getElementById('pwPrice').textContent = `â‚º${settings.monthly_price || '49.99'}`;
+                document.getElementById('pwPrice').innerHTML = `&#8378;${settings.monthly_price || '49.99'}`;
 
                 if (settings.site_name) {
                     document.title = settings.site_name;
