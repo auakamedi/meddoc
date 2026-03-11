@@ -1,0 +1,31 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260311204321
+Username: Yusuf\Hp
+RunAs User: Yusuf\Hp
+Configuration Name: 
+Machine: YUSUF (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\deploy-prod.ps1
+Process ID: 19592
+PSVersion: 5.1.26100.7705
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7705
+BuildVersion: 10.0.26100.7705
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Sunucuda rollback yedegi hazirlaniyor...
+
+
+
+PS>TerminatingError(): "Uzak komut basarisiz: if [ -f '/opt/meddoc/public/login.html' ]; then cp '/opt/meddoc/public/login.html' '/opt/meddoc/.deploy-backups/20260311-204321/public/login.html'; fi"
+>> TerminatingError(): "Uzak komut basarisiz: if [ -f '/opt/meddoc/public/login.html' ]; then cp '/opt/meddoc/public/login.html' '/opt/meddoc/.deploy-backups/20260311-204321/public/login.html'; fi"
+>> TerminatingError(): "Uzak komut basarisiz: if [ -f '/opt/meddoc/public/login.html' ]; then cp '/opt/meddoc/public/login.html' '/opt/meddoc/.deploy-backups/20260311-204321/public/login.html'; fi"
+Deploy hatasi: Uzak komut basarisiz: if [ -f '/opt/meddoc/public/login.html' ]; then cp '/opt/meddoc/public/login.html' '/opt/meddoc/.deploy-backups/20260311-204321/public/login.html'; fi
+Log dosyasi: deploy-logs\deploy-prod-20260311-204321.log
+**********************
+Windows PowerShell transcript end
+End time: 20260311204335
+**********************
