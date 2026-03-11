@@ -39,6 +39,18 @@ const config = {
     uploadsDir: process.env.UPLOADS_DIR
         ? path.resolve(process.env.UPLOADS_DIR)
         : path.join(__dirname, 'public', 'uploads'),
+    backupsDir: process.env.BACKUPS_DIR
+        ? path.resolve(process.env.BACKUPS_DIR)
+        : path.join(__dirname, 'backups'),
+    mail: {
+        host: String(process.env.SMTP_HOST || '').trim(),
+        port: parsePort(process.env.SMTP_PORT, 587),
+        secure: parseBool(process.env.SMTP_SECURE, false),
+        user: String(process.env.SMTP_USER || '').trim(),
+        pass: String(process.env.SMTP_PASS || ''),
+        from: String(process.env.SMTP_FROM || '').trim(),
+        replyTo: String(process.env.SMTP_REPLY_TO || '').trim()
+    },
     seedDefaultAdmin: parseBool(process.env.SEED_DEFAULT_ADMIN, false),
     seedAdminEmail: String(process.env.SEED_ADMIN_EMAIL || '').trim(),
     seedAdminPassword: String(process.env.SEED_ADMIN_PASSWORD || '')

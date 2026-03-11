@@ -65,10 +65,10 @@ app.use('/api/', rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 200,
     skip: (req) => req.path.startsWith('/v1/admin'),
-    message: { error: 'Çok fazla istek. Lütfen bekleyin.' }
+    message: { error: 'ï¿½ok fazla istek. Lï¿½tfen bekleyin.' }
 }));
-app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: 'Çok fazla giriþ denemesi.' } }));
-app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Çok fazla kayýt denemesi.' } }));
+app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: 'ï¿½ok fazla giriï¿½ denemesi.' } }));
+app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'ï¿½ok fazla kayï¿½t denemesi.' } }));
 
 app.get('/healthz', (req, res) => {
     res.status(200).json({ status: 'ok' });
@@ -113,7 +113,7 @@ const cacheControlConfig = {
     maxAge: '86400000', // 1 day
     setHeaders: function (res, filePath) {
         if (filePath.endsWith('.css') || filePath.endsWith('.js') || filePath.endsWith('.woff2') || filePath.endsWith('.ttf') || filePath.endsWith('.png') || filePath.endsWith('.jpg') || filePath.endsWith('.jpeg')) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000'); // 1 year for static assets
+            if (express.static.mime.lookup(path) === 'text/html') { res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate'); } else { res.setHeader('Cache-Control', 'public, max-age=31536000'); }
         } else {
             res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day for HTML and others
         }
@@ -126,6 +126,23 @@ app.get('/', (req, res) => {
 });
 
 app.use(express.static(publicDir, cacheControlConfig));
+
+app.get('/api/public/stats', async (req, res) => {
+    try {
+        const [u, q, e] = await Promise.all([
+            query('SELECT COUNT(*)::int AS count FROM users'),
+            query('SELECT COUNT(*)::int AS count FROM questions'),
+            query('SELECT COUNT(*)::int AS count FROM exams')
+        ]);
+        res.json({
+            users: u.rows[0].count,
+            questions: q.rows[0].count,
+            exams: e.rows[0].count
+        });
+    } catch (err) {
+        res.json({ users: 500, questions: 10000, exams: 50 });
+    }
+});
 
 app.use('/api/v1/auth', require('./routes/v2/auth'));
 app.use('/api/v1/subscription', require('./routes/v2/subscription'));

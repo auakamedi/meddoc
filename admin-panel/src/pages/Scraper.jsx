@@ -91,6 +91,62 @@ function renderSummary(summary) {
                 <div className="text-gray-400">Üniversite Filtresi</div>
                 <div className="font-semibold mt-1">{summary.university_key || 'ALL'}</div>
             </div>
+
+            {clearConfirmOpen ? (
+                <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="w-full max-w-md rounded-2xl border border-rose-500/20 bg-dark-2 p-6 space-y-5">
+                        <div>
+                            <h2 className="text-lg font-semibold">Silme Doğrulaması</h2>
+                            <p className="text-sm text-gray-400 mt-1">
+                                Veriler silinmeden önce admin giriş bilgileriniz doğrulanmalıdır.
+                            </p>
+                        </div>
+
+                        <label className="block space-y-2">
+                            <span className="text-sm text-gray-300">Admin E-posta</span>
+                            <input
+                                type="email"
+                                value={clearForm.email}
+                                onChange={(e) => setClearForm((current) => ({ ...current, email: e.target.value }))}
+                                className="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3"
+                                placeholder="admin@ornek.com"
+                            />
+                        </label>
+
+                        <label className="block space-y-2">
+                            <span className="text-sm text-gray-300">Şifre</span>
+                            <input
+                                type="password"
+                                value={clearForm.password}
+                                onChange={(e) => setClearForm((current) => ({ ...current, password: e.target.value }))}
+                                className="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3"
+                                placeholder="Şifrenizi girin"
+                            />
+                        </label>
+
+                        <div className="flex flex-wrap gap-3 justify-end">
+                            <ActionButton
+                                onClick={() => {
+                                    setClearConfirmOpen(false)
+                                    setClearForm({ email: '', password: '' })
+                                }}
+                                disabled={busy}
+                                tone="secondary"
+                            >
+                                Vazgeç
+                            </ActionButton>
+                            <ActionButton
+                                onClick={handleClearData}
+                                disabled={busy || !clearForm.email.trim() || !clearForm.password}
+                                tone="danger"
+                                icon={Trash2}
+                            >
+                                Doğrula ve Sil
+                            </ActionButton>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
         </div>
     )
 }
@@ -105,6 +161,8 @@ export default function Scraper() {
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
     const [busy, setBusy] = useState(false)
+    const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+    const [clearForm, setClearForm] = useState({ email: '', password: '' })
     const [form, setForm] = useState({
         mode: 'incremental',
         university_key: 'ALL',
@@ -218,15 +276,17 @@ export default function Scraper() {
     }
 
     async function handleClearData() {
-        const confirmed = window.confirm('Tüm scraper verileri silinecek. Devam etmek istiyor musunuz?')
-        if (!confirmed) return
-
         setBusy(true)
         setError('')
         setSuccess('')
         try {
-            await api.post('/scraper/clear')
+            await api.post('/scraper/clear', {
+                email: clearForm.email,
+                password: clearForm.password
+            })
             setSuccess('Scraper verileri temizlendi.')
+            setClearConfirmOpen(false)
+            setClearForm({ email: '', password: '' })
             await refreshAll()
         } catch (err) {
             setError(err.response?.data?.error || 'Scraper verileri temizlenemedi.')
@@ -339,7 +399,7 @@ export default function Scraper() {
                         <ActionButton onClick={handleClearLogs} disabled={busy} tone="secondary">
                             Log Temizle
                         </ActionButton>
-                        <ActionButton onClick={handleClearData} disabled={busy || Boolean(activeJob)} tone="danger" icon={Trash2}>
+                        <ActionButton onClick={() => setClearConfirmOpen(true)} disabled={busy || Boolean(activeJob)} tone="danger" icon={Trash2}>
                             Veriyi Temizle
                         </ActionButton>
                     </div>
