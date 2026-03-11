@@ -1,15 +1,15 @@
 <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kayıt Ol — Açık ve Uzaktan Akademi | Sınav Hazırlık Platformu</title>
-    <meta name="description" content="Ucretsiz kayit ol. Yeni egitim hiyerarsisi yakinda eklenecek.">
+    <meta name="description" content="Açık ve Uzaktan Akademi'ye ücretsiz kayıt olun. Üniversite sınavlarına ve derslerine hazırlık için özel olarak geliştirilmiş platformumuzda yerinizi ayırtın.">
     <meta name="robots" content="index, follow">
     <meta property="og:title" content="Açık ve Uzaktan Akademi - Ücretsiz Kayıt Ol">
-    <meta property="og:description"
-        content="Yeni veri sistemi kurulana kadar kayit sadece temel hesap olusturma icin aciktir.">
+    <meta property="og:description" content="Açık ve Uzaktan Akademi'ye ücretsiz kayıt olun. Üniversite sınavlarına ve derslerine hazırlık için özel olarak geliştirilmiş platformumuzda yerinizi ayırtın.">
     <meta property="og:type" content="website">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -111,8 +111,9 @@
             font-weight: 800;
             line-height: 1.3;
             margin-bottom: 16px;
-            background: linear-gradient(135deg, #e4e6f0, #a8b0d0);
+            background: linear-gradient(135deg, #fff 0%, #a8c0ff 100%);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
@@ -586,25 +587,24 @@
             <div class="brand-logo">
                 <div class="logo-icon">🎓</div>
                 <h1>Açık ve Uzaktan <span>Akademi</span></h1>
-            </div>
-            <div class="hero-text">
-                <h2>Temel Hesabini Kur,<br>Yeni Sistem Hazirlaniyor</h2>
-                <p>Eski universite, bolum ve ders hiyerarsisi kaldirildi. Yeni scraper sistemi kuruldugunda bu alanlar
-                    yeniden eklenecek.</p>
+               <div class="hero-text">
+                <h2>Başarıya Giden Yolda<br>İlk Adımı Atın</h2>
+                <p>Türkiye'nin en kapsamlı çıkmış soru ve ders çalışma platformuna ücretsiz kayıt olun. Binlerce soru ve detaya anında erişin.</p>
             </div>
             <div class="stats-row">
                 <div class="stat-item">
-                    <div class="num">0</div>
+                    <div class="num" id="stat-questions">0</div>
                     <div class="lbl">Soru</div>
                 </div>
                 <div class="stat-item">
-                    <div class="num">0</div>
-                    <div class="lbl">Üniversite</div>
+                    <div class="num" id="stat-exams">0</div>
+                    <div class="lbl">Sınav</div>
                 </div>
                 <div class="stat-item">
-                    <div class="num">0</div>
-                    <div class="lbl">Bölüm</div>
+                    <div class="num" id="stat-users">0</div>
+                    <div class="lbl">Kullanıcı</div>
                 </div>
+            </div>
             </div>
         </div>
 
@@ -633,9 +633,8 @@
 
             <!-- STEP 1 -->
             <div class="step-panel active" id="panel1">
-                <div class="form-title">Veri Sistemi Sifirlandi</div>
-                <div class="form-subtitle">Universite, bolum ve ders secimi yeni scraper sistemi ile yeniden gelecek.
-                </div>
+                <div class="form-title">Üniversitenizi Seçin</div>
+                <div class="form-subtitle">Lütfen eğitim aldığınız veya hazırlanmak istediğiniz üniversiteyi seçin.</div>
                 <div class="school-cards" id="schoolGrid"></div>
                 <div class="btn-row" style="margin-top:24px">
                     <button class="btn-next" id="next1" disabled style="flex:1">Devam Et <i
@@ -645,9 +644,8 @@
 
             <!-- STEP 2 -->
             <div class="step-panel" id="panel2">
-                <div class="form-title">Eski Hiyerarsi Kaldirildi</div>
-                <div class="form-subtitle" id="schoolNameLabel">Bu alan yeni scraper sistemiyle tekrar doldurulacak.
-                </div>
+                <div class="form-title">Bölümünüzü Seçin</div>
+                <div class="form-subtitle" id="schoolNameLabel">Seçtiğiniz üniversiteye ait bölümler listelenmiştir.</div>
                 <div class="dept-search-wrap">
                     <i class="bi bi-search"></i>
                     <input type="text" class="dept-search" id="deptSearch" placeholder="Bölüm ara...">
@@ -704,28 +702,31 @@
             </div>
 
             <div class="login-link">Zaten hesabın var mı? <a href="/login.html">Giriş Yap</a></div>
-            <div style="margin-top: 40px; text-align: center;">
-            <div style="display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; gap: 6px; color: #06d6a0; font-size: 11px; font-weight: 700; background: rgba(6, 214, 160, 0.1); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(6, 214, 160, 0.2);">
-                    <i class="bi bi-shield-lock-fill"></i> 256-Bit SSL Secure
-                </div>
-                <img src="https://brand.iyzico.com/iyzico_ile_ode_rgb_blue.svg" alt="iyzico ile Öde" style="height: 18px; filter: grayscale(1) brightness(0.7); opacity: 0.8; transition: all 0.3s;" onmouseover="this.style.filter='none'; this.style.opacity='1'" onmouseout="this.style.filter='grayscale(1) brightness(0.7)'; this.style.opacity='0.8'">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/0/04/Mastercard-logo.png" alt="MasterCard" style="height: 20px; filter: grayscale(1) brightness(0.7); opacity: 0.8; transition: all 0.3s;" onmouseover="this.style.filter='none'; this.style.opacity='1'" onmouseout="this.style.filter='grayscale(1) brightness(0.7)'; this.style.opacity='0.8'">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/1024px-Visa_Inc._logo.svg.png" alt="Visa" style="height: 14px; filter: grayscale(1) brightness(0.7); opacity: 0.8; transition: all 0.3s;" onmouseover="this.style.filter='none'; this.style.opacity='1'" onmouseout="this.style.filter='grayscale(1) brightness(0.7)'; this.style.opacity='0.8'">
+                    </div>
+    </main>
+
+    <!-- Global Footer -->
+    <div style="width: 100%; position: absolute; bottom: 0; left: 0; padding: 16px 40px; background: #0a0e1a; z-index: 10; border-top: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+        <!-- Sol Taraf: Logolar -->
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px; color: #06d6a0; font-size: 11px; font-weight: 700; background: rgba(6, 214, 160, 0.1); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(6, 214, 160, 0.2);">
+                <i class="bi bi-shield-lock-fill"></i> 256-Bit SSL Secure
             </div>
-            <div style="font-size: 11px; color: #4a5a80; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
-                <a href="/about" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Hakkımızda</a>
-                <span>·</span>
-                <a href="/distance-selling" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Mesafeli Satış Sözleşmesi</a>
-                <span>·</span>
-                <a href="/privacy-policy" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Gizlilik Politikası</a>
-                <span>·</span>
-                <a href="/refund-policy" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">İade Politikası</a>
-            </div>
+            <img src="/assets/logo2.png" alt="Ödeme Yöntemleri" style="height: 22px; opacity: 0.9; transition: opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.9'">
+        </div>
+        
+        <!-- Sağ Taraf: Linkler -->
+        <div style="font-size: 11px; color: #4a5a80; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <a href="/about" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Hakkımızda</a>
+            <span>·</span>
+            <a href="/distance-selling" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Mesafeli Satış Sözleşmesi</a>
+            <span>·</span>
+            <a href="/privacy-policy" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">Gizlilik Politikası</a>
+            <span>·</span>
+            <a href="/refund-policy" style="color: #4a5a80; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#8892b0'" onmouseout="this.style.color='#4a5a80'">İade Politikası</a>
         </div>
     </div>
-    
-    </main>
+
 
     <script>
         if (localStorage.getItem('token')) window.location.href = '/';
@@ -764,14 +765,43 @@
                 schoolsData = await res.json();
                 renderSchools();
             } catch (err) {
-                document.getElementById('errorText').textContent = 'Eski universite ve bolum verileri bilincli olarak kaldirildi.';
-                document.getElementById('errorMsg').classList.add('show');
+                console.error('Okul verileri yüklenemedi:', err);
+                // Fail gracefully, maybe show a toast
             }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/public/stats');
+                const data = await res.json();
+                // Simple animation for numbers
+                animateValue('stat-questions', 0, data.questions, 1500);
+                animateValue('stat-exams', 0, data.exams, 1500);
+                animateValue('stat-users', 0, data.users, 1500);
+            } catch (err) {
+                console.error("Stats fail", err);
+            }
+        }
+
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            if (!obj) return;
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start)).toLocaleString('tr-TR');
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
         }
 
         function renderSchools() {
             const grid = document.getElementById('schoolGrid');
-            grid.innerHTML = '<div class="selected-info"><i class="bi bi-info-circle-fill"></i><div>Eski universite, bolum ve ders verileri kaldirildi. Yeni scraper sistemi tamamlaninca bu alan yeniden aktif olacak.</div></div>'; if (!schoolsData || Object.keys(schoolsData).length === 0) { return; }
+            grid.innerHTML = '';
+            if (!schoolsData || Object.keys(schoolsData).length === 0) { return; }
             for (const [key, school] of Object.entries(schoolsData)) {
                 const si = schoolIcons[key] || { icon: '🏫', bg: 'linear-gradient(135deg,#666,#999)' };
                 const card = document.createElement('div');
@@ -793,16 +823,26 @@
             }
         }
 
+        function formatDeptName(name) {
+            // Insert a space before each uppercase letter (including Turkish: Ç, Ğ, İ, Ö, Ş, Ü)
+            // that follows a lowercase letter or is part of a camelCase run
+            return name
+                .replace(/([a-zçğıöşüâîû])([A-ZÇĞİÖŞÜ])/g, '$1 $2')
+                .replace(/([A-ZÇĞİÖŞÜ]+)([A-ZÇĞİÖŞÜ][a-zçğıöşüâîû])/g, '$1 $2')
+                .trim();
+        }
+
         function renderDepts(filter = '') {
             const grid = document.getElementById('deptGrid');
-            grid.innerHTML = '<div class="selected-info"><i class="bi bi-info-circle-fill"></i><div>Eski universite, bolum ve ders verileri kaldirildi. Yeni scraper sistemi tamamlaninca bu alan yeniden aktif olacak.</div></div>'; if (!schoolsData || Object.keys(schoolsData).length === 0) { return; }
+            grid.innerHTML = '';
+            if (!schoolsData || Object.keys(schoolsData).length === 0) { return; }
             const depts = schoolsData[selectedSchool].departments;
-            const filtered = filter ? depts.filter(d => d.name.toLowerCase().includes(filter.toLowerCase())) : depts;
+            const filtered = filter ? depts.filter(d => formatDeptName(d.name).toLowerCase().includes(filter.toLowerCase())) : depts;
             filtered.forEach((dept, i) => {
                 const realIdx = depts.indexOf(dept);
                 const item = document.createElement('div');
                 item.className = 'dept-item' + (selectedDeptIdx === realIdx ? ' selected' : '');
-                const dName = dept.name.replace(/ (Lisans|Ön Lisans)$/i, '').trim();
+                const dName = formatDeptName(dept.name).replace(/ (Lisans|Ön Lisans)$/i, '').trim();
                 item.innerHTML = `<span class="name">${dName}</span><span class="count">${dept.courses.length} ders</span>`;
                 item.addEventListener('click', () => {
                     document.querySelectorAll('.dept-item').forEach(d => d.classList.remove('selected'));
@@ -844,7 +884,7 @@
             if (selectedDeptIdx === null) return;
             const school = schoolsData[selectedSchool];
             const dept = school.departments[selectedDeptIdx];
-            const dName = dept.name.replace(/ (Lisans|Ön Lisans)$/i, '').trim();
+            const dName = formatDeptName(dept.name).replace(/ (Lisans|Ön Lisans)$/i, '').trim();
             document.querySelector('#selectedInfo div').innerHTML = `<strong>${school.name}</strong> — ${dName} (${dept.courses.length} ders)`;
             goToStep(3);
         });
@@ -901,6 +941,7 @@
         });
 
         loadSchools();
+        loadStats();
     </script>
 </body>
 
