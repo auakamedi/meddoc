@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="tr">
 
 <head>
@@ -601,10 +600,6 @@
                     <div class="num" id="stat-exams">0</div>
                     <div class="lbl">Sınav</div>
                 </div>
-                <div class="stat-item">
-                    <div class="num" id="stat-users">0</div>
-                    <div class="lbl">Kullanıcı</div>
-                </div>
             </div>
         </div>
 
@@ -750,7 +745,7 @@
     </main>
 
     <!-- Global Footer -->
-    <div style="width: 100%; position: absolute; bottom: 0; left: 0; padding: 16px 40px; background: #0a0e1a; z-index: 10; border-top: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+    <div style="width: 100%; position: absolute; bottom: 0; left: 0; padding: 16px 40px; z-index: 10; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
         <!-- Sol Taraf: Logolar -->
         <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 6px; color: #06d6a0; font-size: 11px; font-weight: 700; background: rgba(6, 214, 160, 0.1); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(6, 214, 160, 0.2);">
@@ -821,7 +816,6 @@
                 // Simple animation for numbers
                 animateValue('stat-questions', 0, data.questions, 1500);
                 animateValue('stat-exams', 0, data.exams, 1500);
-                animateValue('stat-users', 0, data.users, 1500);
             } catch (err) {
                 console.error("Stats fail", err);
             }
