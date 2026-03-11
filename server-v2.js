@@ -110,13 +110,12 @@ const publicDir = path.join(__dirname, 'public');
 
 // Configure caching for assets to bump PageSpeed ratings
 const cacheControlConfig = {
+    maxAge: '86400000', // 1 day
     setHeaders: function (res, filePath) {
-        if (filePath.endsWith('.html')) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        } else if (filePath.match(/\.(css|js|woff2?|ttf|png|jpe?g|svg|webp|ico)$/)) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000');
+        if (filePath.endsWith('.css') || filePath.endsWith('.js') || filePath.endsWith('.woff2') || filePath.endsWith('.ttf') || filePath.endsWith('.png') || filePath.endsWith('.jpg') || filePath.endsWith('.jpeg')) {
+            if (express.static.mime.lookup(path) === 'text/html') { res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate'); } else { res.setHeader('Cache-Control', 'public, max-age=31536000'); }
         } else {
-            res.setHeader('Cache-Control', 'public, max-age=86400');
+            res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day for HTML and others
         }
     }
 };
