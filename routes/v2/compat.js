@@ -856,6 +856,34 @@ router.post('/user/change-password', async (req, res) => {
     }
 });
 
+router.post('/contact', async (req, res) => {
+    try {
+        const name = String(req.body?.name || '').trim();
+        const email = String(req.body?.email || '').trim();
+        const subject = String(req.body?.subject || '').trim();
+        const message = String(req.body?.message || '').trim();
+        const source = String(req.body?.source || '').trim().toLowerCase();
+
+        if (!name || !email || !message) {
+            return res.status(400).json({ error: 'Ad, e-posta ve mesaj zorunludur.' });
+        }
+
+        const taggedSubject = source
+            ? `[${source}] ${subject || 'Iletisim Formu'}`
+            : (subject || 'Iletisim Formu');
+
+        await query(
+            'INSERT INTO contact_messages (sender_name, sender_email, subject, message) VALUES ($1, $2, $3, $4)',
+            [name, email, taggedSubject, message]
+        );
+
+        res.json({ success: true, message: 'Mesajiniz iletildi.' });
+    } catch (err) {
+        console.error('Public contact error:', err);
+        res.status(500).json({ error: 'Mesaj gonderilemedi.' });
+    }
+});
+
 // POST /api/feedback
 router.post('/feedback', async (req, res) => {
     try {

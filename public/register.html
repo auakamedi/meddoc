@@ -587,7 +587,8 @@
             <div class="brand-logo">
                 <div class="logo-icon">🎓</div>
                 <h1>Açık ve Uzaktan <span>Akademi</span></h1>
-               <div class="hero-text">
+            </div>
+            <div class="hero-text">
                 <h2>Başarıya Giden Yolda<br>İlk Adımı Atın</h2>
                 <p>Türkiye'nin en kapsamlı çıkmış soru ve ders çalışma platformuna ücretsiz kayıt olun. Binlerce soru ve detaya anında erişin.</p>
             </div>
@@ -604,7 +605,6 @@
                     <div class="num" id="stat-users">0</div>
                     <div class="lbl">Kullanıcı</div>
                 </div>
-            </div>
             </div>
         </div>
 
@@ -703,6 +703,43 @@
 
             <div class="login-link">Zaten hesabın var mı? <a href="/login.html">Giriş Yap</a></div>
                     </div>
+            <div style="margin-top: 18px; padding: 18px; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; background: rgba(255,255,255,0.02);">
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
+                <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Kayıt olmadan bize mesaj gönderebilirsiniz. Mesajınız admin panelindeki İletişim Formları ekranında görünür.</p>
+                <form id="guestRegisterContactForm">
+                    <div class="input-group">
+                        <label>Ad Soyad</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="guestRegisterContactName" placeholder="Adınız Soyadınız" required>
+                            <i class="bi bi-person"></i>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>E-posta Adresi</label>
+                        <div class="input-wrapper">
+                            <input type="email" id="guestRegisterContactEmail" placeholder="ornek@email.com" required>
+                            <i class="bi bi-envelope"></i>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Konu</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="guestRegisterContactSubject" placeholder="Konu (isteğe bağlı)">
+                            <i class="bi bi-chat-left-text"></i>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Mesaj</label>
+                        <div class="input-wrapper" style="height: auto;">
+                            <textarea id="guestRegisterContactMessage" placeholder="Mesajınızı yazın" rows="4" required style="width:100%; background:transparent; border:none; color:#fff; padding:16px 50px 16px 18px; resize:vertical; font-family:inherit;"></textarea>
+                            <i class="bi bi-send" style="top: 18px;"></i>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-next" id="guestRegisterContactBtn" style="width: 100%;">
+                        <span id="guestRegisterContactBtnText">Mesaj Gönder</span>
+                    </button>
+                </form>
+            </div>
     </main>
 
     <!-- Global Footer -->
@@ -942,6 +979,47 @@
 
         loadSchools();
         loadStats();
+    </script>
+    <script>
+        document.getElementById('guestRegisterContactForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('guestRegisterContactBtn');
+            const btnText = document.getElementById('guestRegisterContactBtnText');
+            const payload = {
+                name: document.getElementById('guestRegisterContactName').value.trim(),
+                email: document.getElementById('guestRegisterContactEmail').value.trim(),
+                subject: document.getElementById('guestRegisterContactSubject').value.trim(),
+                message: document.getElementById('guestRegisterContactMessage').value.trim(),
+                source: 'register'
+            };
+
+            if (!payload.name || !payload.email || !payload.message) {
+                document.getElementById('errorText').textContent = 'Ad, e-posta ve mesaj zorunludur.';
+                document.getElementById('errorMsg').classList.add('show');
+                return;
+            }
+
+            btn.disabled = true;
+            btnText.textContent = 'Gönderiliyor...';
+
+            try {
+                const res = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Mesaj gonderilemedi.');
+                this.reset();
+                alert(data.message || 'Mesajınız iletildi.');
+            } catch (err) {
+                document.getElementById('errorText').textContent = err.message || 'Mesaj gonderilemedi.';
+                document.getElementById('errorMsg').classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Mesaj Gönder';
+            }
+        });
     </script>
 </body>
 

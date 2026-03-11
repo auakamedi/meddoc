@@ -37,7 +37,6 @@
                     body: JSON.stringify({ email })
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Sifre sifirlama e-postasi gonderilemedi.');
                 document.getElementById('successText').textContent = data.message || 'Yeni sifreniz e-posta adresinize gonderildi.';
                 document.getElementById('successMsg').classList.add('show');
                 document.getElementById('errorMsg').classList.remove('show');
@@ -501,6 +500,44 @@
 
         <div class="divider">veya</div>
 
+        <div style="margin-top: 18px; padding: 18px; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; background: rgba(255,255,255,0.02);">
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
+            <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Giriş yapmadan bize mesaj bırakabilirsiniz. Mesajınız admin panelindeki İletişim Formları bölümüne düşer.</p>
+            <form id="guestContactForm">
+                <div class="input-group">
+                    <label>Ad Soyad</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="guestContactName" placeholder="Adınız Soyadınız" required>
+                        <i class="bi bi-person"></i>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>E-posta Adresi</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="guestContactEmail" placeholder="ornek@email.com" required>
+                        <i class="bi bi-envelope"></i>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Konu</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="guestContactSubject" placeholder="Konu (isteğe bağlı)">
+                        <i class="bi bi-chat-left-text"></i>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Mesaj</label>
+                    <div class="input-wrapper" style="height: auto;">
+                        <textarea id="guestContactMessage" placeholder="Mesajınızı yazın" rows="4" required style="width:100%; background:transparent; border:none; color:#fff; padding:16px 50px 16px 18px; resize:vertical; font-family:inherit;"></textarea>
+                        <i class="bi bi-send" style="top: 18px;"></i>
+                    </div>
+                </div>
+                <button type="submit" class="login-btn" id="guestContactBtn" style="margin-top: 4px;">
+                    <span id="guestContactBtnText">Mesaj Gönder</span>
+                </button>
+            </form>
+        </div>
+
         <div class="register-link">
             Hesabın yok mu? <a href="/register.html">Ücretsiz Kayıt Ol</a>
         </div>
@@ -567,7 +604,6 @@
                 });
 
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Sifre sifirlama e-postasi gonderilemedi.');
                 if (!res.ok) throw new Error(data.error || 'Giriş başarısız');
 
                 localStorage.setItem('token', data.token);
@@ -631,6 +667,51 @@
                 document.getElementById('errorMsg').classList.add('show');
             }
         };
+    </script>
+    <script>
+        document.getElementById('guestContactForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('guestContactBtn');
+            const btnText = document.getElementById('guestContactBtnText');
+            const payload = {
+                name: document.getElementById('guestContactName').value.trim(),
+                email: document.getElementById('guestContactEmail').value.trim(),
+                subject: document.getElementById('guestContactSubject').value.trim(),
+                message: document.getElementById('guestContactMessage').value.trim(),
+                source: 'login'
+            };
+
+            if (!payload.name || !payload.email || !payload.message) {
+                document.getElementById('errorText').textContent = 'Ad, e-posta ve mesaj zorunludur.';
+                document.getElementById('errorMsg').classList.add('show');
+                document.getElementById('successMsg').classList.remove('show');
+                return;
+            }
+
+            btn.disabled = true;
+            btnText.textContent = 'Gönderiliyor...';
+
+            try {
+                const res = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Mesaj gonderilemedi.');
+                this.reset();
+                document.getElementById('successText').textContent = data.message || 'Mesajınız iletildi.';
+                document.getElementById('successMsg').classList.add('show');
+                document.getElementById('errorMsg').classList.remove('show');
+            } catch (err) {
+                document.getElementById('errorText').textContent = err.message || 'Mesaj gonderilemedi.';
+                document.getElementById('errorMsg').classList.add('show');
+                document.getElementById('successMsg').classList.remove('show');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Mesaj Gönder';
+            }
+        });
     </script>
 </body>
 
