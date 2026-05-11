@@ -1,0 +1,91 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260314192356
+Username: Yusuf\Hp
+RunAs User: Yusuf\Hp
+Configuration Name: 
+Machine: YUSUF (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\deploy-prod.ps1
+Process ID: 11536
+PSVersion: 5.1.26100.7920
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7920
+BuildVersion: 10.0.26100.7920
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Sunucuda rollback yedegi hazirlaniyor...
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Dosyalar sunucuya aktariliyor...
+Kopyalaniyor: .env.production
+
+Kopyalaniyor: server-v2.js
+
+Kopyalaniyor: db-v2.js
+
+Kopyalaniyor: schema-v2.sql
+
+Kopyalaniyor: routes\\v2\\compat.js
+
+Kopyalaniyor: scraper\\http-client.js
+
+Kopyalaniyor: scraper\\lolonolo-crawler.js
+
+Kopyalaniyor: scraper\\normalize.js
+
+PS>TerminatingError(): "Kopyalama basarisiz: scraper\\normalize.js"
+>> TerminatingError(): "Kopyalama basarisiz: scraper\\normalize.js"
+Deploy hatasi: Kopyalama basarisiz: scraper\\normalize.js
+Log dosyasi: deploy-logs\deploy-prod-20260314-192356.log
+**********************
+Windows PowerShell transcript end
+End time: 20260314192533
+**********************

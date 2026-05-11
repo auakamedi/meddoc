@@ -1,0 +1,123 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260313022927
+Username: Yusuf\Hp
+RunAs User: Yusuf\Hp
+Configuration Name: 
+Machine: YUSUF (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\deploy-prod.ps1
+Process ID: 9772
+PSVersion: 5.1.26100.7705
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7705
+BuildVersion: 10.0.26100.7705
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Sunucuda rollback yedegi hazirlaniyor...
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Dosyalar sunucuya aktariliyor...
+Kopyalaniyor: .env.production
+
+Kopyalaniyor: db-v2.js
+
+Kopyalaniyor: schema-v2.sql
+
+Kopyalaniyor: routes\\v2\\compat.js
+
+Kopyalaniyor: scraper\\http-client.js
+
+Kopyalaniyor: scraper\\lolonolo-crawler.js
+
+Kopyalaniyor: scraper\\normalize.js
+
+Kopyalaniyor: scripts\\run-scraper-import.js
+
+Kopyalaniyor: services\\lemon-squeezy.js
+
+Kopyalaniyor: public\login.html
+
+Kopyalaniyor: public\register.html
+
+Kopyalaniyor: public\index.html
+
+Kopyalaniyor: public\about.html
+
+Kopyalaniyor: public\distance-selling.html
+
+Kopyalaniyor: public\privacy-policy.html
+
+Kopyalaniyor: public\refund-policy.html
+
+Kopyalaniyor: routes\\v2\\admin.js
+
+Kopyalaniyor: admin-panel\src\pages\Dashboard.jsx
+
+Kopyalaniyor: admin-panel\src\pages\Messages.jsx
+
+Kopyalaniyor: admin-panel\src\pages\Scraper.jsx
+
+Kopyalaniyor: public\admin\index.html
+
+Kopyalaniyor: public\admin\assets\index-CFZV5nIe.js
+
+Kopyalaniyor: public\admin\assets\index-DCz9YXY1.css
+
+Eski admin asset dosyalari siliniyor...
+
+Docker build basliyor...
+
+PS>TerminatingError(): "Uzak komut basarisiz: cd /opt/meddoc && docker compose -f docker-compose.prod.yml build"
+>> TerminatingError(): "Uzak komut basarisiz: cd /opt/meddoc && docker compose -f docker-compose.prod.yml build"
+>> TerminatingError(): "Uzak komut basarisiz: cd /opt/meddoc && docker compose -f docker-compose.prod.yml build"
+Deploy hatasi: Uzak komut basarisiz: cd /opt/meddoc && docker compose -f docker-compose.prod.yml build
+Log dosyasi: deploy-logs\deploy-prod-20260313-022927.log
+**********************
+Windows PowerShell transcript end
+End time: 20260313023220
+**********************

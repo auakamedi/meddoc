@@ -2,6 +2,8 @@ const { slugify } = require('./normalize');
 const { DepartmentSeedSchema } = require('./schemas');
 
 const PHRASE_FIXES = [
+    [/\bAuzefsosyoloji\b/gi, 'Sosyoloji'],
+    [/\bCocukgelisimi\b/gi, 'Çocuk Gelişimi'],
     [/\bOn\s*Lisans\b/gi, 'Ön Lisans'],
     [/\bOnlisans\b/gi, 'Ön Lisans'],
     [/\bLisans\s*Tamamlama\b/gi, 'Lisans Tamamlama'],
@@ -38,6 +40,33 @@ const BLOCKED_SLUG_PATTERNS = [
     /^ingilizce-?$/,
     /^ortak-ders/
 ];
+
+const EXCLUDED_DEPARTMENT_URLS = new Set([
+    'https://lolonolo.com/anadolu-aof/aof-cografi-bilgi-sistemleri-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-elektrik-enerjisi-uretim-iletim-ve-dagitimi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-emlak-yonetimi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-ev-idaresi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-gorsel-iletisim-tasarimi-lisans/',
+    'https://lolonolo.com/anadolu-aof/aof-kulturel-miras-ve-turizm-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-laborant-ve-veteriner-saglik-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-maliye-lisans/',
+    'https://lolonolo.com/anadolu-aof/aof-menkul-kiymetler-ve-sermaye-piyasasi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-perakende-satis-ve-magaza-yonetimi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-radyo-ve-televizyon-programciligi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-saglik-kurumlari-isletmeciligi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-sivil-hava-ulastirma-isletmeciligi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-sosyal-hizmet-lisans/',
+    'https://lolonolo.com/anadolu-aof/aof-sosyal-hizmetler-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-turizm-ve-seyahat-hizmetleri-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-fotografcilik-ve-kameramanlik-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-medya-ve-iletisim-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-tarim-technolojisi-onlisans/',
+    'https://lolonolo.com/anadolu-aof/aof-tarim-teknolojisi-onlisans/',
+    'https://lolonolo.com/auzef/cografi-bilgi-sistemleri-on-lisans-uzaktan/',
+    'https://lolonolo.com/auzef/perakende-satis-ve-magaza-yonetimi-app/',
+    'https://lolonolo.com/auzef/uluslararasi-trade-ve-lojistik-yonetimi-lisans-app/',
+    'https://lolonolo.com/auzef/medya-ve-iletisim-uzaktan-on-lisans-uzaktan/'
+]);
 
 function decodeMojibake(value) {
     let text = String(value || '');
@@ -88,6 +117,27 @@ function normalizeSeedText(value) {
         .trim();
 }
 
+function normalizeSeedText(value) {
+    let text = decodeMojibake(value)
+        .normalize('NFKC')
+        .replace(/\u00a0/g, ' ')
+        .replace(/([a-z\u00e7\u011f\u0131\u00f6\u015f\u00fc])([A-Z\u00c7\u011e\u0130\u00d6\u015e\u00dc])/g, '$1 $2')
+        .replace(/(?:\b[A-Za-z\u00c7\u011e\u0130\u00d6\u015e\u00dc\u00e7\u011f\u0131\u00f6\u015f\u00fc]\b\s*){2,}/g, (match) => match.replace(/\s+/g, ''))
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    for (const [pattern, replacement] of PHRASE_FIXES) {
+        text = text.replace(pattern, replacement);
+    }
+
+    return text
+        .replace(/\(\s+/g, '(')
+        .replace(/\s+\)/g, ')')
+        .replace(/\s+-\s+/g, ' - ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
+
 function prettifySlugPart(part) {
     const map = {
         on: 'Ön',
@@ -123,7 +173,10 @@ function deriveDepartmentNameFromUrl(url, universityKey) {
 }
 
 function shouldDropSeed(url) {
-    const slug = new URL(String(url)).pathname.split('/').filter(Boolean).pop() || '';
+    const normalizedUrl = String(url || '').trim().endsWith('/') ? String(url || '').trim() : `${String(url || '').trim()}/`;
+    if (EXCLUDED_DEPARTMENT_URLS.has(normalizedUrl)) return true;
+
+    const slug = new URL(normalizedUrl).pathname.split('/').filter(Boolean).pop() || '';
     return BLOCKED_SLUG_PATTERNS.some((pattern) => pattern.test(slug));
 }
 
@@ -159,6 +212,7 @@ function canonicalizeDepartmentSeeds(seeds) {
 module.exports = {
     canonicalizeDepartmentSeed,
     canonicalizeDepartmentSeeds,
+    decodeMojibake,
     normalizeSeedText,
     deriveDepartmentNameFromUrl
 };

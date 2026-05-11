@@ -15,6 +15,7 @@ function getConfig() {
         apiKey: process.env.LEMON_SQUEEZY_API_KEY || '',
         storeId: process.env.LEMON_SQUEEZY_STORE_ID || '',
         variantId: process.env.LEMON_SQUEEZY_VARIANT_ID || '',
+        buyUrl: process.env.LEMON_SQUEEZY_BUY_URL || '',
         webhookSecret: process.env.LEMON_SQUEEZY_WEBHOOK_SECRET || '',
         testMode: String(process.env.LEMON_SQUEEZY_TEST_MODE || 'false').toLowerCase() === 'true'
     };
@@ -80,13 +81,53 @@ async function createCheckout({ email, name, userId, redirectUrl }) {
         }
     });
 
-    return response.data?.data;
+    const checkout = response.data?.data;
+    const checkoutTestMode = checkout?.attributes?.test_mode === true;
+    const checkoutStatus = checkout?.attributes?.status || null;
+
+    // Guard against accidentally routing users into Lemon's test checkout while the app is set to live mode.
+    if (!config.testMode && checkoutTestMode) {
+        const err = new Error('Lemon Squeezy variant/product is still in test mode. Publish the live product/variant before enabling premium checkout.');
+        err.statusCode = 502;
+        err.details = { checkoutStatus, variantId: config.variantId };
+        throw err;
+    }
+
+    return checkout;
 }
 
 async function cancelSubscription(subscriptionId) {
     const config = assertCheckoutConfig();
 
-    const response = await api.delete(`/subscriptions/${subscriptionId}`, {
+    const response = await api.patch(`/subscriptions/${subscriptionId}`, {
+        data: {
+            type: 'subscriptions',
+            id: String(subscriptionId),
+            attributes: {
+                cancelled: true
+            }
+        }
+    }, {
+        headers: {
+            Authorization: `Bearer ${config.apiKey}`
+        }
+    });
+
+    return response.data?.data;
+}
+
+async function resumeSubscription(subscriptionId) {
+    const config = assertCheckoutConfig();
+
+    const response = await api.patch(`/subscriptions/${subscriptionId}`, {
+        data: {
+            type: 'subscriptions',
+            id: String(subscriptionId),
+            attributes: {
+                cancelled: false
+            }
+        }
+    }, {
         headers: {
             Authorization: `Bearer ${config.apiKey}`
         }
@@ -113,10 +154,26 @@ function verifyWebhookSignature(rawBody, signature) {
     }
 }
 
+function buildHostedCheckoutUrl({ email, name, userId }) {
+    const { buyUrl } = getConfig();
+    if (!buyUrl) return '';
+
+    const url = new URL(buyUrl);
+    if (email) url.searchParams.set('checkout[email]', String(email));
+    if (name) url.searchParams.set('checkout[name]', String(name));
+    if (userId !== undefined && userId !== null) {
+        url.searchParams.set('checkout[custom][user_id]', String(userId));
+    }
+
+    return url.toString();
+}
+
 module.exports = {
+    buildHostedCheckoutUrl,
     cancelSubscription,
     createCheckout,
     getConfig,
+    resumeSubscription,
     verifyWebhookSignature
 };
 

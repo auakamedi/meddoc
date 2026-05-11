@@ -52,7 +52,17 @@ function normalizeExamType(value) {
 function normalizeAcademicYear(value) {
     const text = String(value || '');
     const match = text.match(/(20\d{2})\s*[-/]\s*(\d{2,4})/);
-    if (!match) return null;
+    if (!match) {
+        const singleYearMatch = text.match(/\b(20\d{2})\b/);
+        if (!singleYearMatch) return null;
+
+        const year = Number(singleYearMatch[1]);
+        return {
+            exam_year_label: String(year),
+            exam_year_start: year,
+            exam_year_end: year
+        };
+    }
 
     const start = Number(match[1]);
     let end = Number(match[2]);
@@ -80,6 +90,31 @@ function cleanInlineQuestionText(value) {
         .replace(/([0-9])([A-ZÇĞİÖŞÜa-zçğıöşü])/g, '$1 $2')
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+function applyKnownQuestionSpacingFixes(value) {
+    return String(value || '')
+        .replace(/s\u0131kger\u00e7ekle\u015fir/giu, 's\u0131k ger\u00e7ekle\u015fir')
+        .replace(/hi\u00e7birzaman/giu, 'hi\u00e7bir zaman')
+        .replace(/nezamand\u0131r/giu, 'ne zamand\u0131r')
+        .replace(/sa\u011fl\u0131kg\u00fcvences/giu, 'sa\u011fl\u0131k g\u00fcvences')
+        .replace(/ilerledik\u00e7esa\u011fl\u0131k/giu, 'ilerledik\u00e7e sa\u011fl\u0131k')
+        .replace(/olanlar\u0131ny\u00fczdes/giu, 'olanlar\u0131n y\u00fczdes')
+        .replace(/bo\u015flu\u011fauygun/giu, 'bo\u015flu\u011fa uygun');
+}
+
+function cleanInlineQuestionText(value) {
+    return applyKnownQuestionSpacingFixes(
+        String(value || '')
+            .replace(/\r/g, '')
+            .replace(/\u00a0/g, ' ')
+            .replace(/([A-Za-z\u00c7\u011e\u0130\u00d6\u015e\u00dc\u00e7\u011f\u0131\u00f6\u015f\u00fc]+)([’'](?:n\u0131n|nin|nun|n\u00fcn|na|ne|da|de|ta|te|dan|den))([A-Za-z\u00c7\u011e\u0130\u00d6\u015e\u00dc\u00e7\u011f\u0131\u00f6\u015f\u00fc])/gu, '$1$2 $3')
+            .replace(/([a-z\u00e7\u011f\u0131\u00f6\u015f\u00fc])([A-Z\u00c7\u011e\u0130\u00d6\u015e\u00dc])/g, '$1 $2')
+            .replace(/([A-Z\u00c7\u011e\u0130\u00d6\u015e\u00dca-z\u00e7\u011f\u0131\u00f6\u015f\u00fc])([0-9])/g, '$1 $2')
+            .replace(/([0-9])([A-Z\u00c7\u011e\u0130\u00d6\u015e\u00dca-z\u00e7\u011f\u0131\u00f6\u015f\u00fc])/g, '$1 $2')
+            .replace(/\s+/g, ' ')
+            .trim()
+    );
 }
 
 function buildExamTitle(label, yearLabel) {

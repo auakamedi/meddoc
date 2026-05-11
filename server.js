@@ -1,4 +1,4 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const cors = require('cors');
@@ -40,9 +40,35 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false
 }));
 
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 200, message: { error: 'Çok fazla istek. Lütfen bekleyin.' } }));
-app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: 'Çok fazla giriş denemesi.' } }));
-app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Çok fazla kayıt denemesi.' } }));
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 200,
+    skip: (req) => req.path.startsWith('/v1/admin'),
+    message: { error: 'Cok fazla istek. Lutfen bekleyin.' }
+});
+const authLoginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 8,
+    message: { error: 'Cok fazla giris denemesi.' }
+});
+const authRegisterLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: { error: 'Cok fazla kayit denemesi.' }
+});
+
+app.use((req, res, next) => {
+    if (req.path.startsWith('/api/auth/') || req.path === '/api/v1/auth/login') {
+        return authLoginLimiter(req, res, next);
+    }
+    if (req.path === '/api/register' || req.path === '/api/v1/auth/register') {
+        return authRegisterLimiter(req, res, next);
+    }
+    if (req.path.startsWith('/api/')) {
+        return apiLimiter(req, res, next);
+    }
+    return next();
+});
 
 let maintenanceCache = { value: false, checkedAt: 0 };
 app.use(async (req, res, next) => {
@@ -58,9 +84,9 @@ app.use(async (req, res, next) => {
         }
         if (!maintenanceCache.value) return next();
         if (req.path.startsWith('/api/')) {
-            return res.status(503).json({ error: 'Sistem bakım modunda. Lütfen daha sonra tekrar deneyin.' });
+            return res.status(503).json({ error: 'Sistem bakÄ±m modunda. LÃ¼tfen daha sonra tekrar deneyin.' });
         }
-        return res.status(503).send('Sistem bakım modunda. Lütfen daha sonra tekrar deneyin.');
+        return res.status(503).send('Sistem bakÄ±m modunda. LÃ¼tfen daha sonra tekrar deneyin.');
     } catch (err) {
         return next();
     }
@@ -80,6 +106,10 @@ app.use('/api/v1/study', require('./routes/v2/study'));
 app.use('/api/v1/admin', require('./routes/v2/admin'));
 app.use('/api', require('./routes/v2/compat'));
 
+app.get('/admin.html', (req, res) => {
+    res.redirect(301, '/admin');
+});
+
 app.use('/admin', (req, res, next) => {
     if (req.path.includes('.')) return next();
     res.sendFile(path.join(publicDir, 'admin', 'index.html'));
@@ -94,7 +124,7 @@ app.use((req, res, next) => {
 
 app.use((err, req, res, next) => {
     console.error('Error:', err.message);
-    res.status(500).json({ error: 'Sunucu hatası.' });
+    res.status(500).json({ error: 'Sunucu hatasÄ±.' });
 });
 
 async function start() {
@@ -103,13 +133,14 @@ async function start() {
         const { startSubscriptionCron } = require('./cron/subscription');
         startSubscriptionCron();
         app.listen(PORT, () => {
-            console.log(`\nAçık ve Uzaktan Akademi V2`);
+            console.log(`\nAÃ§Ä±k ve Uzaktan Akademi V2`);
             console.log(`   http://localhost:${PORT}\n`);
         });
     } catch (e) {
-        console.error('Başlatma hatası:', e);
+        console.error('BaÅŸlatma hatasÄ±:', e);
         process.exit(1);
     }
 }
 
 start();
+

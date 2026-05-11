@@ -1,0 +1,214 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260315150413
+Username: Yusuf\Hp
+RunAs User: Yusuf\Hp
+Configuration Name: 
+Machine: YUSUF (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\deploy-prod.ps1
+Process ID: 5908
+PSVersion: 5.1.26100.7920
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7920
+BuildVersion: 10.0.26100.7920
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Sunucuda rollback yedegi hazirlaniyor...
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Dosyalar sunucuya aktariliyor...
+Kopyalaniyor: .env.production
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: config.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: server-v2.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: db-v2.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: schema-v2.sql
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: routes\\v2\\compat.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: scraper\\http-client.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: scraper\\lolonolo-crawler.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: scraper\\normalize.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: scraper\\schemas.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: scraper\\seed-canonicalizer.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: scripts\\run-scraper-import.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: cron\\subscription.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: services\\admin-security.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: services\\lemon-squeezy.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: services\\backup.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\login.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\register.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\index.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\about.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\distance-selling.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\privacy-policy.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\refund-policy.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\js\security-shield.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: routes\\v2\\admin.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: admin-panel\src\App.jsx
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: admin-panel\src\pages\Dashboard.jsx
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: admin-panel\src\pages\Messages.jsx
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: admin-panel\src\pages\Scraper.jsx
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: admin-panel\src\pages\Settings.jsx
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: admin-panel\src\pages\Subscriptions.jsx
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\admin\index.html
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\admin\assets\index-Cb4sYs6q.js
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Kopyalaniyor: public\admin\assets\index-DAto4IMn.css
+  [?] Help [?] Help (default is "N"): (default is "N"):
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Eski admin asset dosyalari siliniyor...
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Docker build basliyor...
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Migration calistiriliyor...
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Container'lar yeniden ayaga kaldiriliyor...
+  [?] Help [?] Help (default is "N"): (default is "N"):
+Servislerin toparlanmasi bekleniyor...
+Health check yapiliyor...
+OK: https://xn--akveuzaktan-m9a67g.com/healthz
+OK: https://xn--akveuzaktan-m9a67g.com/readyz
+Temel sayfa kontrolleri yapiliyor...
+OK: https://xn--akveuzaktan-m9a67g.com/admin/scraper
+OK: https://xn--akveuzaktan-m9a67g.com/login.html
+OK: https://xn--akveuzaktan-m9a67g.com/register.html
+Deploy tamamlandi.
+Kontrol edildi:
+https://xn--akveuzaktan-m9a67g.com/healthz
+https://xn--akveuzaktan-m9a67g.com/readyz
+https://xn--akveuzaktan-m9a67g.com/admin/scraper
+https://xn--akveuzaktan-m9a67g.com/login.html
+https://xn--akveuzaktan-m9a67g.com/register.html
+Log dosyasi: deploy-logs\deploy-prod-20260315-150413.log
+**********************
+Windows PowerShell transcript end
+End time: 20260315150744
+**********************

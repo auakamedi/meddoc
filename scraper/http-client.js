@@ -8,6 +8,8 @@ function createScraperHttpClient(options = {}) {
     const timeout = options.timeoutMs || 30000;
     const retries = options.retries ?? 2;
     const retryDelayMs = options.retryDelayMs ?? 1000;
+    const minDelayMs = options.minDelayMs ?? 1200;
+    let lastRequestAt = 0;
 
     const client = axios.create({
         timeout,
@@ -19,26 +21,57 @@ function createScraperHttpClient(options = {}) {
         maxRedirects: 5
     });
 
-    async function fetchHtml(url) {
+    async function fetch(url, config = {}) {
         let lastError = null;
 
         for (let attempt = 0; attempt <= retries; attempt += 1) {
             try {
-                const response = await client.get(url);
-                return response.data;
+                const now = Date.now();
+                const waitMs = Math.max(0, lastRequestAt + minDelayMs - now);
+                if (waitMs > 0) await sleep(waitMs);
+
+                const response = await client.get(url, config);
+                lastRequestAt = Date.now();
+                return response;
             } catch (error) {
                 lastError = error;
                 if (attempt === retries) break;
-                await sleep(retryDelayMs * (attempt + 1));
+
+                const status = Number(error?.response?.status || 0);
+                const retryAfterHeader = error?.response?.headers?.['retry-after'];
+                const retryAfterSeconds = Number.parseInt(retryAfterHeader, 10);
+                const backoffMs = status === 429
+                    ? (Number.isFinite(retryAfterSeconds) ? retryAfterSeconds * 1000 : retryDelayMs * 8 * (attempt + 1))
+                    : retryDelayMs * (attempt + 1);
+
+                await sleep(backoffMs);
             }
         }
 
         throw lastError;
     }
 
+    async function fetchHtml(url, config = {}) {
+        const response = await fetch(url, config);
+        return response.data;
+    }
+
+    async function fetchJson(url, config = {}) {
+        const response = await fetch(url, {
+            ...config,
+            headers: {
+                Accept: 'application/json, text/plain;q=0.9, */*;q=0.8',
+                ...(config.headers || {})
+            }
+        });
+        return response.data;
+    }
+
     return {
         client,
-        fetchHtml
+        fetch,
+        fetchHtml,
+        fetchJson
     };
 }
 

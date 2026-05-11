@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/v1/admin/
+Disallow: /api/v2/admin/
+Disallow: /api/admin/
+
+Sitemap: https://xn--akveuzaktan-m9a67g.com/sitemap.xml
+Host: xn--akveuzaktan-m9a67g.com

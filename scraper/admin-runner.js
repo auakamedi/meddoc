@@ -1,11 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const RUNTIME_DIR = path.join(__dirname, '.runtime');
 const JOB_FILE = path.join(RUNTIME_DIR, 'scraper-job.json');
 const LOG_FILE = path.join(RUNTIME_DIR, 'scraper-run.log');
 const ERR_FILE = path.join(RUNTIME_DIR, 'scraper-run.err');
+const STOP_FILE = path.join(RUNTIME_DIR, 'scraper-stop.json');
 
 function ensureRuntimeDir() {
     fs.mkdirSync(RUNTIME_DIR, { recursive: true });
@@ -35,6 +36,21 @@ function saveJobState(state) {
 function clearJobState() {
     try {
         fs.unlinkSync(JOB_FILE);
+    } catch { }
+}
+
+function getStopRequest() {
+    return readJson(STOP_FILE, null);
+}
+
+function saveStopRequest(payload) {
+    ensureRuntimeDir();
+    writeJson(STOP_FILE, payload);
+}
+
+function clearStopRequest() {
+    try {
+        fs.unlinkSync(STOP_FILE);
     } catch { }
 }
 
@@ -71,6 +87,8 @@ function startManagedScraper(options = {}) {
         throw error;
     }
 
+    clearStopRequest();
+    clearLogs();
     const logFd = fs.openSync(LOG_FILE, 'a');
     const errFd = fs.openSync(ERR_FILE, 'a');
     const child = spawn(process.execPath, [path.join(__dirname, '..', 'scripts', 'run-scraper-import.js')], {
@@ -97,19 +115,48 @@ function startManagedScraper(options = {}) {
     return state;
 }
 
+function stopProcessTree(pid) {
+    if (!pid || !Number.isInteger(pid)) return false;
+
+    if (process.platform === 'win32') {
+        const result = spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+            windowsHide: true,
+            stdio: 'ignore'
+        });
+        return result.status === 0;
+    }
+
+    try {
+        process.kill(-pid, 'SIGTERM');
+        return true;
+    } catch {
+        try {
+            process.kill(pid, 'SIGTERM');
+            return true;
+        } catch {
+            return false;
+        }
+    }
+}
+
 function stopManagedScraper() {
     const state = getJobState();
     if (!state || !isProcessRunning(state.pid)) {
         clearJobState();
+        clearStopRequest();
         return { stopped: false };
     }
 
-    try {
-        process.kill(state.pid, 'SIGTERM');
-    } catch { }
+    saveStopRequest({
+        pid: state.pid,
+        requestedAt: new Date().toISOString()
+    });
 
     clearJobState();
-    return { stopped: true, pid: state.pid };
+    return {
+        stopped: stopProcessTree(state.pid),
+        pid: state.pid
+    };
 }
 
 function readLogTail(filePath, limit = 200) {
@@ -137,5 +184,8 @@ module.exports = {
     stopManagedScraper,
     readLogTail,
     clearLogs,
-    clearJobState
+    clearJobState,
+    STOP_FILE,
+    getStopRequest,
+    clearStopRequest
 };

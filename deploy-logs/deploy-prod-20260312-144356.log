@@ -1,0 +1,31 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260312144356
+Username: Yusuf\Hp
+RunAs User: Yusuf\Hp
+Configuration Name: 
+Machine: YUSUF (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\deploy-prod.ps1
+Process ID: 6400
+PSVersion: 5.1.26100.7705
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7705
+BuildVersion: 10.0.26100.7705
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Sunucuda rollback yedegi hazirlaniyor...
+
+PS>TerminatingError(): "Exception calling "Substring" with "2" argument(s): "Uzunluk sıfırdan küçük olamaz.
+Parametre adı: length""
+>> TerminatingError(Invoke-Step): "Exception calling "Substring" with "2" argument(s): "Uzunluk sıfırdan küçük olamaz.
+Parametre adı: length""
+Deploy hatasi: Exception calling "Substring" with "2" argument(s): "Uzunluk sıfırdan küçük olamaz.
+Parametre adı: length"
+Log dosyasi: deploy-logs\deploy-prod-20260312-144356.log
+**********************
+Windows PowerShell transcript end
+End time: 20260312144358
+**********************

@@ -1,12 +1,15 @@
 ﻿const express = require('express');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
+const { config } = require('../../config');
 const { authMiddleware, adminMiddleware } = require('../../middleware/v2/auth');
 const { query, pool } = require('../../db-v2');
+const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
-const { createBackup, listBackups, restoreBackup, BACKUP_KEEP_COUNT } = require('../../services/backup');
+const { createBackup, createBackupArchiveStream, getBackupById, listBackups, restoreBackup, BACKUP_KEEP_COUNT } = require('../../services/backup');
 const {
     LOG_FILE,
     ERR_FILE,
@@ -18,12 +21,125 @@ const {
     clearLogs,
     clearJobState
 } = require('../../scraper/admin-runner');
+const {
+    createOtpauthUrl,
+    randomBase32Secret,
+    verifyTotpToken,
+    writeAdminAuditLog
+} = require('../../services/admin-security');
+
+const STALE_SCRAPER_RUN_MESSAGE = 'Scraper runtime oturumu bulunamadi; kosu stale olarak kapatildi.';
+
+function generateTemporaryPassword(length = 10) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    const bytes = crypto.randomBytes(length);
+    let output = '';
+    for (let i = 0; i < length; i += 1) {
+        output += alphabet[bytes[i] % alphabet.length];
+    }
+    return output;
+}
+
+async function attachAdminMessageReplies(messages = []) {
+    const messageIds = [...new Set(messages.map((item) => item.id).filter(Boolean))];
+    if (!messageIds.length) return messages;
+
+    const repliesResult = await query(`
+        SELECT id, message_id, sender_type, sender_user_id, body, read_at, created_at
+        FROM contact_message_replies
+        WHERE message_id = ANY($1)
+        ORDER BY created_at ASC
+    `, [messageIds]).catch(() => ({ rows: [] }));
+
+    const repliesByMessageId = new Map();
+    for (const reply of repliesResult.rows) {
+        const list = repliesByMessageId.get(reply.message_id) || [];
+        list.push(reply);
+        repliesByMessageId.set(reply.message_id, list);
+    }
+
+    return messages.map((message) => ({
+        ...message,
+        replies: repliesByMessageId.get(message.id) || []
+    }));
+}
 
 router.use(authMiddleware, adminMiddleware);
+
+router.use((req, res, next) => {
+    const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+    if (!isMutation) return next();
+
+    res.on('finish', () => {
+        writeAdminAuditLog({
+            req,
+            adminUserId: req.user?.id || req.user?.userId || null,
+            action: `admin_${req.method.toLowerCase()}_${req.path.replace(/[/:]+/g, '_').replace(/^_+|_+$/g, '') || 'root'}`,
+            targetType: 'admin_route',
+            targetId: req.params?.id || null,
+            statusCode: res.statusCode
+        });
+    });
+
+    return next();
+});
 
 function parsePage(v, fallback) {
     const n = parseInt(v, 10);
     return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function getRuntimeScraperJob() {
+    const job = getJobState();
+    return job && isProcessRunning(job.pid) ? job : null;
+}
+
+async function getLatestRunningScrapeRun() {
+    const result = await query(`
+        SELECT id, source_name, mode, status, started_at, finished_at, summary, error_message
+        FROM scrape_runs
+        WHERE status = 'running'
+        ORDER BY started_at DESC
+        LIMIT 1
+    `).catch(() => ({ rows: [] }));
+    return result.rows[0] || null;
+}
+
+async function cancelStaleScrapeRun(runId, message) {
+    if (!runId) return;
+    await query(`
+        UPDATE scrape_runs
+        SET status = 'cancelled',
+            finished_at = NOW()
+        WHERE id = $1
+          AND status = 'running'
+    `, [runId]).catch(() => { });
+}
+
+function sanitizeScrapeRun(row) {
+    if (!row) return null;
+    if (row.error_message === STALE_SCRAPER_RUN_MESSAGE) {
+        return { ...row, error_message: null };
+    }
+    return row;
+}
+
+async function reconcileScraperState() {
+    const activeJob = getRuntimeScraperJob();
+    if (activeJob) {
+        return {
+            active_job: activeJob,
+            active_run: await getLatestRunningScrapeRun()
+        };
+    }
+
+    clearJobState();
+    const runningRun = await getLatestRunningScrapeRun();
+    if (!runningRun) {
+        return { active_job: null, active_run: null };
+    }
+    await cancelStaleScrapeRun(runningRun.id, STALE_SCRAPER_RUN_MESSAGE);
+    return { active_job: null, active_run: null };
 }
 
 function ensureUploadsDir() {
@@ -83,6 +199,10 @@ async function verifyAdminCredentials(client, adminId, email, password) {
 
 function normalizePlan(value) {
     return String(value || 'free').toLowerCase() === 'premium' ? 'premium' : 'free';
+}
+
+function normalizeRole(value) {
+    return String(value || 'user').trim().toLowerCase() === 'admin' ? 'admin' : 'user';
 }
 
 async function getPremiumPlanId(client) {
@@ -177,11 +297,32 @@ async function getEffectivePlan(client, userId) {
 // DASHBOARD
 router.get('/dashboard/metrics', async (req, res) => {
     try {
-        const [totalUsers, activePremium, todayRegs, monthlyRevenue, totalQuestions, totalExams, unreadMessages] = await Promise.all([
+        const [totalUsers, activePremium, todayRegs, totalQuestions, totalExams, unreadMessages] = await Promise.all([
             query('SELECT COUNT(*)::int AS count FROM users'),
-            query("SELECT COUNT(*)::int AS count FROM subscriptions WHERE status = 'active' AND end_date > NOW()"),
-            query("SELECT COUNT(*)::int AS count FROM users WHERE created_at >= CURRENT_DATE"),
-            query("SELECT COALESCE(SUM(CAST(paid_price AS DECIMAL)), 0) AS rev FROM payments WHERE status = 'SUCCESS' AND created_at >= date_trunc('month', NOW())"),
+            query(`
+                SELECT COUNT(DISTINCT premium_users.user_id)::int AS count
+                FROM (
+                    SELECT user_id
+                    FROM subscriptions
+                    WHERE end_date > NOW()
+                      AND COALESCE(LOWER(status), 'active') <> 'expired'
+
+                    UNION
+
+                    SELECT user_id
+                    FROM user_subscriptions
+                    WHERE expires_at > NOW()
+                      AND COALESCE(LOWER(status), 'active') <> 'expired'
+                ) premium_users
+            `),
+            query(`
+                SELECT COUNT(*)::int AS count
+                FROM users
+                WHERE (created_at AT TIME ZONE 'Europe/Istanbul')
+                    >= date_trunc('day', NOW() AT TIME ZONE 'Europe/Istanbul')
+                  AND (created_at AT TIME ZONE 'Europe/Istanbul')
+                    < date_trunc('day', NOW() AT TIME ZONE 'Europe/Istanbul') + INTERVAL '1 day'
+            `),
             query('SELECT COUNT(*)::int AS count FROM questions'),
             query('SELECT COUNT(*)::int AS count FROM exams'),
             query("SELECT COUNT(*)::int AS count FROM contact_messages WHERE status = 'unread'")
@@ -191,7 +332,6 @@ router.get('/dashboard/metrics', async (req, res) => {
             totalUsers: totalUsers.rows[0].count,
             activePremium: activePremium.rows[0].count,
             todayRegistrations: todayRegs.rows[0].count,
-            monthlyRevenue: Number(monthlyRevenue.rows[0].rev || 0),
             totalQuestions: totalQuestions.rows[0].count,
             totalExams: totalExams.rows[0].count,
             unreadMessages: unreadMessages.rows[0].count
@@ -223,15 +363,21 @@ router.get('/users', async (req, res) => {
                 u.id, u.email, u.first_name, u.last_name, u.role, u.is_active, u.created_at, u.last_login,
                 uni.name AS university_name,
                 dep.name AS department_name,
-                CASE WHEN s_legacy.id IS NOT NULL OR s_v2.id IS NOT NULL THEN 'premium' ELSE 'free' END AS plan,
+                CASE
+                    WHEN s_legacy.id IS NOT NULL OR s_v2.id IS NOT NULL THEN 'premium'
+                    ELSE 'free'
+                END AS plan,
                 u.university_id,
                 u.department_id
             FROM users u
             LEFT JOIN universities uni ON uni.id = u.university_id
             LEFT JOIN departments dep ON dep.id = u.department_id
             LEFT JOIN LATERAL (
-                SELECT id FROM subscriptions
-                WHERE user_id = u.id AND status = 'active' AND end_date > NOW()
+                SELECT id
+                FROM subscriptions
+                WHERE user_id = u.id
+                  AND end_date > NOW()
+                  AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
                 ORDER BY end_date DESC
                 LIMIT 1
             ) s_legacy ON true
@@ -290,14 +436,15 @@ router.post('/users', async (req, res) => {
     const client = await pool.connect();
     try {
         const {
-            email, password, first_name, last_name, plan = 'free',
+            email, password, first_name, last_name, role = 'user', plan = 'free',
             university_id = null, department_id = null
         } = req.body || {};
+        const normalizedPassword = String(password || '').trim();
 
-        if (!email || !password || !first_name || !last_name) {
+        if (!email || !normalizedPassword || !first_name || !last_name) {
             return res.status(400).json({ error: 'E-posta, \u015fifre, ad ve soyad zorunludur.' });
         }
-        if (String(password).length < 6) {
+        if (normalizedPassword.length < 6) {
             return res.status(400).json({ error: '\u015eifre en az 6 karakter olmal\u0131d\u0131r.' });
         }
 
@@ -309,12 +456,13 @@ router.post('/users', async (req, res) => {
             return res.status(409).json({ error: 'Bu e-posta zaten kay\u0131tl\u0131.' });
         }
 
-        const hash = await bcrypt.hash(password, 10);
+        const hash = await bcrypt.hash(normalizedPassword, 10);
+        const normalizedRole = normalizeRole(role);
         const inserted = await client.query(`
             INSERT INTO users (email, password_hash, first_name, last_name, role, university_id, department_id, is_active)
-            VALUES ($1, $2, $3, $4, 'user', $5, $6, true)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, true)
             RETURNING id
-        `, [email, hash, first_name, last_name, university_id || null, department_id || null]);
+        `, [email, hash, first_name, last_name, normalizedRole, university_id || null, department_id || null]);
 
         await syncUserPlanWithClient(client, inserted.rows[0].id, plan);
         const effectivePlan = await getEffectivePlan(client, inserted.rows[0].id);
@@ -338,21 +486,23 @@ router.put('/users/:id', async (req, res) => {
     try {
         const id = req.params.id;
         const {
-            email, first_name, last_name, plan, university_id, department_id, is_active
+            email, first_name, last_name, role, plan, university_id, department_id, is_active
         } = req.body || {};
 
         await client.query('BEGIN');
 
+        const normalizedRole = role === undefined ? undefined : normalizeRole(role);
         await client.query(`
             UPDATE users
             SET email = COALESCE($2, email),
                 first_name = COALESCE($3, first_name),
                 last_name = COALESCE($4, last_name),
-                university_id = $5,
-                department_id = $6,
-                is_active = COALESCE($7, is_active)
+                role = COALESCE($5, role),
+                university_id = $6,
+                department_id = $7,
+                is_active = COALESCE($8, is_active)
             WHERE id = $1
-        `, [id, email || null, first_name || null, last_name || null, university_id || null, department_id || null, is_active]);
+        `, [id, email || null, first_name || null, last_name || null, normalizedRole, university_id || null, department_id || null, is_active]);
 
         if (plan !== undefined) {
             await syncUserPlanWithClient(client, id, plan);
@@ -383,17 +533,55 @@ router.put('/users/:id/toggle-status', async (req, res) => {
 });
 
 router.put('/users/:id/reset-password', async (req, res) => {
+    const client = await pool.connect();
     try {
-        const { new_password } = req.body || {};
-        if (!new_password || String(new_password).length < 6) {
-            return res.status(400).json({ error: 'Yeni sifre en az 6 karakter olmalidir.' });
+        if (!hasMailConfig()) {
+            return res.status(500).json({ error: 'SMTP ayarlari eksik. Sifre e-postasi gonderilemedi.' });
         }
-        const hash = await bcrypt.hash(new_password, 10);
-        await query('UPDATE users SET password_hash = $2 WHERE id = $1', [req.params.id, hash]);
-        res.json({ success: true });
+
+        const result = await client.query(`
+            SELECT id, email, first_name, last_name, role, is_active
+            FROM users
+            WHERE id = $1
+            LIMIT 1
+        `, [req.params.id]);
+        const user = result.rows[0];
+        if (!user) {
+            return res.status(404).json({ error: 'Kullanici bulunamadi.' });
+        }
+        if (!user.is_active) {
+            return res.status(400).json({ error: 'Askidaki kullaniciya sifre e-postasi gonderilemez.' });
+        }
+
+        const temporaryPassword = generateTemporaryPassword();
+        const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+        const loginUrl = user.role === 'admin'
+            ? `${config.baseUrl || 'http://localhost:3000'}/admin`
+            : `${config.baseUrl || 'http://localhost:3000'}/login.html`;
+        const appName = user.role === 'admin'
+            ? 'Acik ve Uzaktan Akademi Admin Paneli'
+            : 'Acik ve Uzaktan Akademi';
+
+        await client.query('BEGIN');
+        await client.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, passwordHash]);
+        await sendPasswordResetEmail({
+            to: user.email,
+            temporaryPassword,
+            appName,
+            loginUrl
+        });
+        await client.query('COMMIT');
+
+        res.json({ success: true, emailed: true, email: user.email });
     } catch (err) {
+        await client.query('ROLLBACK').catch(() => { });
         console.error('Reset password error:', err);
+        if (err && err.code === 'EAUTH') {
+            return res.status(500).json({ error: 'SMTP giris bilgileri gecersiz. Mail ayarlari duzeltilmeden sifre e-postasi gonderilemez.' });
+        }
         res.status(500).json({ error: 'Sifre sifirlanamadi.' });
+    } finally {
+        client.release();
     }
 });
 
@@ -480,7 +668,13 @@ router.get('/subscriptions', async (req, res) => {
         const [list, count] = await Promise.all([
             query(`
                 SELECT
-                    s.id, s.user_id, s.plan, s.status, s.start_date, s.end_date, s.created_at,
+                    s.id, s.user_id, s.plan,
+                    CASE
+                        WHEN s.end_date IS NOT NULL AND s.end_date <= NOW() THEN 'expired'
+                        WHEN s.end_date IS NOT NULL AND s.end_date > NOW() THEN 'active'
+                        ELSE s.status
+                    END AS status,
+                    s.start_date, s.end_date, s.created_at,
                     u.first_name, u.last_name, u.email
                 FROM subscriptions s
                 JOIN users u ON u.id = s.user_id
@@ -509,13 +703,69 @@ router.put('/subscriptions/:id', async (req, res) => {
         await query(`
             UPDATE subscriptions
             SET status = COALESCE($2, status),
-                end_date = COALESCE($3, end_date)
+                start_date = CASE
+                    WHEN $2 = 'active' AND $3::timestamptz IS NOT NULL THEN NOW()
+                    ELSE start_date
+                END,
+                end_date = COALESCE($3::timestamptz, end_date),
+                auto_renew = CASE
+                    WHEN $2 = 'cancelled' THEN false
+                    WHEN $2 = 'active' THEN true
+                    ELSE auto_renew
+                END,
+                user_cancelled = CASE
+                    WHEN $2 = 'cancelled' THEN true
+                    WHEN $2 = 'active' THEN false
+                    ELSE user_cancelled
+                END,
+                cancelled_at = CASE
+                    WHEN $2 = 'cancelled' THEN COALESCE(cancelled_at, NOW())
+                    WHEN $2 = 'active' THEN NULL
+                    ELSE cancelled_at
+                END
             WHERE id = $1
         `, [id, status || null, end_date || null]);
         res.json({ success: true });
     } catch (err) {
         console.error('Update subscription error:', err);
         res.status(500).json({ error: 'Abonelik guncellenemedi.' });
+    }
+});
+
+router.delete('/subscriptions/:id', async (req, res) => {
+    try {
+        const id = req.params.id;
+        const existing = await query(`
+            SELECT id, user_id, status, end_date
+            FROM subscriptions
+            WHERE id = $1
+            LIMIT 1
+        `, [id]);
+
+        const subscription = existing.rows[0];
+        if (!subscription) {
+            return res.status(404).json({ error: 'Abonelik bulunamadi.' });
+        }
+
+        const isExpired = subscription.status === 'expired'
+            || (subscription.end_date && new Date(subscription.end_date).getTime() <= Date.now());
+
+        if (!isExpired) {
+            return res.status(400).json({ error: 'Yalnizca suresi dolmus abonelikler silinebilir.' });
+        }
+
+        await query('DELETE FROM subscriptions WHERE id = $1', [id]);
+        await query(`
+            DELETE FROM user_subscriptions
+            WHERE user_id = $1
+              AND status = 'expired'
+              AND expires_at <= NOW()
+        `, [subscription.user_id]).catch(() => { });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Delete subscription error:', err);
+        res.status(500).json({ error: 'Abonelik silinemedi.' });
     }
 });
 
@@ -549,7 +799,11 @@ router.put('/settings', async (req, res) => {
 router.get('/profile', async (req, res) => {
     try {
         const adminId = req.user.id || req.user.userId;
-        const result = await query('SELECT id, email, first_name, last_name, role FROM users WHERE id = $1', [adminId]);
+        const result = await query(`
+            SELECT id, email, first_name, last_name, role, admin_two_factor_enabled, admin_two_factor_confirmed_at
+            FROM users
+            WHERE id = $1
+        `, [adminId]);
         if (!result.rows.length) return res.status(404).json({ error: 'Admin bulunamadi.' });
         res.json(result.rows[0]);
     } catch (err) {
@@ -575,7 +829,6 @@ router.put('/profile', async (req, res) => {
             if (!current_password) return res.status(400).json({ error: 'Mevcut sifre zorunludur.' });
             const ok = await bcrypt.compare(current_password, admin.password_hash);
             if (!ok) return res.status(400).json({ error: 'Mevcut sifre hatali.' });
-            return res.status(400).json({ error: 'Yeni sifre en az 6 karakter olmalidir.' });
             const newHash = await bcrypt.hash(new_password, 10);
             await query('UPDATE users SET password_hash = $2 WHERE id = $1', [adminId, newHash]);
         }
@@ -593,6 +846,198 @@ router.put('/profile', async (req, res) => {
     } catch (err) {
         console.error('Update admin profile error:', err);
         res.status(500).json({ error: 'Admin profili guncellenemedi.' });
+    }
+});
+
+router.get('/security', async (req, res) => {
+    try {
+        const adminId = req.user.id || req.user.userId;
+        const [profileResult, auditCountResult] = await Promise.all([
+            query(`
+                SELECT admin_two_factor_enabled, admin_two_factor_confirmed_at
+                FROM users
+                WHERE id = $1
+                LIMIT 1
+            `, [adminId]),
+            query('SELECT COUNT(*)::int AS count FROM admin_audit_logs')
+        ]);
+        const profile = profileResult.rows[0] || {};
+        res.json({
+            two_factor_enabled: Boolean(profile.admin_two_factor_enabled),
+            two_factor_confirmed_at: profile.admin_two_factor_confirmed_at || null,
+            allowlist_enabled: config.adminIpAllowlist.length > 0,
+            allowlist_entries: config.adminIpAllowlist,
+            audit_log_count: auditCountResult.rows[0]?.count || 0
+        });
+    } catch (err) {
+        console.error('Security state error:', err);
+        res.status(500).json({ error: 'Guvenlik durumu alinamadi.' });
+    }
+});
+
+router.post('/security/2fa/setup', async (req, res) => {
+    try {
+        const adminId = req.user.id || req.user.userId;
+        const result = await query(`
+            SELECT id, email, admin_two_factor_secret, admin_two_factor_enabled
+            FROM users
+            WHERE id = $1 AND role = 'admin'
+            LIMIT 1
+        `, [adminId]);
+        const admin = result.rows[0];
+        if (!admin) return res.status(404).json({ error: 'Admin bulunamadi.' });
+
+        const secret = admin.admin_two_factor_secret || randomBase32Secret();
+        if (!admin.admin_two_factor_secret || admin.admin_two_factor_enabled) {
+            await query(`
+                UPDATE users
+                SET admin_two_factor_secret = $2,
+                    admin_two_factor_enabled = false,
+                    admin_two_factor_confirmed_at = NULL
+                WHERE id = $1
+            `, [adminId, secret]);
+        }
+
+        const issuer = 'Acik ve Uzaktan Akademi Admin';
+        res.json({
+            secret,
+            manual_entry_key: secret,
+            otpauth_url: createOtpauthUrl({ issuer, accountName: admin.email, secret }),
+            issuer,
+            account_name: admin.email
+        });
+    } catch (err) {
+        console.error('2FA setup error:', err);
+        res.status(500).json({ error: '2FA kurulumu baslatilamadi.' });
+    }
+});
+
+router.post('/security/2fa/enable', async (req, res) => {
+    try {
+        const adminId = req.user.id || req.user.userId;
+        const { password, otp } = req.body || {};
+        const result = await query(`
+            SELECT id, email, password_hash, admin_two_factor_secret
+            FROM users
+            WHERE id = $1 AND role = 'admin'
+            LIMIT 1
+        `, [adminId]);
+        const admin = result.rows[0];
+        if (!admin) return res.status(404).json({ error: 'Admin bulunamadi.' });
+        if (!password || !otp) return res.status(400).json({ error: 'Sifre ve 2FA kodu zorunludur.' });
+
+        const passwordOk = await bcrypt.compare(String(password), admin.password_hash || '');
+        if (!passwordOk) return res.status(403).json({ error: 'Sifre dogrulanamadi.' });
+        if (!admin.admin_two_factor_secret) return res.status(400).json({ error: 'Once 2FA kurulumunu baslatin.' });
+        if (!verifyTotpToken(admin.admin_two_factor_secret, otp)) {
+            return res.status(400).json({ error: '2FA kodu gecersiz.' });
+        }
+
+        await query(`
+            UPDATE users
+            SET admin_two_factor_enabled = true,
+                admin_two_factor_confirmed_at = NOW()
+            WHERE id = $1
+        `, [adminId]);
+
+        await writeAdminAuditLog({
+            req,
+            adminUserId: adminId,
+            action: 'admin_2fa_enabled',
+            targetType: 'security',
+            targetId: adminId,
+            statusCode: 200
+        });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('2FA enable error:', err);
+        res.status(500).json({ error: '2FA etkinlestirilemedi.' });
+    }
+});
+
+router.post('/security/2fa/disable', async (req, res) => {
+    try {
+        const adminId = req.user.id || req.user.userId;
+        const { password, otp } = req.body || {};
+        const result = await query(`
+            SELECT id, password_hash, admin_two_factor_secret
+            FROM users
+            WHERE id = $1 AND role = 'admin'
+            LIMIT 1
+        `, [adminId]);
+        const admin = result.rows[0];
+        if (!admin) return res.status(404).json({ error: 'Admin bulunamadi.' });
+        if (!password || !otp) return res.status(400).json({ error: 'Sifre ve 2FA kodu zorunludur.' });
+
+        const passwordOk = await bcrypt.compare(String(password), admin.password_hash || '');
+        if (!passwordOk) return res.status(403).json({ error: 'Sifre dogrulanamadi.' });
+        if (!verifyTotpToken(admin.admin_two_factor_secret, otp)) {
+            return res.status(400).json({ error: '2FA kodu gecersiz.' });
+        }
+
+        await query(`
+            UPDATE users
+            SET admin_two_factor_enabled = false,
+                admin_two_factor_secret = NULL,
+                admin_two_factor_confirmed_at = NULL
+            WHERE id = $1
+        `, [adminId]);
+
+        await writeAdminAuditLog({
+            req,
+            adminUserId: adminId,
+            action: 'admin_2fa_disabled',
+            targetType: 'security',
+            targetId: adminId,
+            statusCode: 200
+        });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('2FA disable error:', err);
+        res.status(500).json({ error: '2FA kapatilamadi.' });
+    }
+});
+
+router.get('/security/audit-logs', async (req, res) => {
+    try {
+        const page = parsePage(req.query.page, 1);
+        const limit = Math.min(parsePage(req.query.limit, 50), 100);
+        const offset = (page - 1) * limit;
+        const [logsResult, totalResult] = await Promise.all([
+            query(`
+                SELECT
+                    l.id,
+                    l.action,
+                    l.target_type,
+                    l.target_id,
+                    l.ip_address,
+                    l.user_agent,
+                    l.request_method,
+                    l.request_path,
+                    l.metadata,
+                    l.created_at,
+                    u.email AS admin_email,
+                    u.first_name,
+                    u.last_name
+                FROM admin_audit_logs l
+                LEFT JOIN users u ON u.id = l.admin_user_id
+                ORDER BY l.created_at DESC
+                LIMIT $1 OFFSET $2
+            `, [limit, offset]),
+            query('SELECT COUNT(*)::int AS count FROM admin_audit_logs')
+        ]);
+
+        res.json({
+            logs: logsResult.rows,
+            total: totalResult.rows[0]?.count || 0,
+            page,
+            totalPages: Math.max(1, Math.ceil((totalResult.rows[0]?.count || 0) / limit))
+        });
+    } catch (err) {
+        console.error('Audit logs error:', err);
+        res.status(500).json({ error: 'Audit loglari alinamadi.' });
     }
 });
 
@@ -653,12 +1098,65 @@ router.get('/messages', async (req, res) => {
         const page = parsePage(req.query.page, 1);
         const limit = parsePage(req.query.limit, 50);
         const offset = (page - 1) * limit;
+        const source = String(req.query.source || '').trim().toLowerCase();
+        const allowedSources = new Set(['login', 'register', 'feedback']);
+        const filters = [];
+        const params = [];
 
-        const msgs = await query('SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT $1 OFFSET $2', [limit, offset]);
-        const totalRes = await query('SELECT COUNT(*)::int AS count FROM contact_messages');
+        if (allowedSources.has(source)) {
+            if (source === 'feedback') {
+                filters.push(`(
+                    subject IS NULL
+                    OR (
+                        LOWER(subject) NOT LIKE '[login] %'
+                        AND LOWER(subject) NOT LIKE '[register] %'
+                    )
+                )`);
+            } else {
+                params.push(`[${source}] %`);
+                filters.push(`LOWER(subject) LIKE LOWER($${params.length})`);
+            }
+        }
+
+        const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+        params.push(limit, offset);
+
+        const msgs = await query(
+            `
+                SELECT
+                    m.*,
+                    COALESCE(latest_reply.created_at, m.created_at) AS last_activity_at,
+                    COALESCE(unread_user_reply.count, 0) AS unread_user_reply_count
+                FROM contact_messages m
+                LEFT JOIN LATERAL (
+                    SELECT created_at
+                    FROM contact_message_replies
+                    WHERE message_id = m.id
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                ) latest_reply ON true
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*)::int AS count
+                    FROM contact_message_replies
+                    WHERE message_id = m.id
+                      AND sender_type = 'user'
+                      AND read_at IS NULL
+                ) unread_user_reply ON true
+                ${whereClause.replace(/\bu\./g, 'm.')}
+                ORDER BY COALESCE(latest_reply.created_at, m.created_at) DESC
+                LIMIT $${params.length - 1} OFFSET $${params.length}
+            `,
+            params
+        );
+        const totalRes = await query(
+            `SELECT COUNT(*)::int AS count FROM contact_messages m ${whereClause.replace(/\bu\./g, 'm.')}`,
+            params.slice(0, params.length - 2)
+        );
+
+        const messages = await attachAdminMessageReplies(msgs.rows);
 
         res.json({
-            messages: msgs.rows,
+            messages,
             total: totalRes.rows[0].count,
             page,
             totalPages: Math.max(1, Math.ceil(totalRes.rows[0].count / limit))
@@ -673,10 +1171,38 @@ router.put('/messages/:id/status', async (req, res) => {
     try {
         const { status } = req.body || {};
         await query('UPDATE contact_messages SET status = $2 WHERE id = $1', [req.params.id, status || 'read']);
+        await query(`
+            UPDATE contact_message_replies
+            SET read_at = NOW()
+            WHERE message_id = $1
+              AND sender_type = 'user'
+              AND read_at IS NULL
+        `, [req.params.id]).catch(() => { });
         res.json({ success: true });
     } catch (err) {
         console.error('Message status update error:', err);
         res.status(500).json({ error: 'Mesaj durumu guncellenemedi.' });
+    }
+});
+
+router.get('/messages/:id/thread', async (req, res) => {
+    try {
+        const result = await query(`
+            SELECT *
+            FROM contact_messages
+            WHERE id = $1
+            LIMIT 1
+        `, [req.params.id]);
+
+        if (!result.rows.length) {
+            return res.status(404).json({ error: 'Mesaj bulunamadi.' });
+        }
+
+        const [thread] = await attachAdminMessageReplies(result.rows);
+        res.json({ message: thread });
+    } catch (err) {
+        console.error('Message thread error:', err);
+        res.status(500).json({ error: 'Mesaj konusmasi alinamadi.' });
     }
 });
 
@@ -687,8 +1213,12 @@ router.put('/messages/:id/reply', async (req, res) => {
             return res.status(400).json({ error: 'Yanit metni bos olamaz.' });
         }
         await query(`
+            INSERT INTO contact_message_replies (message_id, sender_type, sender_user_id, body)
+            VALUES ($1, 'admin', $2, $3)
+        `, [req.params.id, req.user.id || req.user.userId || null, String(reply).trim()]).catch(() => { });
+        await query(`
             UPDATE contact_messages
-            SET admin_reply = $2, status = 'replied'
+            SET admin_reply = $2, status = 'replied', reply_read_at = NULL
             WHERE id = $1
         `, [req.params.id, String(reply).trim()]);
         res.json({ success: true });
@@ -733,6 +1263,7 @@ router.get('/data/stats', async (req, res) => {
 
 router.get('/scraper/config', async (req, res) => {
     try {
+        const scraperState = await reconcileScraperState();
         const universities = await query(`
             SELECT key, name
             FROM universities
@@ -749,14 +1280,18 @@ router.get('/scraper/config', async (req, res) => {
                 mergedUniversities.push({ key: row.key, label: row.name });
             }
         }
-        const job = getJobState();
         res.json({
             disabled: false,
             universities: [
                 { key: 'ALL', label: 'Tum Universiteler' },
                 ...mergedUniversities
             ],
-            has_running_job: Boolean(job && isProcessRunning(job.pid)),
+            safe_defaults: {
+                mode: 'incremental',
+                rebuild_seeds: false,
+                force_exams: false
+            },
+            has_running_job: Boolean(scraperState.active_job || scraperState.active_run),
             runtime: {
                 log_file: LOG_FILE,
                 err_file: ERR_FILE
@@ -770,6 +1305,7 @@ router.get('/scraper/config', async (req, res) => {
 
 router.get('/scraper/summary', async (req, res) => {
     try {
+        const scraperState = await reconcileScraperState();
         const [u, d, c, e, q, runs, issues] = await Promise.all([
             query('SELECT COUNT(*)::int AS count FROM universities'),
             query('SELECT COUNT(*)::int AS count FROM departments'),
@@ -784,8 +1320,7 @@ router.get('/scraper/summary', async (req, res) => {
             `),
             query('SELECT COUNT(*)::int AS count FROM scrape_issues')
         ]);
-        const job = getJobState();
-        const latestRun = runs.rows[0] || null;
+        const latestRun = sanitizeScrapeRun(runs.rows[0] || null);
         res.json({
             tracked_universities: u.rows[0].count,
             tracked_departments: d.rows[0].count,
@@ -793,8 +1328,9 @@ router.get('/scraper/summary', async (req, res) => {
             tracked_exams: e.rows[0].count,
             tracked_questions: q.rows[0].count,
             total_issues: issues.rows[0].count,
-            has_running_job: Boolean(job && isProcessRunning(job.pid)),
-            active_job: job && isProcessRunning(job.pid) ? job : null,
+            has_running_job: Boolean(scraperState.active_job || scraperState.active_run),
+            active_job: scraperState.active_job,
+            active_run: scraperState.active_run,
             latest_run: latestRun
         });
     } catch (err) {
@@ -818,16 +1354,17 @@ router.get('/scraper/logs', async (req, res) => {
 
 router.get('/scraper/jobs', async (req, res) => {
     try {
+        const scraperState = await reconcileScraperState();
         const runs = await query(`
             SELECT id, source_name, mode, status, started_at, finished_at, summary, error_message
             FROM scrape_runs
             ORDER BY started_at DESC
             LIMIT 20
         `);
-        const job = getJobState();
         res.json({
-            active_job: job && isProcessRunning(job.pid) ? job : null,
-            jobs: runs.rows
+            active_job: scraperState.active_job,
+            active_run: scraperState.active_run,
+            jobs: runs.rows.map(sanitizeScrapeRun)
         });
     } catch (err) {
         console.error('Scraper jobs error:', err);
@@ -838,11 +1375,20 @@ router.get('/scraper/jobs', async (req, res) => {
 router.post('/scraper/start', async (req, res) => {
     try {
         const { mode = 'incremental', university_key = 'ALL', rebuild_seeds = false, force_exams = false } = req.body || {};
+        const normalizedMode = String(mode || 'incremental').toLowerCase() === 'full' ? 'full' : 'incremental';
+        const normalizedUniversityKey = String(university_key || 'ALL').trim() || 'ALL';
+        const normalizedForceExams = normalizedMode === 'full' && Boolean(force_exams);
+        const scraperState = await reconcileScraperState();
+
+        if (scraperState.active_job || scraperState.active_run) {
+            return res.status(409).json({ error: 'Aktif bir scraper isi zaten calisiyor.' });
+        }
+
         const job = startManagedScraper({
-            mode,
-            universityKey: university_key,
+            mode: normalizedMode,
+            universityKey: normalizedUniversityKey,
             rebuildSeeds: Boolean(rebuild_seeds),
-            forceExams: Boolean(force_exams)
+            forceExams: normalizedForceExams
         });
         res.json({ success: true, job });
     } catch (err) {
@@ -857,23 +1403,21 @@ router.post('/scraper/start', async (req, res) => {
 router.post('/scraper/stop', async (req, res) => {
     try {
         const result = stopManagedScraper();
-        const latestRun = await query(`
-            SELECT id
-            FROM scrape_runs
-            WHERE status = 'running'
-            ORDER BY started_at DESC
-            LIMIT 1
-        `).catch(() => ({ rows: [] }));
+        const latestRun = await getLatestRunningScrapeRun();
 
-        if (latestRun.rows[0]) {
+        if (latestRun) {
             await query(`
                 UPDATE scrape_runs
                 SET status = 'cancelled', finished_at = NOW(), error_message = 'Admin panelden durduruldu.'
                 WHERE id = $1
-            `, [latestRun.rows[0].id]).catch(() => {});
+            `, [latestRun.id]).catch(() => {});
         }
 
-        res.json({ success: true, ...result });
+        res.json({
+            success: true,
+            message: result.stopped ? 'Scraper durdurma sinyali gonderildi.' : 'Calisan bir scraper isi bulunamadi.',
+            ...result
+        });
     } catch (err) {
         console.error('Scraper stop error:', err);
         res.status(500).json({ error: 'Scraper durdurulamadi.' });
@@ -929,7 +1473,8 @@ router.get('/backups', async (req, res) => {
         const backups = await listBackups();
         res.json({
             retention_count: BACKUP_KEEP_COUNT,
-            schedule: 'Her gun 00:00',
+            schedule: 'Sadece manuel',
+            storage: 'Sunucu dosya sistemi',
             backups: backups.map((item) => ({
                 id: item.id,
                 trigger: item.trigger,
@@ -950,7 +1495,50 @@ router.post('/backups/create', async (req, res) => {
         res.json({ success: true, backup });
     } catch (err) {
         console.error('Backup create error:', err);
+        if (err.code === 'BACKUP_MANUAL_ONLY') {
+            return res.status(400).json({ error: 'Yedekleme sadece admin panelden manuel olarak calistirilabilir.' });
+        }
         res.status(500).json({ error: 'Yedek olusturulamadi.' });
+    }
+});
+
+router.get('/backups/:id/download', async (req, res) => {
+    try {
+        const backup = await getBackupById(req.params.id);
+        if (!backup) {
+            return res.status(404).json({ error: 'Yedek bulunamadi.' });
+        }
+
+        const archive = await createBackupArchiveStream(req.params.id);
+        let failed = false;
+
+        archive.stderr.on('data', (chunk) => {
+            console.error('[BACKUP DOWNLOAD]', String(chunk || '').trim());
+        });
+
+        archive.child.on('error', (err) => {
+            failed = true;
+            console.error('Backup download error:', err);
+            if (!res.headersSent) {
+                res.status(500).json({ error: 'Yedek arsivi olusturulamadi.' });
+            }
+        });
+
+        archive.child.on('close', (code) => {
+            if (code !== 0 && !failed && !res.headersSent) {
+                res.status(500).json({ error: 'Yedek arsivi olusturulamadi.' });
+            }
+        });
+
+        res.setHeader('Content-Type', 'application/gzip');
+        res.setHeader('Content-Disposition', `attachment; filename="${archive.archiveName}"`);
+        archive.stream.pipe(res);
+    } catch (err) {
+        console.error('Backup download error:', err);
+        if (err.code === 'BACKUP_NOT_FOUND') {
+            return res.status(404).json({ error: 'Yedek bulunamadi.' });
+        }
+        res.status(500).json({ error: 'Yedek indirilemedi.' });
     }
 });
 

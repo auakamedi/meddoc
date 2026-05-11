@@ -1,0 +1,92 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260312145158
+Username: Yusuf\Hp
+RunAs User: Yusuf\Hp
+Configuration Name: 
+Machine: YUSUF (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\deploy-prod.ps1
+Process ID: 7988
+PSVersion: 5.1.26100.7705
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.7705
+BuildVersion: 10.0.26100.7705
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Sunucuda rollback yedegi hazirlaniyor...
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Dosyalar sunucuya aktariliyor...
+Kopyalaniyor: .env.production
+
+Kopyalaniyor: services\\lemon-squeezy.js
+
+Kopyalaniyor: public\login.html
+
+Kopyalaniyor: public\register.html
+
+Kopyalaniyor: public\index.html
+
+Kopyalaniyor: public\about.html
+
+Kopyalaniyor: public\distance-selling.html
+
+Kopyalaniyor: admin-panel\src\pages\Scraper.jsx
+
+Kopyalaniyor: public\admin\index.html
+
+Kopyalaniyor: public\admin\assets\index-iFScmR68.js
+
+Kopyalaniyor: public\admin\assets\index-CdCGamty.css
+
+Eski admin asset dosyalari siliniyor...
+
+Docker build basliyor...
+
+Migration calistiriliyor...
+
+Container'lar yeniden ayaga kaldiriliyor...
+
+Servislerin toparlanmasi bekleniyor...
+Health check yapiliyor...
+OK: https://xn--akveuzaktan-m9a67g.com/healthz
+OK: https://xn--akveuzaktan-m9a67g.com/readyz
+Temel sayfa kontrolleri yapiliyor...
+OK: https://xn--akveuzaktan-m9a67g.com/admin/scraper
+OK: https://xn--akveuzaktan-m9a67g.com/login.html
+OK: https://xn--akveuzaktan-m9a67g.com/register.html
+Deploy tamamlandi.
+Kontrol edildi:
+https://xn--akveuzaktan-m9a67g.com/healthz
+https://xn--akveuzaktan-m9a67g.com/readyz
+https://xn--akveuzaktan-m9a67g.com/admin/scraper
+https://xn--akveuzaktan-m9a67g.com/login.html
+https://xn--akveuzaktan-m9a67g.com/register.html
+Log dosyasi: deploy-logs\deploy-prod-20260312-145158.log
+**********************
+Windows PowerShell transcript end
+End time: 20260312145327
+**********************

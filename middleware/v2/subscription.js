@@ -32,8 +32,21 @@ async function subscriptionMiddleware(req, res, next) {
     const userId = req.user.id;
     try {
         const subResult = await query(`
-            SELECT * FROM user_subscriptions 
-            WHERE user_id = $1 AND status = 'active' AND expires_at > NOW()
+            SELECT 1
+            FROM (
+                SELECT id
+                FROM user_subscriptions
+                WHERE user_id = $1 AND status = 'active' AND expires_at > NOW()
+
+                UNION ALL
+
+                SELECT id
+                FROM subscriptions
+                WHERE user_id = $1
+                  AND end_date > NOW()
+                  AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
+            ) premium_access
+            LIMIT 1
         `, [userId]);
 
         if (subResult.rows.length > 0) {

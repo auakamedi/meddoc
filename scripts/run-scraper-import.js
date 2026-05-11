@@ -3,6 +3,14 @@ const { buildDepartmentSeeds } = require('../scraper/pdf-seeds');
 const { UNIVERSITY_SEED_CONFIG } = require('../scraper/constants');
 const { normalizeAcademicYear } = require('../scraper/normalize');
 const { migrateV2, query, closePool } = require('../db-v2');
+const { getStopRequest, clearStopRequest } = require('../scraper/admin-runner');
+const MIN_VALID_EXAM_QUESTIONS = 3;
+
+function fitVarchar(value, maxLength, fallback = '') {
+    const text = String(value ?? fallback ?? '').trim();
+    if (text.length <= maxLength) return text;
+    return text.slice(0, maxLength).trim();
+}
 
 async function createRun(mode, sourceName) {
     const result = await query(`
@@ -24,6 +32,22 @@ async function updateRun(runId, status, summary, errorMessage = null) {
     `, [runId, status, JSON.stringify(summary || {}), errorMessage]);
 }
 
+function createCancelledError(reason = 'Admin panelden durduruldu.') {
+    const error = new Error(reason);
+    error.code = 'SCRAPER_CANCELLED';
+    return error;
+}
+
+function isStopRequested() {
+    return Boolean(getStopRequest());
+}
+
+function assertNotCancelled() {
+    if (isStopRequested()) {
+        throw createCancelledError();
+    }
+}
+
 async function writeIssue(runId, sourceType, sourceUrl, issueCode, issueMessage, payload = {}) {
     await query(`
         INSERT INTO scrape_issues (run_id, source_type, source_url, issue_code, issue_message, payload)
@@ -38,38 +62,25 @@ async function rebuildSeedsIfNeeded() {
 
 async function upsertUniversity(seed) {
     const source = UNIVERSITY_SEED_CONFIG.find((item) => item.key === seed.university_key);
-    const existing = await query(`
-        SELECT id
-        FROM universities
-        WHERE key = $1 OR name = $2
-        ORDER BY CASE WHEN key = $1 THEN 0 ELSE 1 END
-        LIMIT 1
-    `, [seed.university_key, seed.university_name]);
-
-    if (existing.rows.length > 0) {
-        const result = await query(`
-            UPDATE universities
-            SET key = $1,
-                name = $2,
-                source_base_url = $3,
-                is_active = true,
-                updated_at = NOW()
-            WHERE id = $4
-            RETURNING id
-        `, [seed.university_key, seed.university_name, source?.baseUrl || null, existing.rows[0].id]);
-        return result.rows[0].id;
-    }
-
+    const universityName = fitVarchar(seed.university_name, 255, 'Universite');
     const result = await query(`
         INSERT INTO universities (key, name, source_base_url, is_active, updated_at)
         VALUES ($1, $2, $3, true, NOW())
+        ON CONFLICT (key)
+        DO UPDATE SET
+            name = EXCLUDED.name,
+            source_base_url = EXCLUDED.source_base_url,
+            is_active = true,
+            updated_at = NOW()
         RETURNING id
-    `, [seed.university_key, seed.university_name, source?.baseUrl || null]);
+    `, [seed.university_key, universityName, source?.baseUrl || null]);
 
     return result.rows[0].id;
 }
 
 async function upsertDepartment(universityId, department) {
+    const departmentName = fitVarchar(department.department_name, 255, 'Bolum');
+    const departmentSlug = fitVarchar(department.department_slug, 255, 'bolum');
     const result = await query(`
         INSERT INTO departments (university_id, name, slug, source_url, source_hash, is_active, updated_at)
         VALUES ($1, $2, $3, $4, $5, true, NOW())
@@ -83,16 +94,19 @@ async function upsertDepartment(universityId, department) {
         RETURNING id
     `, [
         universityId,
-        department.department_name,
-        department.department_slug,
+        departmentName,
+        departmentSlug,
         department.department_url,
-        hashText(`${department.university_key}|${department.department_name}|${department.department_url}`)
+        hashText(`${department.university_key}|${departmentName}|${department.department_url}`)
     ]);
 
     return result.rows[0].id;
 }
 
 async function upsertCourse(departmentId, course, displayOrder) {
+    const courseName = fitVarchar(course.course_name, 255, 'Ders');
+    const courseSlug = fitVarchar(course.course_slug, 255, 'ders');
+    const yearLabel = fitVarchar(course.year_label, 100, 'Yil');
     const result = await query(`
         INSERT INTO courses (
             department_id, name, slug, source_url, source_hash,
@@ -111,31 +125,101 @@ async function upsertCourse(departmentId, course, displayOrder) {
         RETURNING id
     `, [
         departmentId,
-        course.course_name,
-        course.course_slug,
+        courseName,
+        courseSlug,
         course.course_url,
-        hashText(`${course.course_url}|${course.course_name}|${course.year_label}`),
+        hashText(`${course.course_url}|${courseName}|${yearLabel}`),
         course.year_number,
         course.semester,
-        course.year_label,
+        yearLabel,
         displayOrder
     ]);
 
     return result.rows[0].id;
 }
 
+async function mergeExamRows(targetExamId, sourceExamId) {
+    if (!targetExamId || !sourceExamId || targetExamId === sourceExamId) return;
+
+    const sourceQuestions = await query(`
+        SELECT question_no, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_hash
+        FROM questions
+        WHERE exam_id = $1
+        ORDER BY question_no NULLS LAST, created_at ASC, id ASC
+    `, [sourceExamId]);
+
+    for (const question of sourceQuestions.rows) {
+        await upsertQuestion(targetExamId, question);
+    }
+
+    await query('DELETE FROM questions WHERE exam_id = $1', [sourceExamId]);
+    await query('DELETE FROM exams WHERE id = $1', [sourceExamId]);
+}
+
 async function getExistingExam(courseId, exam) {
+    const examTitle = fitVarchar(exam.title, 255, 'Sinav');
     const result = await query(`
-        SELECT id, source_hash, question_count
+        SELECT id, source_hash, question_count, source_url, title
         FROM exams
-        WHERE course_id = $1 AND title = $2
-        LIMIT 1
-    `, [courseId, exam.title]);
-    return result.rows[0] || null;
+        WHERE course_id = $1
+          AND (
+              source_url = $2
+              OR title = $3
+          )
+        ORDER BY
+            CASE WHEN source_url = $2 AND title = $3 THEN 0
+                 WHEN source_url = $2 THEN 1
+                 WHEN title = $3 THEN 2
+                 ELSE 3
+            END,
+            COALESCE(question_count, 0) DESC,
+            updated_at DESC NULLS LAST,
+            created_at DESC NULLS LAST
+    `, [courseId, exam.exam_url, examTitle]);
+
+    const rows = result.rows || [];
+    if (rows.length <= 1) return rows[0] || null;
+
+    const keeper = rows[0];
+    for (const row of rows.slice(1)) {
+        await mergeExamRows(keeper.id, row.id);
+    }
+
+    return keeper;
 }
 
 async function upsertExam(courseId, exam) {
-    const year = normalizeAcademicYear(exam.title) || normalizeAcademicYear(exam.exam_name);
+    const examTitle = fitVarchar(exam.title, 255, 'Sinav');
+    const examYearLabel = fitVarchar(exam.exam_year_label, 50, 'Yil');
+    const year = normalizeAcademicYear(examTitle) || normalizeAcademicYear(exam.exam_name);
+    const existing = await getExistingExam(courseId, exam);
+    if (existing) {
+        const result = await query(`
+            UPDATE exams
+            SET title = $2,
+                exam_year_label = $3,
+                exam_year_start = $4,
+                exam_year_end = $5,
+                exam_type = $6,
+                source_url = $7,
+                source_hash = $8,
+                is_active = true,
+                updated_at = NOW()
+            WHERE id = $1
+            RETURNING id
+        `, [
+            existing.id,
+            examTitle,
+            examYearLabel,
+            year?.exam_year_start || null,
+            year?.exam_year_end || null,
+            exam.exam_type,
+            exam.exam_url,
+            hashText(`${exam.exam_url}|${examTitle}`)
+        ]);
+        return result.rows[0].id;
+    }
+
     const result = await query(`
         INSERT INTO exams (
             course_id, title, exam_year_label, exam_year_start, exam_year_end,
@@ -155,19 +239,37 @@ async function upsertExam(courseId, exam) {
         RETURNING id
     `, [
         courseId,
-        exam.title,
-        exam.exam_year_label,
+        examTitle,
+        examYearLabel,
         year?.exam_year_start || null,
         year?.exam_year_end || null,
         exam.exam_type,
         exam.exam_url,
-        hashText(`${exam.exam_url}|${exam.title}`)
+        hashText(`${exam.exam_url}|${examTitle}`)
     ]);
 
     return result.rows[0].id;
 }
 
 async function upsertQuestion(examId, question) {
+    if (question.question_no !== null && question.question_no !== undefined) {
+        await query(`
+            DELETE FROM questions
+            WHERE exam_id = $1
+              AND question_no = $2
+              AND source_hash IS DISTINCT FROM $3
+        `, [examId, question.question_no, question.source_hash || null]);
+    }
+
+    if (question.source_hash) {
+        await query(`
+            DELETE FROM questions
+            WHERE exam_id = $1
+              AND source_hash = $2
+              AND question_no IS DISTINCT FROM $3
+        `, [examId, question.source_hash, question.question_no ?? null]);
+    }
+
     await query(`
         INSERT INTO questions (
             exam_id, question_no, question_text, options, option_a, option_b, option_c, option_d, option_e,
@@ -196,7 +298,7 @@ async function upsertQuestion(examId, question) {
             question.option_c,
             question.option_d,
             question.option_e
-        ]),
+        ].filter((value) => value !== undefined && value !== null && String(value).trim() !== '')),
         question.option_a,
         question.option_b,
         question.option_c,
@@ -205,6 +307,117 @@ async function upsertQuestion(examId, question) {
         question.correct_option,
         question.source_hash
     ]);
+}
+
+async function deleteExamTreeIfEmpty(examId) {
+    await query(`
+        DELETE FROM exams
+        WHERE id = $1
+          AND NOT EXISTS (
+              SELECT 1
+              FROM questions
+              WHERE exam_id = $1
+          )
+    `, [examId]);
+}
+
+async function cleanupEmptyHierarchy() {
+    await query(`
+        DELETE FROM exams e
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM questions q
+            WHERE q.exam_id = e.id
+        )
+    `);
+
+    await query(`
+        DELETE FROM courses c
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM exams e
+            WHERE e.course_id = c.id
+        )
+    `);
+
+    await query(`
+        DELETE FROM departments d
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM courses c
+            WHERE c.department_id = d.id
+        )
+    `);
+
+    await query(`
+        DELETE FROM universities u
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM departments d
+            WHERE d.university_id = u.id
+        )
+    `);
+}
+
+async function cleanupDuplicateExams() {
+    await query(`
+        WITH ranked AS (
+            SELECT
+                id,
+                ROW_NUMBER() OVER (
+                    PARTITION BY course_id, source_url
+                    ORDER BY
+                        COALESCE(question_count, 0) DESC,
+                        updated_at DESC NULLS LAST,
+                        created_at DESC NULLS LAST,
+                        id DESC
+                ) AS rn
+            FROM exams
+            WHERE source_url IS NOT NULL
+        ),
+        losers AS (
+            SELECT id
+            FROM ranked
+            WHERE rn > 1
+        )
+        DELETE FROM questions q
+        USING losers
+        WHERE q.exam_id = losers.id
+    `);
+
+    await query(`
+        WITH ranked AS (
+            SELECT
+                id,
+                ROW_NUMBER() OVER (
+                    PARTITION BY course_id, source_url
+                    ORDER BY
+                        COALESCE(question_count, 0) DESC,
+                        updated_at DESC NULLS LAST,
+                        created_at DESC NULLS LAST,
+                        id DESC
+                ) AS rn
+            FROM exams
+            WHERE source_url IS NOT NULL
+        )
+        DELETE FROM exams e
+        USING ranked r
+        WHERE e.id = r.id
+          AND r.rn > 1
+    `);
+}
+
+async function refreshSummaryCounts(summary) {
+    const counts = await query(`
+        SELECT
+            (SELECT COUNT(*)::int FROM universities) AS universities,
+            (SELECT COUNT(*)::int FROM departments) AS departments,
+            (SELECT COUNT(*)::int FROM courses) AS courses,
+            (SELECT COUNT(*)::int FROM exams) AS exams,
+            (SELECT COUNT(*)::int FROM questions) AS questions
+    `);
+
+    Object.assign(summary, counts.rows[0] || {});
 }
 
 function buildOptions() {
@@ -227,6 +440,9 @@ async function runScraperImport() {
         exams: 0,
         questions: 0,
         skipped_exams: 0,
+        zero_exam_courses: 0,
+        zero_question_exams: 0,
+        answer_only_exams: 0,
         issues: 0,
         mode: options.mode,
         university_key: options.universityKey
@@ -236,6 +452,14 @@ async function runScraperImport() {
     await rebuildSeedsIfNeeded();
 
     const runId = await createRun(options.mode, 'lolonolo');
+    let shuttingDown = false;
+
+    const shutdown = () => {
+        shuttingDown = true;
+    };
+
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
 
     try {
         let seeds = loadCanonicalSeeds();
@@ -245,26 +469,77 @@ async function runScraperImport() {
         if (options.seedLimit > 0) seeds = seeds.slice(0, options.seedLimit);
 
         for (const seed of seeds) {
+            if (shuttingDown) throw createCancelledError();
+            assertNotCancelled();
             console.log(`[scraper] university -> ${seed.university_name}`);
             const universityId = await upsertUniversity(seed);
             summary.universities += 1;
 
-            const departmentResult = await crawlDepartment(seed, { retries: 1, retryDelayMs: 500 });
+            let departmentResult;
+            try {
+                departmentResult = await crawlDepartment(seed, { retries: 4, retryDelayMs: 1500, minDelayMs: 1200 });
+            } catch (err) {
+                summary.issues += 1;
+                await writeIssue(runId, 'department', seed.department_url, err.code || 'DEPARTMENT_CRAWL_ERROR', err.message, {
+                    university_key: seed.university_key,
+                    department_name: seed.department_name
+                });
+                console.error(`[scraper] department failed -> ${seed.department_name}: ${err.message}`);
+                await updateRun(runId, 'running', summary);
+                continue;
+            }
+
             const departmentId = await upsertDepartment(universityId, departmentResult.department);
             summary.departments += 1;
             console.log(`[scraper] department -> ${departmentResult.department.department_name}: ${departmentResult.courses.length} course(s)`);
 
+            if (departmentResult.courses.length === 0) {
+                summary.issues += 1;
+                await writeIssue(runId, 'department', seed.department_url, 'DEPARTMENT_WITHOUT_COURSES', 'Department page returned zero courses.', {
+                    university_key: seed.university_key,
+                    department_name: departmentResult.department.department_name
+                });
+            }
+
             const courses = options.courseLimit > 0 ? departmentResult.courses.slice(0, options.courseLimit) : departmentResult.courses;
             for (let index = 0; index < courses.length; index += 1) {
+                if (shuttingDown) throw createCancelledError();
+                assertNotCancelled();
                 const course = courses[index];
                 const courseId = await upsertCourse(departmentId, course, index + 1);
                 summary.courses += 1;
 
-                const courseResult = await crawlCourse(course, { retries: 1, retryDelayMs: 500 });
+                let courseResult;
+                try {
+                    courseResult = await crawlCourse(course, { retries: 4, retryDelayMs: 1500, minDelayMs: 1200 });
+                } catch (err) {
+                    summary.issues += 1;
+                    await writeIssue(runId, 'course', course.course_url, err.code || 'COURSE_CRAWL_ERROR', err.message, {
+                        course_name: course.course_name,
+                        department_id: departmentId
+                    });
+                    console.error(`[scraper] course failed -> ${course.course_name}: ${err.message}`);
+                    await updateRun(runId, 'running', summary);
+                    continue;
+                }
+
                 const exams = options.examLimit > 0 ? courseResult.exams.slice(0, options.examLimit) : courseResult.exams;
                 console.log(`[scraper] course -> ${course.course_name}: ${exams.length} exam(s)`);
 
+                if (exams.length === 0) {
+                    summary.zero_exam_courses += 1;
+                    summary.issues += 1;
+                    await writeIssue(runId, 'course', course.course_url, 'COURSE_WITHOUT_EXAMS', 'Course page returned zero exams.', {
+                        course_name: course.course_name,
+                        department_id: departmentId,
+                        diagnostics: courseResult.diagnostics || null
+                    });
+                    await updateRun(runId, 'running', summary);
+                }
+
                 for (let examIndex = 0; examIndex < exams.length; examIndex += 1) {
+                    if (shuttingDown) throw createCancelledError();
+                    assertNotCancelled();
                     const exam = exams[examIndex];
                     console.log(`[scraper] exam -> ${course.course_name} [${examIndex + 1}/${exams.length}]: ${exam.title}`);
                     const existingExam = await getExistingExam(courseId, exam);
@@ -284,10 +559,58 @@ async function runScraperImport() {
                         continue;
                     }
 
-                    const examResult = await crawlExam(exam, { retries: 1, retryDelayMs: 500 });
+                    let examResult;
+                    try {
+                        examResult = await crawlExam(exam, { retries: 4, retryDelayMs: 1500, minDelayMs: 1200 });
+                    } catch (err) {
+                        summary.issues += 1;
+                        await writeIssue(runId, 'exam', exam.exam_url, err.code || 'EXAM_CRAWL_ERROR', err.message, {
+                            course_name: course.course_name,
+                            exam_title: exam.title
+                        });
+                        console.error(`[scraper] exam failed -> ${exam.title}: ${err.message}`);
+                        await updateRun(runId, 'running', summary);
+                        continue;
+                    }
+
                     for (const question of examResult.questions) {
                         await upsertQuestion(examId, question);
                         summary.questions += 1;
+                    }
+
+                    if (examResult.questions.length === 0) {
+                        summary.zero_question_exams += 1;
+                        if (examResult.parser === 'answer_only') {
+                            summary.answer_only_exams += 1;
+                        } else {
+                            summary.issues += 1;
+                            await writeIssue(runId, 'exam', exam.exam_url, 'EXAM_WITHOUT_QUESTIONS', 'Exam page returned zero parsed questions.', {
+                                course_name: course.course_name,
+                                exam_title: exam.title,
+                                parser: examResult.parser || 'unknown',
+                                final_url: examResult.finalUrl || exam.exam_url
+                            });
+                        }
+                        await deleteExamTreeIfEmpty(examId);
+                        console.warn(`[scraper] exam removed -> ${exam.title}: ${examResult.parser === 'answer_only' ? 'answer-only page skipped' : 'zero parsed questions'}`);
+                        await updateRun(runId, 'running', summary);
+                        continue;
+                    }
+
+                    if (examResult.questions.length < MIN_VALID_EXAM_QUESTIONS) {
+                        summary.zero_question_exams += 1;
+                        summary.issues += 1;
+                        await writeIssue(runId, 'exam', exam.exam_url, 'EXAM_WITH_TOO_FEW_QUESTIONS', `Exam page returned only ${examResult.questions.length} parsed questions.`, {
+                            course_name: course.course_name,
+                            exam_title: exam.title,
+                            parser: examResult.parser || 'unknown',
+                            final_url: examResult.finalUrl || exam.exam_url,
+                            question_count: examResult.questions.length
+                        });
+                        await deleteExamTreeIfEmpty(examId);
+                        console.warn(`[scraper] exam removed -> ${exam.title}: only ${examResult.questions.length} parsed question(s)`);
+                        await updateRun(runId, 'running', summary);
+                        continue;
                     }
 
                     await query(
@@ -303,14 +626,23 @@ async function runScraperImport() {
             }
         }
 
+        await cleanupDuplicateExams();
+        await cleanupEmptyHierarchy();
+        await refreshSummaryCounts(summary);
         await updateRun(runId, 'success', summary);
         console.log(JSON.stringify(summary, null, 2));
         return { runId, summary };
     } catch (err) {
+        if (err.code === 'SCRAPER_CANCELLED') {
+            await updateRun(runId, 'cancelled', summary, err.message);
+            return { runId, summary, cancelled: true };
+        }
         summary.issues += 1;
         await writeIssue(runId, 'scraper', null, err.code || 'SCRAPER_ERROR', err.message, { stack: err.stack });
         await updateRun(runId, 'error', summary, err.message);
         throw err;
+    } finally {
+        clearStopRequest();
     }
 }
 

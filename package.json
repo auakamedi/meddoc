@@ -13,6 +13,8 @@
         "scraper:preview-department": "node scripts/crawl-department-preview.js",
         "scraper:preview-chain": "node scripts/crawl-chain-preview.js",
         "scraper:import": "node scripts/run-scraper-import.js",
+        "scraper:fix-question-spacing": "node scripts/fix-question-spacing.js",
+        "scraper:repair-merged-texts": "node scripts/repair-merged-question-texts.js",
         "build:admin": "npm --prefix admin-panel run build",
         "build": "npm run build:admin",
         "infra:up": "docker compose up -d db redis",

@@ -15,6 +15,7 @@ const api = axios.create({
 // Add auth token to every request
 api.interceptors.request.use(config => {
     const token = getToken()
+    config.headers = config.headers || {}
     if (token) {
         config.headers.Authorization = `Bearer ${token}`
     }

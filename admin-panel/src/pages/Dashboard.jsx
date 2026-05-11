@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Users, UserCheck, DollarSign, UserPlus, MessageSquare, FileText, HelpCircle } from 'lucide-react'
+import { Users, UserCheck, UserPlus, MessageSquare, FileText, HelpCircle } from 'lucide-react'
 import api from '../api'
 
 const StatCard = ({ title, value, icon: Icon, colorClass }) => (
@@ -50,17 +50,16 @@ export default function Dashboard() {
                 <p className="text-gray-400 mt-1">Platform genel durumu</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <StatCard title="Toplam Kullanıcı" value={m.totalUsers ?? 0} icon={Users} colorClass="bg-primary/20 text-primary" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <StatCard title="Toplam Kullanici" value={m.totalUsers ?? 0} icon={Users} colorClass="bg-primary/20 text-primary" />
                 <StatCard title="Aktif Premium" value={m.activePremium ?? 0} icon={UserCheck} colorClass="bg-emerald-500/20 text-emerald-400" />
-                <StatCard title="Bugün Kayıt" value={m.todayRegistrations ?? 0} icon={UserPlus} colorClass="bg-amber-500/20 text-amber-400" />
-                <StatCard title="Aylık Gelir" value={`₺${(m.monthlyRevenue ?? 0).toLocaleString('tr-TR')}`} icon={DollarSign} colorClass="bg-rose-500/20 text-rose-400" />
+                <StatCard title="Bugun Kayit" value={m.todayRegistrations ?? 0} icon={UserPlus} colorClass="bg-amber-500/20 text-amber-400" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                 <StatCard title="Toplam Soru" value={m.totalQuestions ?? 0} icon={HelpCircle} colorClass="bg-violet-500/20 text-violet-400" />
-                <StatCard title="Toplam Sınav" value={m.totalExams ?? 0} icon={FileText} colorClass="bg-cyan-500/20 text-cyan-400" />
-                <StatCard title="Okunmamış Mesaj" value={m.unreadMessages ?? 0} icon={MessageSquare} colorClass="bg-orange-500/20 text-orange-400" />
+                <StatCard title="Toplam Sinav" value={m.totalExams ?? 0} icon={FileText} colorClass="bg-cyan-500/20 text-cyan-400" />
+                <StatCard title="Okunmamis Mesaj" value={m.unreadMessages ?? 0} icon={MessageSquare} colorClass="bg-orange-500/20 text-orange-400" />
             </div>
         </div>
     )

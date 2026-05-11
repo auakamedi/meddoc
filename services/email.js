@@ -33,10 +33,9 @@ function getTransporter() {
     return transporter;
 }
 
-async function sendPasswordResetEmail({ to, temporaryPassword }) {
+async function sendPasswordResetEmail({ to, temporaryPassword, appName = 'Acik ve Uzaktan Akademi', loginUrl }) {
     const mailer = getTransporter();
-    const appName = 'Acik ve Uzaktan Akademi';
-    const loginUrl = `${config.baseUrl || 'http://localhost:3000'}/login.html`;
+    const resolvedLoginUrl = loginUrl || `${config.baseUrl || 'http://localhost:3000'}/login.html`;
 
     await mailer.sendMail({
         from: config.mail.from,
@@ -48,15 +47,17 @@ async function sendPasswordResetEmail({ to, temporaryPassword }) {
             '',
             `Yeni sifreniz: ${temporaryPassword}`,
             '',
-            `Giris adresi: ${loginUrl}`,
+            `Giris adresi: ${resolvedLoginUrl}`,
+            'Sifreyi kopyalarken basta veya sonda bosluk olmadigindan emin olun.',
             'Guvenlik icin giris yaptiktan sonra sifrenizi degistirin.'
         ].join('\n'),
         html: `
             <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #0f172a;">
                 <h2 style="margin-bottom: 12px;">${appName}</h2>
                 <p>Hesabiniz icin yeni sifreniz olusturuldu.</p>
-                <p style="font-size: 18px; font-weight: 700; letter-spacing: 0.4px;">${temporaryPassword}</p>
-                <p><a href="${loginUrl}">Giris sayfasini ac</a></p>
+                <div style="display: inline-block; padding: 10px 14px; border-radius: 10px; background: #e8eefc; color: #0f172a; font-size: 20px; font-weight: 700; font-family: Consolas, 'Courier New', monospace; letter-spacing: 1px;">${temporaryPassword}</div>
+                <p><a href="${resolvedLoginUrl}">Giris sayfasini ac</a></p>
+                <p style="font-size: 13px; color: #475569;">Sifreyi kopyalarken basta veya sonda bosluk olmamasina dikkat edin.</p>
                 <p>Guvenlik icin giris yaptiktan sonra sifrenizi degistirin.</p>
             </div>
         `

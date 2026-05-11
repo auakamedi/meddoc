@@ -3,10 +3,16 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { query } = require('../../db-v2');
+const { query, pool } = require('../../db-v2');
 const { cancelSubscription: cancelLemonSubscription, createCheckout, verifyWebhookSignature } = require('../../services/lemon-squeezy');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { config } = require('../../config');
+const {
+    createAdminTwoFactorChallenge,
+    verifyAdminTwoFactorChallenge,
+    verifyTotpToken,
+    writeAdminAuditLog
+} = require('../../services/admin-security');
 
 const JWT_SECRET = config.jwtSecret;
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
@@ -16,13 +22,40 @@ function buildSchoolKey(value = '') {
 }
 
 function generateTemporaryPassword(length = 10) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
     const bytes = crypto.randomBytes(length);
     let output = '';
     for (let i = 0; i < length; i += 1) {
         output += alphabet[bytes[i] % alphabet.length];
     }
     return output;
+}
+
+function createSessionToken(user) {
+    return jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        JWT_SECRET,
+        { expiresIn: user.role === 'admin' ? '12h' : '24h' }
+    );
+}
+
+async function ensureFavoritesTable() {
+    await query(`
+        CREATE TABLE IF NOT EXISTS user_favorites (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('course', 'exam')),
+            item_key TEXT NOT NULL,
+            item_label TEXT,
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+            UNIQUE(user_id, item_type, item_key)
+        );
+    `);
+
+    await query(`
+        CREATE INDEX IF NOT EXISTS idx_user_favorites_user_created
+        ON user_favorites(user_id, created_at DESC);
+    `);
 }
 
 async function resolveRegistrationTargets(schoolKey, departmentIdx) {
@@ -218,6 +251,38 @@ function buildExamCompatRow(row) {
     };
 }
 
+function resolveReviewSchedule(state = 'repeat', repetitionCount = 0) {
+    const normalizedState = ['learned', 'unsure', 'repeat'].includes(state) ? state : 'repeat';
+    if (normalizedState === 'learned') {
+        const learnedSteps = [3, 7, 14, 30];
+        return learnedSteps[Math.min(repetitionCount, learnedSteps.length - 1)];
+    }
+    if (normalizedState === 'unsure') {
+        return repetitionCount > 1 ? 3 : 1;
+    }
+    return 0;
+}
+
+function buildStudyCommentary(summary = {}) {
+    const messages = [];
+    if ((summary.longest_wrong_streak || 0) >= 3) {
+        messages.push('Aynı akışta seri yanlışlar yaptın; zorlandığın sorularda tempoyu düşür.');
+    }
+    if ((summary.easy_mistakes || 0) > 0) {
+        messages.push('Kolay sayılabilecek sorularda hata var; hız yerine dikkat odağını artır.');
+    }
+    if ((summary.last_segment_accuracy || 0) + 15 < (summary.overall_accuracy || 0)) {
+        messages.push('Oturumun son bölümünde performans düştü; daha kısa bloklarla çalışmayı dene.');
+    }
+    if ((summary.avg_time_spent || 0) > 45) {
+        messages.push('Soru başına süre yüksek; karar vermekte zorlandığın konuları tekrar et.');
+    }
+    if (messages.length === 0) {
+        messages.push('Ritmin dengeli gidiyor; aynı zorluk seviyesinde devam edebilirsin.');
+    }
+    return messages.slice(0, 3);
+}
+
 
 // ============================================================
 // COMPATIBILITY ROUTES - bridges old frontend API -> V2 backend
@@ -226,26 +291,138 @@ function buildExamCompatRow(row) {
 // POST /api/login
 router.post('/login', async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const email = String(req.body?.email || '').trim().toLowerCase();
+        const password = String(req.body?.password || '').trim();
         if (!email || !password) return res.status(400).json({ error: 'E-posta ve \u015fifre gereklidir.' });
 
-        const result = await query('SELECT * FROM users WHERE email = $1', [email]);
+        const result = await query('SELECT * FROM users WHERE LOWER(email) = $1', [email]);
         const user = result.rows[0];
 
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+            if (user?.role === 'admin') {
+                await writeAdminAuditLog({
+                    req,
+                    adminUserId: user.id,
+                    action: 'admin_login_failed',
+                    targetType: 'auth',
+                    targetId: user.id,
+                    metadata: { reason: 'invalid_password' },
+                    statusCode: 401
+                });
+            }
             return res.status(401).json({ error: 'Ge\u00e7ersiz e-posta veya \u015fifre' });
         }
-        if (!user.is_active) return res.status(403).json({ error: 'Hesab\u0131n\u0131z ask\u0131ya al\u0131nm\u0131\u015f.' });
+        if (!user.is_active) {
+            if (user.role === 'admin') {
+                await writeAdminAuditLog({
+                    req,
+                    adminUserId: user.id,
+                    action: 'admin_login_blocked',
+                    targetType: 'auth',
+                    targetId: user.id,
+                    metadata: { reason: 'inactive_account' },
+                    statusCode: 403
+                });
+            }
+            return res.status(403).json({ error: 'Hesab\u0131n\u0131z ask\u0131ya al\u0131nm\u0131\u015f.' });
+        }
 
-        const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
+        if (user.role === 'admin' && user.admin_two_factor_enabled && user.admin_two_factor_secret) {
+            await writeAdminAuditLog({
+                req,
+                adminUserId: user.id,
+                action: 'admin_login_requires_2fa',
+                targetType: 'auth',
+                targetId: user.id,
+                statusCode: 200
+            });
+            return res.json({
+                requires_two_factor: true,
+                two_factor_token: createAdminTwoFactorChallenge(user)
+            });
+        }
+
+        const token = createSessionToken(user);
 
         await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
+        if (user.role === 'admin') {
+            await writeAdminAuditLog({
+                req,
+                adminUserId: user.id,
+                action: 'admin_login_success',
+                targetType: 'auth',
+                targetId: user.id,
+                statusCode: 200
+            });
+        }
         delete user.password_hash;
 
         res.json({ token, user });
     } catch (err) {
         console.error('Login error:', err);
         res.status(500).json({ error: 'Giri\u015f s\u0131ras\u0131nda bir hata olu\u015ftu' });
+    }
+});
+
+router.post('/login/verify-2fa', async (req, res) => {
+    try {
+        const challengeToken = String(req.body?.two_factor_token || '').trim();
+        const otp = String(req.body?.otp || '').replace(/\D/g, '');
+
+        if (!challengeToken || !otp) {
+            return res.status(400).json({ error: '2FA dogrulamasi icin token ve kod gereklidir.' });
+        }
+
+        let challenge;
+        try {
+            challenge = verifyAdminTwoFactorChallenge(challengeToken);
+        } catch {
+            return res.status(403).json({ error: '2FA oturumu gecersiz veya suresi dolmus.' });
+        }
+
+        const result = await query(`
+            SELECT id, email, first_name, last_name, role, is_active, admin_two_factor_enabled, admin_two_factor_secret
+            FROM users
+            WHERE id = $1 AND role = 'admin'
+            LIMIT 1
+        `, [challenge.id]);
+        const user = result.rows[0];
+
+        if (!user || !user.is_active) {
+            return res.status(403).json({ error: 'Admin hesabi kullanilamaz durumda.' });
+        }
+        if (!user.admin_two_factor_enabled || !user.admin_two_factor_secret) {
+            return res.status(400).json({ error: 'Bu admin hesabi icin 2FA etkin degil.' });
+        }
+        if (!verifyTotpToken(user.admin_two_factor_secret, otp)) {
+            await writeAdminAuditLog({
+                req,
+                adminUserId: user.id,
+                action: 'admin_2fa_failed',
+                targetType: 'auth',
+                targetId: user.id,
+                metadata: { reason: 'invalid_otp' },
+                statusCode: 401
+            });
+            return res.status(401).json({ error: '2FA kodu gecersiz.' });
+        }
+
+        const token = createSessionToken(user);
+        await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
+        await writeAdminAuditLog({
+            req,
+            adminUserId: user.id,
+            action: 'admin_2fa_success',
+            targetType: 'auth',
+            targetId: user.id,
+            statusCode: 200
+        });
+
+        delete user.admin_two_factor_secret;
+        res.json({ token, user });
+    } catch (err) {
+        console.error('2FA verify error:', err);
+        res.status(500).json({ error: '2FA dogrulamasi sirasinda bir hata olustu.' });
     }
 });
 
@@ -418,6 +595,7 @@ router.get('/data/exams', async (req, res) => {
         `;
         const groupOrder = `
             GROUP BY e.id, e.title, e.exam_year_label, e.exam_type, c.name, c.year_number, c.semester, c.year_label
+            HAVING COUNT(q.id) > 0
             ORDER BY c.year_number NULLS LAST, c.semester NULLS LAST, c.name, e.exam_year_start DESC NULLS LAST, e.exam_year_label DESC NULLS LAST, e.exam_type
         `;
 
@@ -433,6 +611,74 @@ router.get('/data/exams', async (req, res) => {
     } catch (err) {
         console.error('Exams data error:', err);
         res.status(500).json({ error: 'S\u0131nav verileri y\u00fcklenemedi' });
+    }
+});
+
+router.get('/favorites', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+
+        const decoded = jwt.verify(token, JWT_SECRET);
+        await ensureFavoritesTable();
+        const favorites = await query(`
+            SELECT item_type, item_key, item_label, created_at
+            FROM user_favorites
+            WHERE user_id = $1
+            ORDER BY created_at DESC
+        `, [decoded.id]).catch(() => ({ rows: [] }));
+
+        res.json({ items: favorites.rows });
+    } catch (err) {
+        console.error('Favorites get error:', err);
+        res.status(500).json({ error: 'Favoriler yuklenemedi' });
+    }
+});
+
+router.post('/favorites/toggle', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+
+        const decoded = jwt.verify(token, JWT_SECRET);
+        await ensureFavoritesTable();
+        const itemType = String(req.body?.item_type || '').trim().toLowerCase();
+        const itemKey = String(req.body?.item_key || '').trim();
+        const itemLabel = String(req.body?.item_label || '').trim();
+
+        if (!['course', 'exam'].includes(itemType) || !itemKey) {
+            return res.status(400).json({ error: 'Favori bilgisi gecersiz.' });
+        }
+
+        if (itemType === 'exam') {
+            const examResult = await query('SELECT id FROM exams WHERE id = $1 LIMIT 1', [itemKey]);
+            if (!examResult.rows.length) {
+                return res.status(404).json({ error: 'Sinav bulunamadi.' });
+            }
+        }
+
+        const existing = await query(`
+            SELECT id
+            FROM user_favorites
+            WHERE user_id = $1 AND item_type = $2 AND item_key = $3
+            LIMIT 1
+        `, [decoded.id, itemType, itemKey]);
+
+        if (existing.rows.length) {
+            await query('DELETE FROM user_favorites WHERE id = $1', [existing.rows[0].id]);
+            return res.json({ success: true, active: false });
+        }
+
+        await query(`
+            INSERT INTO user_favorites (user_id, item_type, item_key, item_label)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (user_id, item_type, item_key) DO NOTHING
+        `, [decoded.id, itemType, itemKey, itemLabel || itemKey]);
+
+        res.json({ success: true, active: true });
+    } catch (err) {
+        console.error('Favorites toggle error:', err);
+        res.status(500).json({ error: 'Favori kaydi guncellenemedi' });
     }
 });
 
@@ -484,6 +730,338 @@ router.get('/quiz/exam/:examId', async (req, res) => {
         res.status(500).json({ error: 'S\u0131nav sorular\u0131 y\u00fcklenemedi' });
     }
 });
+
+router.get('/study/plan', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userId = decoded.id;
+
+        const [
+            dueReviewsResult,
+            lastWrongsResult,
+            weakCoursesResult,
+            quickReviewResult,
+            streakResult,
+            weeklyResult
+        ] = await Promise.all([
+            query(`
+                SELECT COUNT(*)::int AS total
+                FROM user_question_reviews
+                WHERE user_id = $1
+                  AND next_review_at <= NOW()
+            `, [userId]).catch(() => ({ rows: [{ total: 0 }] })),
+            query(`
+                SELECT COUNT(*)::int AS total
+                FROM (
+                    SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
+                    FROM user_answers ua
+                    WHERE ua.user_id = $1
+                      AND ua.answered_at >= NOW() - INTERVAL '7 days'
+                    ORDER BY ua.question_id, ua.answered_at DESC, ua.id DESC
+                ) latest
+                WHERE latest.is_correct = false
+            `, [userId]),
+            query(`
+                SELECT course_name,
+                       COUNT(*)::int AS total,
+                       SUM(CASE WHEN is_correct THEN 0 ELSE 1 END)::int AS wrong,
+                       ROUND((SUM(CASE WHEN is_correct THEN 0 ELSE 1 END)::numeric / NULLIF(COUNT(*), 0)) * 100) AS wrong_rate
+                FROM user_answers
+                WHERE user_id = $1
+                  AND course_name IS NOT NULL
+                  AND course_name <> ''
+                  AND answered_at >= NOW() - INTERVAL '30 days'
+                GROUP BY course_name
+                HAVING COUNT(*) >= 2
+                ORDER BY wrong_rate DESC NULLS LAST, total DESC
+                LIMIT 6
+            `, [userId]),
+            query(`
+                SELECT COUNT(*)::int AS total
+                FROM (
+                    SELECT DISTINCT ON (question_id) question_id
+                    FROM user_answers
+                    WHERE user_id = $1
+                    ORDER BY question_id, answered_at DESC, id DESC
+                ) latest
+            `, [userId]),
+            query(`
+                WITH answer_days AS (
+                    SELECT DISTINCT DATE(answered_at) AS day
+                    FROM user_answers
+                    WHERE user_id = $1
+                )
+                SELECT COUNT(*)::int AS streak
+                FROM answer_days
+                WHERE day >= CURRENT_DATE - INTERVAL '30 days'
+            `, [userId]),
+            query(`
+                SELECT COUNT(*)::int AS total
+                FROM user_answers
+                WHERE user_id = $1
+                  AND answered_at >= DATE_TRUNC('week', NOW())
+            `, [userId])
+        ]);
+
+        const dueReviews = dueReviewsResult.rows[0]?.total || 0;
+        const recentMistakes = lastWrongsResult.rows[0]?.total || 0;
+        const solvedThisWeek = weeklyResult.rows[0]?.total || 0;
+        const weeklyGoal = 120;
+        const weakCourses = weakCoursesResult.rows.map((row) => ({
+            name: row.course_name,
+            total: row.total,
+            wrong: row.wrong,
+            wrong_rate: Number(row.wrong_rate || 0)
+        }));
+
+        const quickActions = [
+            {
+                key: 'quick_review',
+                title: '20 Dakikalık Hızlı Tekrar',
+                description: 'Yakında tekrar edilmesi gereken ve son dönemde zorlandığın sorular.',
+                cta: 'Hemen Başla',
+                count: Math.min(20, Math.max(dueReviews, 10))
+            },
+            {
+                key: 'mistakes_7d',
+                title: 'Son 7 Günün Yanlışları',
+                description: 'Son yanlış yaptığın soruları taze hafızada tekrar et.',
+                cta: 'Yanlışları Tekrar Et',
+                count: recentMistakes
+            },
+            {
+                key: 'weak_topics',
+                title: 'Sadece Zayıf Konular',
+                description: 'Ders bazlı zayıf alanlarını hedefleyen soru seti.',
+                cta: 'Zayıf Konulara Git',
+                count: weakCourses.reduce((sum, item) => sum + item.wrong, 0)
+            }
+        ];
+
+        res.json({
+            headline: dueReviews > 0
+                ? 'Bugün tekrar edilmesi gereken soruların var.'
+                : recentMistakes > 0
+                    ? 'Son yanlışlarını kapatmak için kısa bir tekrar iyi olur.'
+                    : 'Bugün yeni bir setle ritmini koru.',
+            due_reviews: dueReviews,
+            recent_mistakes: recentMistakes,
+            solved_this_week: solvedThisWeek,
+            weekly_goal: weeklyGoal,
+            streak_days: streakResult.rows[0]?.streak || 0,
+            weak_courses: weakCourses,
+            quick_actions: quickActions,
+            recommendations: [
+                weakCourses[0] ? `${weakCourses[0].name} dersinde hata oranın yüksek.` : null,
+                dueReviews > 0 ? `${dueReviews} soru tekrar zamanına girdi.` : null,
+                solvedThisWeek < weeklyGoal ? `Haftalık hedefe ulaşmak için ${weeklyGoal - solvedThisWeek} soru daha çözülmeli.` : 'Haftalık hedef tamamlandı.'
+            ].filter(Boolean)
+        });
+    } catch (err) {
+        console.error('Study plan error:', err);
+        res.status(500).json({ error: 'Çalışma planı oluşturulamadı.' });
+    }
+});
+
+router.get('/quiz/review-queue', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userId = decoded.id;
+        const scenario = String(req.query.scenario || 'quick_review').trim();
+        const limit = Math.min(40, Math.max(5, Number.parseInt(req.query.limit, 10) || 10));
+
+        let rows = [];
+
+        if (scenario === 'mistakes_7d') {
+            const result = await query(`
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                FROM (
+                    SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
+                    FROM user_answers ua
+                    WHERE ua.user_id = $1
+                      AND ua.answered_at >= NOW() - INTERVAL '7 days'
+                    ORDER BY ua.question_id, ua.answered_at DESC, ua.id DESC
+                ) latest
+                JOIN questions q ON q.id = latest.question_id
+                WHERE latest.is_correct = false
+                ORDER BY latest.answered_at DESC
+                LIMIT $2
+            `, [userId, limit]);
+            rows = result.rows;
+        } else if (scenario === 'weak_topics') {
+            const weakCourses = await query(`
+                SELECT course_name
+                FROM user_answers
+                WHERE user_id = $1
+                  AND course_name IS NOT NULL
+                  AND course_name <> ''
+                  AND answered_at >= NOW() - INTERVAL '30 days'
+                GROUP BY course_name
+                HAVING COUNT(*) >= 2
+                ORDER BY (SUM(CASE WHEN is_correct THEN 0 ELSE 1 END)::numeric / NULLIF(COUNT(*), 0)) DESC NULLS LAST, COUNT(*) DESC
+                LIMIT 2
+            `, [userId]);
+            const names = weakCourses.rows.map((row) => row.course_name);
+            if (names.length > 0) {
+                const result = await query(`
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                    FROM questions q
+                    JOIN exams e ON e.id = q.exam_id
+                    JOIN courses c ON c.id = e.course_id
+                    WHERE c.name = ANY($1)
+                    ORDER BY RANDOM()
+                    LIMIT $2
+                `, [names, limit]);
+                rows = result.rows;
+            }
+        } else {
+            const result = await query(`
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                FROM user_question_reviews r
+                JOIN questions q ON q.id = r.question_id
+                WHERE r.user_id = $1
+                  AND r.next_review_at <= NOW()
+                ORDER BY r.next_review_at ASC, r.updated_at DESC
+                LIMIT $2
+            `, [userId, limit]).catch(() => ({ rows: [] }));
+            rows = result.rows;
+
+            if (rows.length === 0) {
+                const fallback = await query(`
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                    FROM (
+                        SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
+                        FROM user_answers ua
+                        WHERE ua.user_id = $1
+                        ORDER BY ua.question_id, ua.answered_at DESC, ua.id DESC
+                    ) latest
+                    JOIN questions q ON q.id = latest.question_id
+                    WHERE latest.is_correct = false
+                    ORDER BY latest.answered_at DESC
+                    LIMIT $2
+                `, [userId, limit]);
+                rows = fallback.rows;
+            }
+        }
+
+        const formatted = rows.map(formatQuestionForClient).filter(Boolean);
+        res.json(formatted);
+    } catch (err) {
+        console.error('Review queue error:', err);
+        res.status(500).json({ error: 'Tekrar kuyruğu alınamadı.' });
+    }
+});
+
+router.post('/quiz/review-state', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userId = decoded.id;
+        const questionId = String(req.body?.question_id || '').trim();
+        const state = String(req.body?.state || '').trim();
+
+        if (!questionId) return res.status(400).json({ error: 'question_id gerekli.' });
+
+        const current = await query(`
+            SELECT repetition_count
+            FROM user_question_reviews
+            WHERE user_id = $1 AND question_id = $2
+            LIMIT 1
+        `, [userId, questionId]).catch(() => ({ rows: [] }));
+
+        const repetitionCount = Math.max(0, Number(current.rows[0]?.repetition_count || 0) + 1);
+        const nextInDays = resolveReviewSchedule(state, repetitionCount);
+
+        await query(`
+            INSERT INTO user_question_reviews (
+                user_id, question_id, mastery_state, repetition_count, next_review_at, last_result_at, updated_at
+            )
+            VALUES ($1, $2, $3, $4, NOW() + ($5 * INTERVAL '1 day'), NOW(), NOW())
+            ON CONFLICT (user_id, question_id)
+            DO UPDATE SET
+                mastery_state = EXCLUDED.mastery_state,
+                repetition_count = EXCLUDED.repetition_count,
+                next_review_at = EXCLUDED.next_review_at,
+                last_result_at = NOW(),
+                updated_at = NOW()
+        `, [userId, questionId, state, repetitionCount, nextInDays]).catch(async () => {
+            await query(`
+                CREATE TABLE IF NOT EXISTS user_question_reviews (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+                    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+                    mastery_state VARCHAR(20) NOT NULL DEFAULT 'repeat',
+                    repetition_count INT NOT NULL DEFAULT 0,
+                    next_review_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    last_result_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    UNIQUE(user_id, question_id)
+                )
+            `);
+            await query(`
+                INSERT INTO user_question_reviews (
+                    user_id, question_id, mastery_state, repetition_count, next_review_at, last_result_at, updated_at
+                )
+                VALUES ($1, $2, $3, $4, NOW() + ($5 * INTERVAL '1 day'), NOW(), NOW())
+                ON CONFLICT (user_id, question_id)
+                DO UPDATE SET
+                    mastery_state = EXCLUDED.mastery_state,
+                    repetition_count = EXCLUDED.repetition_count,
+                    next_review_at = EXCLUDED.next_review_at,
+                    last_result_at = NOW(),
+                    updated_at = NOW()
+            `, [userId, questionId, state, repetitionCount, nextInDays]);
+        });
+
+        res.json({ success: true, next_review_in_days: nextInDays });
+    } catch (err) {
+        console.error('Review state error:', err);
+        res.status(500).json({ error: 'Tekrar durumu kaydedilemedi.' });
+    }
+});
+
+router.post('/quiz/session-summary', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        jwt.verify(token, JWT_SECRET);
+
+        const total = Math.max(0, Number(req.body?.total || 0));
+        const correct = Math.max(0, Number(req.body?.correct || 0));
+        const wrong = Math.max(0, Number(req.body?.wrong || 0));
+        const avgTimeSpent = Math.max(0, Number(req.body?.avg_time_spent || 0));
+        const longestWrongStreak = Math.max(0, Number(req.body?.longest_wrong_streak || 0));
+        const easyMistakes = Math.max(0, Number(req.body?.easy_mistakes || 0));
+        const lastSegmentAccuracy = Math.max(0, Number(req.body?.last_segment_accuracy || 0));
+        const overallAccuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+        const commentary = buildStudyCommentary({
+            avg_time_spent: avgTimeSpent,
+            longest_wrong_streak: longestWrongStreak,
+            easy_mistakes: easyMistakes,
+            last_segment_accuracy: lastSegmentAccuracy,
+            overall_accuracy: overallAccuracy
+        });
+
+        res.json({
+            success: true,
+            commentary,
+            overall_accuracy: overallAccuracy,
+            total,
+            correct,
+            wrong
+        });
+    } catch (err) {
+        console.error('Session summary error:', err);
+        res.status(500).json({ error: 'Oturum analizi olusturulamadi.' });
+    }
+});
 // GET /api/me - returns current user profile + subscription info
 router.get('/me', async (req, res) => {
     try {
@@ -519,9 +1097,11 @@ router.get('/me', async (req, res) => {
         }
 // Subscription check (active and NOT expired)
         const subCheck = await query(`
-            SELECT id, provider, end_date, auto_renew, cancelled_at, customer_portal_url, update_payment_method_url
+            SELECT id, provider, start_date, end_date, auto_renew, cancelled_at, customer_portal_url, update_payment_method_url
             FROM subscriptions
-            WHERE user_id = $1 AND status = 'active' AND end_date > NOW()
+            WHERE user_id = $1
+              AND end_date > NOW()
+              AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
             ORDER BY end_date DESC
             LIMIT 1
         `, [user.id]);
@@ -529,6 +1109,7 @@ router.get('/me', async (req, res) => {
         const activeSub = subCheck.rows[0] || null;
 
         // Subscription details for frontend
+        let subscription_started_at = null;
         let subscription_end_date = null;
         let subscription_cancelled = false;
         let subscription_days_remaining = 0;
@@ -536,6 +1117,7 @@ router.get('/me', async (req, res) => {
         let subscription_manage_url = null;
         let subscription_update_payment_url = null;
         if (activeSub) {
+            subscription_started_at = activeSub.start_date;
             subscription_end_date = activeSub.end_date;
             subscription_cancelled = activeSub.cancelled_at !== null || activeSub.auto_renew === false;
             subscription_provider = activeSub.provider || null;
@@ -554,7 +1136,7 @@ router.get('/me', async (req, res) => {
         const settingsResult = await query("SELECT value FROM settings WHERE key = 'trial_seconds'").catch(() => ({ rows: [] }));
         const trialSeconds = parseInt(settingsResult.rows[0]?.value || 600);
 
-        res.json({ user, hasActiveSubscription, trialSeconds, todayUsage, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
+        res.json({ user, hasActiveSubscription, trialSeconds, todayUsage, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
         res.status(401).json({ error: 'Ge\u00e7ersiz token' });
@@ -572,7 +1154,9 @@ router.post('/subscription/cancel', async (req, res) => {
         const subResult = await query(`
             SELECT id, provider, provider_subscription_id, end_date
             FROM subscriptions
-            WHERE user_id = $1 AND status = 'active' AND end_date > NOW()
+            WHERE user_id = $1
+              AND end_date > NOW()
+              AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
             ORDER BY end_date DESC
             LIMIT 1
         `, [decoded.id]);
@@ -634,7 +1218,7 @@ router.post('/quiz/answer', async (req, res) => {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
-        const { question_id, selected_idx } = req.body;
+        const { question_id, selected_idx, time_spent_seconds = 0 } = req.body;
 
         // Get question
         const qResult = await query(`
@@ -664,6 +1248,11 @@ router.post('/quiz/answer', async (req, res) => {
             VALUES ($1, $2, $3, $4, $5, $6)
         `, [decoded.id, question_id, selected_idx, correctIdx, isCorrect, courseName]).catch(() => { });
 
+        await query(`
+            INSERT INTO user_question_attempts (user_id, question_id, selected_option, is_correct, time_spent_seconds)
+            VALUES ($1, $2, $3, $4, $5)
+        `, [decoded.id, question_id, String(selected_idx), isCorrect, Math.max(0, Number(time_spent_seconds) || 0)]).catch(() => { });
+
         res.json({
             correct: isCorrect,
             correct_idx: correctIdx,
@@ -683,12 +1272,19 @@ router.get('/quiz/mistakes', async (req, res) => {
         const decoded = jwt.verify(token, JWT_SECRET);
 
         const result = await query(`
-            SELECT ua.question_id, ua.selected_idx, ua.correct_idx, ua.course_name, ua.answered_at,
+            SELECT latest.question_id, latest.selected_idx, latest.correct_idx, latest.course_name, latest.answered_at,
                    q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e
-            FROM user_answers ua
-            JOIN questions q ON q.id = ua.question_id
-            WHERE ua.user_id = $1 AND ua.is_correct = false
-            ORDER BY ua.answered_at DESC LIMIT 50
+            FROM (
+                SELECT DISTINCT ON (ua.question_id)
+                       ua.question_id, ua.selected_idx, ua.correct_idx, ua.course_name, ua.answered_at, ua.is_correct
+                FROM user_answers ua
+                WHERE ua.user_id = $1
+                ORDER BY ua.question_id, ua.answered_at DESC, ua.id DESC
+            ) latest
+            JOIN questions q ON q.id = latest.question_id
+            WHERE latest.is_correct = false
+            ORDER BY latest.answered_at DESC
+            LIMIT 50
         `, [decoded.id]);
 
         const mistakes = result.rows.map(m => {
@@ -719,11 +1315,18 @@ router.get('/quiz/mistakes/review', async (req, res) => {
         const limit = req.query.limit || 10;
 
         const result = await query(`
-            SELECT DISTINCT ON (ua.question_id)
-                   q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
-            FROM user_answers ua JOIN questions q ON q.id = ua.question_id
-            WHERE ua.user_id = $1 AND ua.is_correct = false
-            ORDER BY ua.question_id, ua.answered_at DESC LIMIT $2
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+            FROM (
+                SELECT DISTINCT ON (ua.question_id)
+                       ua.question_id, ua.is_correct, ua.answered_at, ua.id
+                FROM user_answers ua
+                WHERE ua.user_id = $1
+                ORDER BY ua.question_id, ua.answered_at DESC, ua.id DESC
+            ) latest
+            JOIN questions q ON q.id = latest.question_id
+            WHERE latest.is_correct = false
+            ORDER BY latest.answered_at DESC, q.id
+            LIMIT $2
         `, [decoded.id, limit]);
 
         const formatted = result.rows.map(formatQuestionForClient).filter(Boolean);
@@ -773,7 +1376,13 @@ router.post('/usage/tick', async (req, res) => {
         const decoded = jwt.verify(token, JWT_SECRET);
 
         // Check subscription
-        const subCheck = await query(`SELECT id FROM subscriptions WHERE user_id = $1 AND status = 'active' AND end_date > NOW()`, [decoded.id]);
+        const subCheck = await query(`
+            SELECT id
+            FROM subscriptions
+            WHERE user_id = $1
+              AND end_date > NOW()
+              AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
+        `, [decoded.id]);
         if (subCheck.rows.length > 0) return res.json({ unlimited: true });
 
         // Log usage (30 seconds per tick)
@@ -811,6 +1420,7 @@ router.get('/analytics', async (req, res) => {
         const correct = parseInt(overall.rows[0]?.correct || 0);
         const wrong = total - correct;
         const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+        const net = Number((correct - (wrong / 4)).toFixed(2));
 
         const daily = await query(`
             SELECT DATE(answered_at)::text as day, COUNT(*) as total, SUM(CASE WHEN is_correct THEN 1 ELSE 0 END) as correct
@@ -824,13 +1434,13 @@ router.get('/analytics', async (req, res) => {
         `, [decoded.id]);
 
         res.json({
-            overall: { total, correct, wrong, rate },
+            overall: { total, correct, wrong, rate, net },
             daily: daily.rows,
             perCourse: perCourse.rows
         });
     } catch (err) {
         console.error('Analytics error:', err);
-        res.json({ overall: { total: 0, correct: 0, wrong: 0, rate: 0 }, daily: [], perCourse: [] });
+        res.json({ overall: { total: 0, correct: 0, wrong: 0, rate: 0, net: 0 }, daily: [], perCourse: [] });
     }
 });
 
@@ -884,24 +1494,197 @@ router.post('/contact', async (req, res) => {
     }
 });
 
+async function attachContactReplies(messages = []) {
+    const messageIds = [...new Set(messages.map((item) => item.id).filter(Boolean))];
+    if (!messageIds.length) return messages;
+
+    const repliesResult = await query(`
+        SELECT id, message_id, sender_type, sender_user_id, body, read_at, created_at
+        FROM contact_message_replies
+        WHERE message_id = ANY($1)
+        ORDER BY created_at ASC
+    `, [messageIds]).catch(() => ({ rows: [] }));
+
+    const repliesByMessageId = new Map();
+    for (const reply of repliesResult.rows) {
+        const list = repliesByMessageId.get(reply.message_id) || [];
+        list.push(reply);
+        repliesByMessageId.set(reply.message_id, list);
+    }
+
+    return messages.map((message) => {
+        const replies = repliesByMessageId.get(message.id) || [];
+        const hasUnreadReply = Boolean(message.has_unread_reply)
+            || replies.some((reply) => reply.sender_type === 'admin' && !reply.read_at);
+
+        return {
+            ...message,
+            replies,
+            has_unread_reply: hasUnreadReply
+        };
+    });
+}
+
+router.get('/feedback', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        const decoded = jwt.verify(token, JWT_SECRET);
+
+        const userResult = await query('SELECT email FROM users WHERE id = $1 LIMIT 1', [decoded.id]);
+        const userEmail = userResult.rows[0]?.email || null;
+
+        const messagesResult = await query(`
+            SELECT
+                id,
+                subject,
+                message,
+                admin_reply,
+                status,
+                created_at,
+                reply_read_at,
+                (admin_reply IS NOT NULL AND reply_read_at IS NULL) AS has_unread_reply
+            FROM contact_messages
+            WHERE (
+                user_id = $1
+                OR ($2::text IS NOT NULL AND LOWER(sender_email) = LOWER($2))
+            )
+            ORDER BY created_at DESC
+        `, [decoded.id, userEmail]);
+
+        const messages = await attachContactReplies(messagesResult.rows);
+        const unreadReplies = messages.reduce((count, item) => (
+            item.has_unread_reply ? count + 1 : count
+        ), 0);
+
+        res.json({
+            messages,
+            unreadReplies
+        });
+    } catch (err) {
+        console.error('Feedback list error:', err);
+        res.status(500).json({ error: 'Geri bildirim gecmisi alinamadi.' });
+    }
+});
+
+router.post('/feedback/:id/read', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        const decoded = jwt.verify(token, JWT_SECRET);
+
+        const userResult = await query('SELECT email FROM users WHERE id = $1 LIMIT 1', [decoded.id]);
+        const userEmail = userResult.rows[0]?.email || null;
+
+        await query(`
+            UPDATE contact_messages
+            SET reply_read_at = NOW()
+            WHERE id = $1
+              AND admin_reply IS NOT NULL
+              AND (
+                user_id = $2
+                OR ($3::text IS NOT NULL AND LOWER(sender_email) = LOWER($3))
+              )
+        `, [req.params.id, decoded.id, userEmail]);
+
+        await query(`
+            UPDATE contact_message_replies
+            SET read_at = NOW()
+            WHERE message_id = $1
+              AND sender_type = 'admin'
+              AND read_at IS NULL
+        `, [req.params.id]).catch(() => { });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Feedback read error:', err);
+        res.status(500).json({ error: 'Geri bildirim durumu guncellenemedi.' });
+    }
+});
+
 // POST /api/feedback
 router.post('/feedback', async (req, res) => {
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
-        const { subject, message } = req.body;
+        const { subject, message, thread_id } = req.body;
         if (!message?.trim()) return res.json({ error: 'Mesaj bos olamaz.' });
         const userResult = await query('SELECT email, first_name, last_name FROM users WHERE id = $1', [decoded.id]);
         const user = userResult.rows[0];
         const senderName = user ? `${user.first_name} ${user.last_name}`.trim() : 'Anonim';
         const senderEmail = user?.email || '';
-        await query(`INSERT INTO contact_messages (sender_name, sender_email, subject, message) VALUES ($1, $2, $3, $4)`,
-            [senderName, senderEmail, subject || 'Geri Bildirim', message]);
+
+        if (thread_id) {
+            const threadResult = await query(`
+                SELECT id
+                FROM contact_messages
+                WHERE id = $1
+                  AND (
+                    user_id = $2
+                    OR ($3::text IS NOT NULL AND LOWER(sender_email) = LOWER($3))
+                  )
+                LIMIT 1
+            `, [thread_id, decoded.id, senderEmail]);
+
+            if (!threadResult.rows.length) {
+                return res.status(404).json({ error: 'Geri bildirim konusmasi bulunamadi.' });
+            }
+
+            await query(`
+                INSERT INTO contact_message_replies (message_id, sender_type, sender_user_id, body)
+                VALUES ($1, 'user', $2, $3)
+            `, [thread_id, decoded.id, String(message).trim()]);
+
+            await query(`
+                UPDATE contact_messages
+                SET status = 'unread'
+                WHERE id = $1
+            `, [thread_id]).catch(() => { });
+
+            return res.json({ success: true, thread_id });
+        }
+
+        await query(`
+            INSERT INTO contact_messages (user_id, sender_name, sender_email, subject, message)
+            VALUES ($1, $2, $3, $4, $5)
+        `, [decoded.id, senderName, senderEmail, subject || 'Geri Bildirim', message]);
         res.json({ success: true });
     } catch (err) {
         console.error('Feedback error:', err);
         res.json({ error: 'Geri bildirim gonderilemedi.' });
+    }
+});
+
+router.delete('/feedback/:id', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (!token) return res.status(401).json({ error: 'Token gerekli' });
+        const decoded = jwt.verify(token, JWT_SECRET);
+
+        const userResult = await query('SELECT email FROM users WHERE id = $1 LIMIT 1', [decoded.id]);
+        const senderEmail = String(userResult.rows[0]?.email || '').trim();
+
+        const threadResult = await query(`
+            SELECT id
+            FROM contact_messages
+            WHERE id = $1
+              AND (
+                user_id = $2
+                OR ($3::text <> '' AND LOWER(sender_email) = LOWER($3))
+              )
+            LIMIT 1
+        `, [req.params.id, decoded.id, senderEmail]);
+
+        if (!threadResult.rows.length) {
+            return res.status(404).json({ error: 'Geri bildirim konusmasi bulunamadi.' });
+        }
+
+        await query('DELETE FROM contact_messages WHERE id = $1', [req.params.id]);
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Feedback delete error:', err);
+        res.status(500).json({ error: 'Geri bildirim silinemedi.' });
     }
 });
 
@@ -921,14 +1704,114 @@ async function resolveUserIdForWebhook(customData, email) {
     return result.rows[0]?.id || null;
 }
 
+function mapLemonStatusToLocalStatus(eventName, providerStatus) {
+    const normalizedProviderStatus = String(providerStatus || '').trim().toLowerCase();
+    if (eventName === 'subscription_expired' || normalizedProviderStatus === 'expired') {
+        return 'expired';
+    }
+
+    if (
+        eventName === 'subscription_cancelled'
+        || normalizedProviderStatus === 'cancelled'
+        || normalizedProviderStatus === 'unpaid'
+        || normalizedProviderStatus === 'past_due'
+    ) {
+        return 'cancelled';
+    }
+
+    return 'active';
+}
+
+async function getPremiumPlanIdForWebhook() {
+    const result = await query(`
+        SELECT id
+        FROM subscription_plans
+        WHERE is_active = true
+        ORDER BY
+            CASE WHEN LOWER(name) = 'premium' THEN 0 ELSE 1 END,
+            monthly_price DESC,
+            created_at ASC
+        LIMIT 1
+    `);
+
+    return result.rows[0]?.id || null;
+}
+
+async function syncV2Subscription({ userId, subscriptionId, status, startDate, endDate }) {
+    if (!userId) return;
+
+    const premiumPlanId = await getPremiumPlanIdForWebhook();
+    if (!premiumPlanId) {
+        console.warn('Premium plan missing while syncing webhook subscription for user:', userId);
+        return;
+    }
+
+    const localStatus = ['active', 'cancelled', 'expired'].includes(String(status || '').toLowerCase())
+        ? String(status).toLowerCase()
+        : mapLemonStatusToLocalStatus('', status);
+    const resolvedStartDate = startDate || new Date().toISOString();
+    const resolvedEndDate = endDate
+        || (localStatus === 'active'
+            ? new Date(Date.now() + (30 * 24 * 60 * 60 * 1000)).toISOString()
+            : new Date().toISOString());
+
+    const existing = subscriptionId
+        ? await query(`
+            SELECT id
+            FROM user_subscriptions
+            WHERE payment_provider_id = $1
+            ORDER BY created_at DESC
+            LIMIT 1
+        `, [String(subscriptionId)])
+        : await query(`
+            SELECT id
+            FROM user_subscriptions
+            WHERE user_id = $1
+            ORDER BY created_at DESC
+            LIMIT 1
+        `, [userId]);
+
+    if (existing.rows.length > 0) {
+        await query(`
+            UPDATE user_subscriptions
+            SET user_id = $1,
+                plan_id = $2,
+                status = $3,
+                starts_at = COALESCE($4, starts_at),
+                expires_at = COALESCE($5, expires_at),
+                payment_provider_id = COALESCE($6, payment_provider_id)
+            WHERE id = $7
+        `, [
+            userId,
+            premiumPlanId,
+            localStatus,
+            resolvedStartDate,
+            resolvedEndDate,
+            subscriptionId ? String(subscriptionId) : null,
+            existing.rows[0].id
+        ]);
+        return;
+    }
+
+    await query(`
+        INSERT INTO user_subscriptions (
+            user_id, plan_id, status, starts_at, expires_at, payment_provider_id
+        )
+        VALUES ($1, $2, $3, $4, $5, $6)
+    `, [
+        userId,
+        premiumPlanId,
+        localStatus,
+        resolvedStartDate,
+        resolvedEndDate,
+        subscriptionId ? String(subscriptionId) : null
+    ]);
+}
+
 async function upsertLemonSubscription({ userId, subscriptionId, attributes, eventName }) {
     if (!userId || !subscriptionId) return;
 
-    const status = eventName === 'subscription_cancelled'
-        ? 'cancelled'
-        : eventName === 'subscription_expired'
-            ? 'expired'
-            : (attributes.status || 'active');
+    const status = mapLemonStatusToLocalStatus(eventName, attributes.status);
 
     const endDate = pickFirstDate(attributes.renews_at, attributes.ends_at, attributes.trial_ends_at);
     const startDate = pickFirstDate(attributes.created_at, attributes.updated_at, new Date().toISOString());
@@ -976,6 +1859,13 @@ async function upsertLemonSubscription({ userId, subscriptionId, attributes, eve
             customerPortalUrl,
             existing.rows[0].id
         ]);
+        await syncV2Subscription({
+            userId,
+            subscriptionId,
+            status,
+            startDate,
+            endDate
+        });
         return;
     }
 
@@ -1000,6 +1890,14 @@ async function upsertLemonSubscription({ userId, subscriptionId, attributes, eve
         updatePaymentMethodUrl,
         customerPortalUrl
     ]);
+
+    await syncV2Subscription({
+        userId,
+        subscriptionId,
+        status,
+        startDate,
+        endDate
+    });
 }
 
 async function recordLemonPayment({ userId, orderId, subscriptionId, customerId, checkoutId, attributes, eventName }) {
@@ -1143,10 +2041,11 @@ router.post('/payment/webhook', async (req, res) => {
 
 // POST /api/forgot-password
 router.post('/forgot-password', async (req, res) => {
+    const client = await pool.connect();
     try {
         const { email } = req.body;
         if (!email) return res.json({ error: 'E-posta gerekli.' });
-        const userResult = await query('SELECT id, email FROM users WHERE email = $1', [email]);
+        const userResult = await client.query('SELECT id, email FROM users WHERE email = $1', [email]);
         if (!userResult.rows.length) {
             return res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
         }
@@ -1158,12 +2057,20 @@ router.post('/forgot-password', async (req, res) => {
 
         const tempPassword = generateTemporaryPassword();
         const tempHash = await bcrypt.hash(tempPassword, 10);
-        await query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
+        await client.query('BEGIN');
+        await client.query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
         await sendPasswordResetEmail({ to: email, temporaryPassword: tempPassword });
+        await client.query('COMMIT');
         res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
     } catch (err) {
+        await client.query('ROLLBACK').catch(() => { });
         console.error('Forgot password error:', err);
+        if (err.code === 'EAUTH') {
+            return res.status(502).json({ error: 'SMTP giris bilgileri gecersiz. Mail ayarlari duzeltilmeden sifre sifirlama e-postasi gonderilemez.' });
+        }
         res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
+    } finally {
+        client.release();
     }
 });
 

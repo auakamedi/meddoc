@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS users (
     department_id UUID,
     role VARCHAR(20) DEFAULT 'user' CHECK (role IN ('user', 'admin')),
     is_active BOOLEAN DEFAULT true,
+    admin_two_factor_enabled BOOLEAN DEFAULT false,
+    admin_two_factor_secret TEXT,
+    admin_two_factor_confirmed_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     last_login TIMESTAMP WITH TIME ZONE
 );
@@ -49,16 +52,57 @@ CREATE TABLE IF NOT EXISTS user_subscriptions (
 );
 
 -- İLETİŞİM
+CREATE TABLE IF NOT EXISTS user_favorites (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('course', 'exam')),
+    item_key TEXT NOT NULL,
+    item_label TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(user_id, item_type, item_key)
+);
+CREATE INDEX IF NOT EXISTS idx_user_favorites_user_created ON user_favorites(user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS contact_messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     sender_name VARCHAR(100) NOT NULL,
     sender_email VARCHAR(255) NOT NULL,
     subject VARCHAR(255),
     message TEXT NOT NULL,
     status VARCHAR(20) DEFAULT 'unread' CHECK (status IN ('unread', 'read', 'replied')),
     admin_reply TEXT,
+    reply_read_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS contact_message_replies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    message_id UUID NOT NULL REFERENCES contact_messages(id) ON DELETE CASCADE,
+    sender_type VARCHAR(20) NOT NULL CHECK (sender_type IN ('user', 'admin')),
+    sender_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    body TEXT NOT NULL,
+    read_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_contact_message_replies_message_created ON contact_message_replies(message_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_contact_message_replies_unread ON contact_message_replies(message_id, sender_type, read_at);
+
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    action VARCHAR(100) NOT NULL,
+    target_type VARCHAR(100),
+    target_id TEXT,
+    ip_address TEXT,
+    user_agent TEXT,
+    request_method VARCHAR(10),
+    request_path TEXT,
+    metadata JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created_at ON admin_audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_admin_user_id ON admin_audit_logs(admin_user_id, created_at DESC);
 
 -- AYARLAR
 CREATE TABLE IF NOT EXISTS system_settings (
@@ -95,6 +139,45 @@ CREATE TABLE IF NOT EXISTS usage_log (
 );
 CREATE INDEX IF NOT EXISTS idx_usage_log_user_date ON usage_log(user_id, created_at);
 
+CREATE TABLE IF NOT EXISTS user_answers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+    selected_idx INT,
+    correct_idx INT,
+    is_correct BOOLEAN NOT NULL DEFAULT false,
+    course_name VARCHAR(255),
+    answered_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_user_answers_user_date ON user_answers(user_id, answered_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_answers_question ON user_answers(question_id);
+
+CREATE TABLE IF NOT EXISTS user_question_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+    selected_option VARCHAR(10),
+    is_correct BOOLEAN NOT NULL DEFAULT false,
+    time_spent_seconds INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_user_question_attempts_user_date ON user_question_attempts(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_question_attempts_question ON user_question_attempts(question_id);
+
+CREATE TABLE IF NOT EXISTS user_question_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+    mastery_state VARCHAR(20) NOT NULL DEFAULT 'repeat',
+    repetition_count INT NOT NULL DEFAULT 0,
+    next_review_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    last_result_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(user_id, question_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_question_reviews_due ON user_question_reviews(user_id, next_review_at ASC);
+
 -- AYARLAR (key-value, admin panelden)
 CREATE TABLE IF NOT EXISTS settings (
     key VARCHAR(100) PRIMARY KEY,
@@ -111,6 +194,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     start_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     end_date TIMESTAMP WITH TIME ZONE,
     auto_renew BOOLEAN DEFAULT true,
+    user_cancelled BOOLEAN DEFAULT false,
     cancelled_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -188,11 +272,12 @@ CREATE TABLE IF NOT EXISTS questions (
     exam_id UUID NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
     question_no INT,
     question_text TEXT NOT NULL,
+    options JSONB,
     option_a TEXT NOT NULL,
     option_b TEXT NOT NULL,
     option_c TEXT NOT NULL,
     option_d TEXT NOT NULL,
-    option_e TEXT NOT NULL,
+    option_e TEXT,
     correct_option CHAR(1) NOT NULL CHECK (correct_option IN ('A', 'B', 'C', 'D', 'E')),
     source_hash VARCHAR(64) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),

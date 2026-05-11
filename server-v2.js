@@ -1,4 +1,4 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const cors = require('cors');
@@ -7,9 +7,11 @@ const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const { migrateV2, query, closePool } = require('./db-v2');
 const { config, validateRuntimeConfig } = require('./config');
+const { isAdminIpAllowed, writeAdminAuditLog } = require('./services/admin-security');
 
 const app = express();
 const PORT = config.port;
+app.disable('x-powered-by');
 
 if (config.trustProxy) {
     app.set('trust proxy', 1);
@@ -27,6 +29,20 @@ const corsOptions = config.allowedOrigins.length === 0
     };
 
 app.use(cors(corsOptions));
+
+function isHttpsRequest(req) {
+    return req.secure || req.headers['x-forwarded-proto'] === 'https';
+}
+
+function sameOriginMatchesRequest(req, candidate) {
+    try {
+        const url = new URL(candidate);
+        const requestProtocol = isHttpsRequest(req) ? 'https:' : 'http:';
+        return url.protocol === requestProtocol && url.host === req.get('host');
+    } catch {
+        return false;
+    }
+}
 
 // Enable gzip compression for better PageSpeed
 app.use(compression());
@@ -49,26 +65,150 @@ app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
-            scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://cdn.jsdelivr.net', 'https://app.lemonsqueezy.com'],
+            baseUri: ["'self'"],
+            objectSrc: ["'none'"],
+            frameAncestors: ["'none'"],
+            formAction: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://app.lemonsqueezy.com', 'https://www.googletagmanager.com'],
             scriptSrcAttr: ["'unsafe-inline'"],
             styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'],
             fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com'],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https://api.lemonsqueezy.com', 'https://app.lemonsqueezy.com'],
-            frameSrc: ["'self'", 'https://app.lemonsqueezy.com']
+            connectSrc: ["'self'", 'https://api.lemonsqueezy.com', 'https://app.lemonsqueezy.com', 'https://www.google-analytics.com', 'https://region1.google-analytics.com'],
+            frameSrc: ["'self'", 'https://app.lemonsqueezy.com'],
+            manifestSrc: ["'self'"],
+            workerSrc: ["'self'", 'blob:'],
+            upgradeInsecureRequests: config.isProduction ? [] : undefined
         }
     },
-    crossOriginEmbedderPolicy: false
+    crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: { policy: 'same-origin' },
+    crossOriginResourcePolicy: { policy: 'same-origin' },
+    hsts: config.isProduction ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
+
+app.use((req, res, next) => {
+    res.setHeader('Permissions-Policy', 'accelerometer=(), autoplay=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Origin-Agent-Cluster', '?1');
+    if (req.path.startsWith('/admin') || req.path.startsWith('/api/v1/admin')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        res.setHeader('Cache-Control', 'no-store');
+    }
+    if (req.path === '/api/login' || req.path === '/api/login/verify-2fa' || req.path === '/api/v1/auth/admin/forgot-password') {
+        res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+});
+
+app.use((req, res, next) => {
+    if (['TRACE', 'TRACK', 'CONNECT'].includes(req.method)) {
+        return res.status(405).json({ error: 'Method not allowed.' });
+    }
+    next();
+});
+
+app.use((req, res, next) => {
+    const isAdminSurface = req.path.startsWith('/admin') || req.path.startsWith('/api/v1/admin');
+    if (!isAdminSurface || config.adminIpAllowlist.length === 0) {
+        return next();
+    }
+    if (isAdminIpAllowed(req)) {
+        return next();
+    }
+    writeAdminAuditLog({
+        req,
+        action: 'admin_ip_blocked',
+        targetType: 'surface',
+        metadata: { allowlist_enabled: true }
+    });
+    if (req.path.startsWith('/api/')) {
+        return res.status(403).json({ error: 'Bu IP adresi admin alanina erisemiyor.' });
+    }
+    return res.status(403).send('Bu IP adresi admin alanina erisemiyor.');
+});
+
+app.use((req, res, next) => {
+    const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+    const isWebhook = req.path === '/api/payment/webhook';
+    if (!isMutation || isWebhook || !req.path.startsWith('/api/')) {
+        return next();
+    }
+
+    const origin = req.headers.origin;
+    const referer = req.headers.referer;
+    if (origin && !sameOriginMatchesRequest(req, origin)) {
+        return res.status(403).json({ error: 'Cross-origin mutation blocked.' });
+    }
+    if (referer && !sameOriginMatchesRequest(req, referer)) {
+        return res.status(403).json({ error: 'Cross-site referer blocked.' });
+    }
+
+    const contentType = String(req.headers['content-type'] || '').toLowerCase();
+    const contentLength = String(req.headers['content-length'] || '').trim();
+    const hasRequestBody = contentLength !== '' && contentLength !== '0';
+    if (req.method !== 'DELETE' && hasRequestBody && !contentType.includes('application/json')) {
+        return res.status(415).json({ error: 'Unsupported content type.' });
+    }
+    return next();
+});
+
+const authLoginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 8,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Cok fazla giris denemesi.' }
+});
+const authRegisterLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Cok fazla kayit denemesi.' }
+});
+const authRefreshLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Cok fazla token yenileme istegi.' }
+});
+const adminBackupLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 12,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Cok fazla yedekleme istegi. Lutfen biraz bekleyin.' }
+});
+
+app.use((req, res, next) => {
+    if (req.path === '/api/v1/auth/login' || req.path.startsWith('/api/auth/')) {
+        return authLoginLimiter(req, res, next);
+    }
+    if (req.path === '/api/register' || req.path === '/api/v1/auth/register') {
+        return authRegisterLimiter(req, res, next);
+    }
+    if (req.path === '/api/v1/auth/refresh') {
+        return authRefreshLimiter(req, res, next);
+    }
+    if (
+        req.path === '/api/v1/admin/backups/create'
+        || req.path === '/api/v1/admin/backups/restore'
+        || /^\/api\/v1\/admin\/backups\/[^/]+\/download$/.test(req.path)
+    ) {
+        return adminBackupLimiter(req, res, next);
+    }
+    return next();
+});
 
 app.use('/api/', rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 200,
     skip: (req) => req.path.startsWith('/v1/admin'),
-    message: { error: '�ok fazla istek. L�tfen bekleyin.' }
+    message: { error: 'ï¿½ok fazla istek. Lï¿½tfen bekleyin.' }
 }));
-app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: { error: '�ok fazla giri� denemesi.' } }));
-app.use('/api/register', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: '�ok fazla kay�t denemesi.' } }));
 
 app.get('/healthz', (req, res) => {
     res.status(200).json({ status: 'ok' });
@@ -98,15 +238,33 @@ app.use(async (req, res, next) => {
         }
         if (!maintenanceCache.value) return next();
         if (req.path.startsWith('/api/')) {
-            return res.status(503).json({ error: 'Sistem bakım modunda. Lütfen daha sonra tekrar deneyin.' });
+            return res.status(503).json({ error: 'Sistem bakÄ±m modunda. LÃ¼tfen daha sonra tekrar deneyin.' });
         }
-        return res.status(503).send('Sistem bakım modunda. Lütfen daha sonra tekrar deneyin.');
+        return res.status(503).send('Sistem bakÄ±m modunda. LÃ¼tfen daha sonra tekrar deneyin.');
     } catch (err) {
         return next();
     }
 });
 
 const publicDir = path.join(__dirname, 'public');
+
+async function redirectBrandingIcon(req, res, { key = 'site_favicon_url', fallbackPath = null } = {}) {
+    try {
+        const result = await query('SELECT value FROM settings WHERE key = $1 LIMIT 1', [key]).catch(() => ({ rows: [] }));
+        const iconUrl = String(result.rows[0]?.value || '').trim();
+        if (iconUrl) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            return res.redirect(302, iconUrl);
+        }
+    } catch {
+        // fall through to fallback
+    }
+
+    if (fallbackPath) {
+        return res.sendFile(path.join(publicDir, fallbackPath));
+    }
+    return res.status(204).end();
+}
 
 // Configure caching for assets to bump PageSpeed ratings
 const cacheControlConfig = {
@@ -131,8 +289,14 @@ const cacheControlConfig = {
 };
 
 app.get('/', (req, res) => {
-    res.setHeader('Cache-Control', 'public, max-age=3600'); // 1 hour for index.html as it changes sometimes
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(publicDir, 'index.html'));
+});
+
+app.get('/favicon.ico', (req, res) => redirectBrandingIcon(req, res));
+app.get('/apple-touch-icon.png', (req, res) => redirectBrandingIcon(req, res));
+app.get('/admin.html', (req, res) => {
+    res.redirect(301, '/admin');
 });
 
 app.use(express.static(publicDir, cacheControlConfig));
@@ -162,19 +326,23 @@ app.use('/api', require('./routes/v2/compat'));
 
 app.use('/admin', (req, res, next) => {
     if (req.path.includes('.')) return next();
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(publicDir, 'admin', 'index.html'));
 });
 
 // Clean URLs for policy pages
 app.get('/refund-policy', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(publicDir, 'refund-policy.html'));
 });
 app.get('/privacy-policy', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(publicDir, 'privacy-policy.html'));
 });
 
 app.use((req, res, next) => {
     if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         return res.sendFile(path.join(publicDir, 'index.html'));
     }
     return next();
@@ -182,7 +350,7 @@ app.use((req, res, next) => {
 
 app.use((err, req, res, next) => {
     console.error('Error:', err.message);
-    res.status(500).json({ error: 'Sunucu hatası.' });
+    res.status(500).json({ error: 'Sunucu hatasÄ±.' });
 });
 
 async function start() {
@@ -194,7 +362,7 @@ async function start() {
         }
 
         const server = app.listen(PORT, () => {
-            console.log(`\nAçık ve Uzaktan Akademi V2`);
+            console.log(`\nAÃ§Ä±k ve Uzaktan Akademi V2`);
             console.log(`   http://localhost:${PORT}\n`);
         });
 
@@ -214,10 +382,11 @@ async function start() {
         process.on('SIGINT', () => shutdown('SIGINT'));
         process.on('SIGTERM', () => shutdown('SIGTERM'));
     } catch (e) {
-        console.error('Başlatma hatası:', e);
+        console.error('BaÅŸlatma hatasÄ±:', e);
         process.exit(1);
     }
 }
 
 start();
+
 

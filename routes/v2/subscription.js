@@ -9,15 +9,37 @@ router.get('/status', authMiddleware, async (req, res) => {
         const userId = req.user.id;
 
         const subResult = await query(`
-            SELECT s.*, p.name as plan_name, p.daily_free_minutes 
+            SELECT s.*, p.name as plan_name, p.daily_free_minutes
             FROM user_subscriptions s
             JOIN subscription_plans p ON s.plan_id = p.id
             WHERE s.user_id = $1 AND s.status = 'active' AND s.expires_at > NOW()
             ORDER BY s.expires_at DESC LIMIT 1
         `, [userId]);
 
-        const hasActiveSubscription = subResult.rows.length > 0;
-        const subscriptionContent = hasActiveSubscription ? subResult.rows[0] : null;
+        let hasActiveSubscription = subResult.rows.length > 0;
+        let subscriptionContent = hasActiveSubscription ? subResult.rows[0] : null;
+
+        if (!hasActiveSubscription) {
+            const legacyResult = await query(`
+                SELECT
+                    id,
+                    'Premium' AS plan_name,
+                    NULL::int AS daily_free_minutes,
+                    start_date AS starts_at,
+                    end_date AS expires_at,
+                    status,
+                    provider_subscription_id AS payment_provider_id
+                FROM subscriptions
+                WHERE user_id = $1
+                  AND end_date > NOW()
+                  AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
+                ORDER BY end_date DESC
+                LIMIT 1
+            `, [userId]);
+
+            hasActiveSubscription = legacyResult.rows.length > 0;
+            subscriptionContent = hasActiveSubscription ? legacyResult.rows[0] : null;
+        }
 
         const today = new Date().toISOString().split('T')[0];
         const redisKey = `user:usage:${userId}:${today}`;
@@ -42,8 +64,21 @@ router.post('/tick', authMiddleware, async (req, res) => {
         const userId = req.user.id;
 
         const subResult = await query(`
-            SELECT id FROM user_subscriptions 
-            WHERE user_id = $1 AND status = 'active' AND expires_at > NOW()
+            SELECT 1
+            FROM (
+                SELECT id
+                FROM user_subscriptions
+                WHERE user_id = $1 AND status = 'active' AND expires_at > NOW()
+
+                UNION ALL
+
+                SELECT id
+                FROM subscriptions
+                WHERE user_id = $1
+                  AND end_date > NOW()
+                  AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
+            ) premium_access
+            LIMIT 1
         `, [userId]);
 
         const isPremium = subResult.rows.length > 0;

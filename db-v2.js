@@ -6,7 +6,7 @@ const { config } = require('./config');
 
 const pool = new Pool({
     connectionString: config.databaseUrl,
-    ssl: config.isProduction ? { rejectUnauthorized: false } : false,
+    ssl: config.databaseSsl ? { rejectUnauthorized: false } : false,
 });
 
 pool.on('error', (err) => {
@@ -107,6 +107,7 @@ async function patchLegacyEducationSchema(client) {
                 WHERE table_schema = 'public' AND table_name = 'questions'
             ) THEN
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS question_no INT;
+                ALTER TABLE questions ADD COLUMN IF NOT EXISTS options JSONB;
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_a TEXT;
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_b TEXT;
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_c TEXT;
@@ -117,6 +118,7 @@ async function patchLegacyEducationSchema(client) {
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation TEXT;
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
                 ALTER TABLE questions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+                ALTER TABLE questions ALTER COLUMN option_e DROP NOT NULL;
             END IF;
         END $$;
     `);
@@ -167,9 +169,15 @@ async function migrateV2() {
             await client.query(`
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS university_id UUID;
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS department_id UUID;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_two_factor_enabled BOOLEAN DEFAULT false;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_two_factor_secret TEXT;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_two_factor_confirmed_at TIMESTAMP WITH TIME ZONE;
                 ALTER TABLE universities ADD COLUMN IF NOT EXISTS slug VARCHAR(255);
+                ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+                ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS reply_read_at TIMESTAMP WITH TIME ZONE;
 
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS auto_renew BOOLEAN DEFAULT true;
+                ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS user_cancelled BOOLEAN DEFAULT false;
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP WITH TIME ZONE;
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS provider VARCHAR(50);
                 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS provider_subscription_id VARCHAR(255);
@@ -186,6 +194,67 @@ async function migrateV2() {
                 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_customer_id VARCHAR(255);
                 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_status VARCHAR(50);
                 ALTER TABLE payments ADD COLUMN IF NOT EXISTS event_name VARCHAR(100);
+            `).catch(() => { });
+
+            await client.query(`
+                CREATE TABLE IF NOT EXISTS contact_message_replies (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    message_id UUID NOT NULL REFERENCES contact_messages(id) ON DELETE CASCADE,
+                    sender_type VARCHAR(20) NOT NULL CHECK (sender_type IN ('user', 'admin')),
+                    sender_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+                    body TEXT NOT NULL,
+                    read_at TIMESTAMP WITH TIME ZONE,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_contact_message_replies_message_created ON contact_message_replies(message_id, created_at ASC);
+                CREATE INDEX IF NOT EXISTS idx_contact_message_replies_unread ON contact_message_replies(message_id, sender_type, read_at);
+            `).catch(() => { });
+
+            await client.query(`
+                CREATE TABLE IF NOT EXISTS admin_audit_logs (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    admin_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+                    action VARCHAR(100) NOT NULL,
+                    target_type VARCHAR(100),
+                    target_id TEXT,
+                    ip_address TEXT,
+                    user_agent TEXT,
+                    request_method VARCHAR(10),
+                    request_path TEXT,
+                    metadata JSONB DEFAULT '{}'::jsonb,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created_at ON admin_audit_logs(created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_admin_user_id ON admin_audit_logs(admin_user_id, created_at DESC);
+            `).catch(() => { });
+
+            await client.query(`
+                CREATE TABLE IF NOT EXISTS user_question_reviews (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+                    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+                    mastery_state VARCHAR(20) NOT NULL DEFAULT 'repeat',
+                    repetition_count INT NOT NULL DEFAULT 0,
+                    next_review_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    last_result_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    UNIQUE(user_id, question_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_question_reviews_due ON user_question_reviews(user_id, next_review_at ASC);
+            `).catch(() => { });
+
+            await client.query(`
+                CREATE TABLE IF NOT EXISTS user_favorites (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('course', 'exam')),
+                    item_key TEXT NOT NULL,
+                    item_label TEXT,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    UNIQUE(user_id, item_type, item_key)
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_favorites_user_created ON user_favorites(user_id, created_at DESC);
             `).catch(() => { });
 
             await client.query(`

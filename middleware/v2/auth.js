@@ -6,7 +6,8 @@ const JWT_REFRESH_SECRET = config.jwtRefreshSecret;
 
 function authMiddleware(req, res, next) {
     const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+    const headerToken = authHeader && authHeader.split(' ')[1];
+    const token = headerToken;
 
     if (!token) return res.status(401).json({ error: 'Erişim reddedildi. Token bulunamadı.' });
 
