@@ -481,12 +481,11 @@ router.get('/data/schools', async (req, res) => {
                 c.semester,
                 c.year_label,
                 COUNT(DISTINCT e.id) AS exam_count,
-                COUNT(q.id) AS question_count
+                COALESCE(SUM(e.question_count),0) AS question_count
             FROM universities u
             LEFT JOIN departments d ON d.university_id = u.id
             LEFT JOIN courses c ON c.department_id = d.id
             LEFT JOIN exams e ON e.course_id = c.id
-            LEFT JOIN questions q ON q.exam_id = e.id
             WHERE u.is_active = true
             GROUP BY u.id, u.name, u.key, u.slug, d.id, d.name, c.id, c.name, c.year_number, c.semester, c.year_label
             ORDER BY u.name, d.name, c.year_number NULLS LAST, c.semester NULLS LAST, c.name

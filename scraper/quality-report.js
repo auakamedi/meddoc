@@ -10,8 +10,8 @@ async function buildQualityReport(query) {
             COUNT(*) FILTER(WHERE min_no<>1 OR max_no<>actual)::int numbering_gaps
             FROM (SELECT e.id,e.question_count,COUNT(q.id)::int actual,MIN(q.question_no) min_no,MAX(q.question_no) max_no FROM exams e LEFT JOIN questions q ON q.exam_id=e.id GROUP BY e.id) e`),
         query(`SELECT u.key,u.name,COUNT(DISTINCT d.id)::int departments,COUNT(DISTINCT d.id) FILTER(WHERE c.id IS NOT NULL)::int departments_with_courses,
-            COUNT(DISTINCT c.id)::int courses,COUNT(DISTINCT e.id)::int exams,COUNT(q.id)::int questions
-            FROM universities u LEFT JOIN departments d ON d.university_id=u.id LEFT JOIN courses c ON c.department_id=d.id LEFT JOIN exams e ON e.course_id=c.id LEFT JOIN questions q ON q.exam_id=e.id GROUP BY u.id ORDER BY u.name`),
+            COUNT(DISTINCT c.id)::int courses,COUNT(DISTINCT e.id)::int exams,COALESCE(SUM(e.question_count),0)::int questions
+            FROM universities u LEFT JOIN departments d ON d.university_id=u.id LEFT JOIN courses c ON c.department_id=d.id LEFT JOIN exams e ON e.course_id=c.id GROUP BY u.id ORDER BY u.name`),
         query(`SELECT i.issue_code,COUNT(*)::int historical,COUNT(DISTINCT i.source_url)::int sources,
             COUNT(*) FILTER(WHERE i.resolved_at IS NOT NULL)::int resolved,
             COUNT(*) FILTER(WHERE i.resolved_at IS NULL AND t.status IN ('pending','running','failed','unavailable'))::int open
