@@ -163,7 +163,7 @@ export default function Scraper() {
             </div>
             <div className="flex justify-between items-center text-sm text-gray-400">
                 <span>{number(coverage?.total)} kayıt · Sayfa {page}</span>
-                <div className="flex gap-2"><Button secondary disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Önceki</Button><Button secondary disabled={page * 10 >= (coverage?.total || 0)} onClick={() => setPage(p => p + 1)}>Sonraki</Button></div>
+                <div className="flex gap-2"><Button secondary disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Önceki</Button><Button secondary disabled={page * 5 >= (coverage?.total || 0)} onClick={() => setPage(p => p + 1)}>Sonraki</Button></div>
             </div>
         </section>
 
