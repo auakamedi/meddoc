@@ -4,6 +4,7 @@ const {parseSourceQuestions}=require('./source-questions');
 const { sourceUrl, contentRoot, examStem } = require('./live-discovery');
 const { toAsciiSearchText } = require('./normalize');
 const {PARSER_VERSION}=require('./source-evidence');
+const {courseTitleMatches}=require('./course-resolver');
 
 function sameExamIdentity(left,right) {
     const identity = value => {
@@ -84,6 +85,7 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
         const html = await http.fetchHtml(page);
         documents.set(page, html);
         const $ = cheerio.load(html);
+        if(page===url && course.require_title_identity && !courseTitleMatches(course.course_name,$('h1').first().text())) throw Object.assign(new Error('Site haritasındaki aday dersin başlığı eşleşmedi; yanlış kaynak bağlanmadı.'),{code:'SOURCE_COURSE_IDENTITY_MISMATCH',permanent:true});
         // Resolve relative links before passing the existing exam parser.
         $('a[href]').each((_, a) => { const u = sourceUrl($(a).attr('href'), page); if (u) $(a).attr('href', u); });
         const parsed = base.parseCoursePage($.html(), course);

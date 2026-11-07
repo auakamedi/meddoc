@@ -187,3 +187,11 @@ test('pagination preserves repeated source question numbers without discarding c
  assert.equal(result.questions.length,2);assert.equal(result.questions[1].source_content.original_number,1);
  assert.equal(result.questions[1].source_content.source_page,url+'2/');
 });
+test('unlinked courses use only a unique sitemap URL within their university',()=>{
+ const {findCourseCandidate,courseTitleMatches}=require('../scraper/course-resolver');
+ const root='https://lolonolo.com/auzef/';
+ assert.equal(findCourseCandidate('Uluslararası Ticaret Hukuku',root,[root+'uluslararasi-ticaret-hukuku/','https://lolonolo.com/anadolu-aof/uluslararasi-ticaret-hukuku/']),root+'uluslararasi-ticaret-hukuku/');
+ assert(courseTitleMatches('Uluslararası Ticaret Hukuku','AUZEF Uluslararası Ticaret Hukuku'));
+ assert(!courseTitleMatches('Türk Dili I','Türk Dili II'));
+ assert.equal(findCourseCandidate('Python',root,[root+'python/',root+'auzef-python/']),null);
+});

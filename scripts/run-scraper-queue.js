@@ -1,6 +1,8 @@
 const { query, pool, closePool } = require('../db-v2');
 const { validateRuntimeConfig } = require('../config');
 const store = require('../scraper/queue-store');
+const {UNIVERSITY_SEED_CONFIG}=require('../scraper/constants');
+const {findCourseCandidate}=require('../scraper/course-resolver');
 const {PARSER_VERSION,classifyError,saveSourceDocument,saveSourceFailure}=require('../scraper/source-evidence');
 const { createScraperHttpClient, sleep } = require('../scraper/http-client');
 const { SOURCE_ORIGIN, sourceUrl, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem, normalizeCourseStem } = require('../scraper/live-discovery');
@@ -94,16 +96,27 @@ async function runScraperQueue(overrides = {}) {
             }
         } else if (task.kind === 'course') {
             if (!task.source_url) {
+                const root=UNIVERSITY_SEED_CONFIG.find(u=>u.key===data.university_key)?.baseUrl;
+                if(root){const pages=await query('SELECT source_url FROM scrape_source_index WHERE seen_run_id=$1 AND source_url LIKE $2',[runId,root+'%']);
+                    const candidate=findCourseCandidate(data.course_name,root,pages.rows.map(r=>r.source_url));
+                    if(candidate){task.source_url=candidate;data.course_url=candidate;data.require_title_identity=true;}
+                }
+            }
+            if (!task.source_url) {
                 task.warning='Ders kaynakta listeleniyor; kaynak henüz sınav bağlantısı yayımlamamış.';
                 await issue(task,'SOURCE_NOT_LINKED',task.warning);
                 return;
             }
-            const result = await cached('course',task.source_url,async () => {
+            const result = await cached(data.require_title_identity?'course_candidate':'course',task.source_url,async () => {
                 const stem = normalizeCourseStem(decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop()));
                 const extra = await query('SELECT source_url FROM scrape_source_index WHERE stem=$1 AND seen_run_id=$2 ORDER BY source_modified_at DESC NULLS LAST',[stem,runId]);
                 const parsed = await crawlCourseComplete(data,{ http, sitemapExams: extra.rows });
                 return { ...parsed, index_version: summary.index_version || 0 };
             });
+            if(data.require_title_identity){
+                await query('UPDATE courses SET source_url=$2,updated_at=NOW() WHERE id=$1',[data.parent_id,task.source_url]);
+                await query('UPDATE scrape_tasks SET source_url=$2,payload=$3::jsonb WHERE id=$1',[task.id,task.source_url,JSON.stringify(data)]);
+            }
             if (!result.exams.length) {
                 task.warning='Kaynağın ders sayfası işlendi; henüz eşleşen sınav bağlantısı bulunmuyor.';
                 await issue(task,'COURSE_WITHOUT_EXAMS',task.warning);
