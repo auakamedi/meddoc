@@ -17,7 +17,8 @@ const examUrl = 'https://lolonolo.com/2026/11/01/python-2025-2026-vize-sorulari/
 const fixtures = {
     'https://lolonolo.com/':'<nav><a href="/ankuzef/">Ankuzef</a></nav>',
     'https://lolonolo.com/ankuzef/':wrap('<table><tr><td><a href="/ankuzef/web/">Web</a></td></tr></table>'),
-    'https://lolonolo.com/sitemap.xml':'<urlset></urlset>',
+    'https://lolonolo.com/sitemap.xml':'<sitemapindex><sitemap><loc>https://lolonolo.com/sitemap-index-1.xml</loc></sitemap></sitemapindex>',
+    'https://lolonolo.com/sitemap-index-1.xml':`<urlset><url><loc>${examUrl}</loc><lastmod>2026-11-07</lastmod></url></urlset>`,
     'https://lolonolo.com/ankuzef/web/':wrap('<table><tr><td>1. Sınıf</td></tr><tr><td>Güz Dönemi</td></tr><tr><td><a href="/ankuzef/python/">Python</a></td></tr><tr><td>Henüz Bağlantısız Ders</td></tr></table>'),
     'https://lolonolo.com/ankuzef/python/':wrap(`<a href="${examUrl}">Python 2025-2026 Vize</a>`),
     [examUrl]:wrap(q(1)+q(2))
@@ -30,7 +31,7 @@ const http = {
 
 async function main() {
     await query(fs.readFileSync(path.join(__dirname,'..','schema-v2.sql'),'utf8'));
-    const first=await runScraperQueue({ http, taskLimit:6 });
+    const first=await runScraperQueue({ http, taskLimit:7 });
     assert.equal(first.status,'cancelled');
     assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
     const resumed=await runScraperQueue({http,resumeRunId:first.runId});

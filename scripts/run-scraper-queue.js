@@ -70,14 +70,16 @@ async function runScraperQueue(overrides = {}) {
         } else if (task.kind === 'sitemap') {
             const xml = await http.fetchHtml(task.source_url);
             const entries = sitemapEntries(xml);
+            if (!entries.indexes.length && !entries.pages.length) throw Object.assign(new Error('Site haritası boş veya XML yerine farklı bir yanıt geldi; tamamlandı sayılmadı.'), { code: 'EMPTY_SITEMAP' });
             for (const url of entries.indexes) await store.enqueue(runId,'sitemap',url,{},2);
-            const records = entries.pages.map(page => ({ url: page.url, stem: examStem(page.url), modified: page.modified }));
+            const records = [...new Map(entries.pages.map(page => [page.url,{ url: page.url, stem: examStem(page.url), modified: page.modified }])).values()];
             for (let i=0; i<records.length; i+=200) {
                 await query(`INSERT INTO scrape_source_index(source_url,stem,source_modified_at,seen_run_id)
                     SELECT x.url,x.stem,x.modified::timestamptz,$2::uuid FROM jsonb_to_recordset($1::jsonb) x(url text,stem text,modified text)
                     ON CONFLICT(source_url) DO UPDATE SET stem=EXCLUDED.stem,source_modified_at=EXCLUDED.source_modified_at,seen_run_id=EXCLUDED.seen_run_id`, [JSON.stringify(records.slice(i,i+200)),runId]);
             }
             summary.sitemap_pages = (summary.sitemap_pages || 0) + records.length;
+            if (records.length) summary.index_version = (summary.index_version || 0) + 1;
         } else if (task.kind === 'department') {
             const html = await http.fetchHtml(task.source_url);
             const courses = discoverCourses(html,data);
@@ -92,7 +94,8 @@ async function runScraperQueue(overrides = {}) {
             const result = await cached('course',task.source_url,async () => {
                 const stem = decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop());
                 const extra = await query('SELECT source_url FROM scrape_source_index WHERE stem=$1 AND seen_run_id=$2 ORDER BY source_modified_at DESC NULLS LAST',[stem,runId]);
-                return crawlCourseComplete(data,{ http, sitemapExams: extra.rows });
+                const parsed = await crawlCourseComplete(data,{ http, sitemapExams: extra.rows });
+                return { ...parsed, index_version: summary.index_version || 0 };
             });
             if (!result.exams.length) throw Object.assign(new Error('Dersin bağlantıları ve site haritasında doğrulanabilir sınav bulunamadı.'), { code: 'COURSE_WITHOUT_EXAMS' });
             for (const exam of result.exams) await store.enqueue(runId,'exam',exam.exam_url,{ ...exam, parent_id: data.parent_id, course_name: data.course_name, university_key: data.university_key },8);
@@ -127,7 +130,18 @@ async function runScraperQueue(overrides = {}) {
             currentTask = await store.claim(runId);
             if (!currentTask) {
                 const counts = await store.taskCounts(runId);
-                if (!counts.pending && !counts.running) break;
+                if (!counts.pending && !counts.running) {
+                    // A retried sitemap may finish after some courses. Revisit those
+                    // courses before declaring coverage complete; keep done exams.
+                    const stale = await query(`UPDATE scrape_tasks t SET status='pending',attempts=0,available_at=NOW(),updated_at=NOW()
+                        FROM scrape_fetch_cache c WHERE t.run_id=$1 AND t.kind='course' AND t.status='done'
+                        AND c.run_id=t.run_id AND c.kind='course' AND c.source_url=t.source_url
+                        AND COALESCE((c.result->>'index_version')::int,0)<$2 RETURNING t.id`,[runId,summary.index_version || 0]);
+                    if (!stale.rowCount) break;
+                    await query("DELETE FROM scrape_fetch_cache WHERE run_id=$1 AND kind='course' AND COALESCE((result->>'index_version')::int,0)<$2",[runId,summary.index_version || 0]);
+                    summary.reindexed_courses = (summary.reindexed_courses || 0) + stale.rowCount;
+                    continue;
+                }
                 await sleep(1000);
                 continue;
             }
