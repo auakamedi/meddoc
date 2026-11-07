@@ -10,6 +10,8 @@ const { query, pool } = require('../../db-v2');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
 const { taskCounts } = require('../../scraper/queue-store');
+const {buildQualityReport}=require('../../scraper/quality-report');
+let qualityCache=null,qualityCacheAt=0,qualityPromise=null;
 const { createBackup, createBackupArchiveStream, getBackupById, listBackups, restoreBackup, BACKUP_KEEP_COUNT } = require('../../services/backup');
 const {
     LOG_FILE,
@@ -1260,6 +1262,16 @@ router.get('/data/stats', async (req, res) => {
         console.error('Data stats error:', err);
         res.status(500).json({ error: 'Istatistikler alinamadi.' });
     }
+});
+
+router.get('/scraper/quality',async(req,res)=>{
+    try{
+        if(!qualityCache || Date.now()-qualityCacheAt>15000){
+            if(!qualityPromise)qualityPromise=buildQualityReport(query).then(value=>{qualityCache=value;qualityCacheAt=Date.now();return value}).finally(()=>{qualityPromise=null});
+            await qualityPromise;
+        }
+        res.json(qualityCache);
+    }catch(error){console.error('Scraper quality report:',error.message);res.status(500).json({error:'Veri sağlığı raporu alınamadı.'});}
 });
 
 router.get('/scraper/config', async (req, res) => {

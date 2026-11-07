@@ -37,9 +37,9 @@ async function main() {
     assert.equal((await query('SELECT COUNT(*)::int count FROM exams')).rows[0].count,1);
     assert.equal(hits[examUrl] || 0,0,'Exam metadata must be saved before any question page is fetched');
     const resumed=await runScraperQueue({http,resumeRunId:first.runId});
-    assert.equal(resumed.status,'error');
-    assert.equal(resumed.summary.queue.unavailable,1);
-    assert.equal(resumed.summary.complete,false);
+    assert.equal(resumed.status,'success');
+    assert.equal(resumed.summary.queue.unavailable,0);
+    assert.equal(resumed.summary.complete,true);
     assert.equal(hits[examUrl],1);
     await runScraperQueue({http,resumeRunId:first.runId});
     assert.equal(hits[examUrl],1,'Resume must not download completed exams again');
@@ -89,6 +89,22 @@ async function main() {
     assert.equal(await store.claim(schedulingRun),null,'Earlier-stage retry backoff blocks later stages');
     await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[departmentTask.id]);
     for(const kind of ['course','exam','question']){const next=await store.claim(schedulingRun);assert.equal(next.kind,kind);await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[next.id]);}
+    const {saveSourceDocument,saveSourceFailure}=require('../scraper/source-evidence');
+    const source='https://lolonolo.com/fixture/';
+    await saveSourceDocument(query,first.runId,source,{data:'<html>Original evidence</html>',status:200});
+    await saveSourceFailure(query,first.runId,source,{response:{status:403,data:'Checking your browser'}});
+    const evidence=(await query('SELECT content_gzip,last_error FROM scrape_documents WHERE source_url=$1',[source])).rows[0];
+    assert.equal(require('node:zlib').gunzipSync(evidence.content_gzip).toString(),'<html>Original evidence</html>');assert.match(evidence.last_error,/SOURCE_BROWSER_CHECK/);
+    const identityExam={...task,exam_url:'https://lolonolo.com/2026/11/02/stable-identities/'};
+    const qA={...cached.questions[0],question_no:1,source_content:{source_question_id:'question-A'}};
+    const qB={...cached.questions[1],question_no:2,source_content:{source_question_id:'question-B'}};
+    const identityExamId=await store.saveExam(task.parent_id,identityExam,{questions:[qA,qB],complete:true});
+    const identityBefore=(await query('SELECT id,source_content FROM questions WHERE exam_id=$1',[identityExamId])).rows;
+    const identityA=identityBefore.find(q=>q.source_content.source_question_id==='question-A').id;
+    await query('INSERT INTO user_question_reviews(user_id,question_id) VALUES($1,$2)',[user.id,identityA]);
+    await store.saveExam(task.parent_id,identityExam,{questions:[{...qB,question_no:1},{...qA,question_no:2}],complete:true});
+    assert.equal((await query("SELECT id FROM questions WHERE exam_id=$1 AND question_no=2",[identityExamId])).rows[0].id,identityA);
+    assert.equal((await query('SELECT COUNT(*)::int count FROM user_question_reviews WHERE question_id=$1',[identityA])).rows[0].count,1);
     let blockedRequests=0;
     const blocked=await runScraperQueue({http:{fetchHtml:async()=>{blockedRequests++;throw Object.assign(new Error('403'),{response:{status:403,data:'Checking your browser HASHCASH_CONFIG'}});}}});
     assert.equal(blocked.status,'cancelled');assert.match(blocked.summary.pause_reason,/403/);assert.equal(blockedRequests,1,'Browser checks must pause the worker without draining the remaining queue');

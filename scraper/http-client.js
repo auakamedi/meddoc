@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { isBrowserCheck } = require('./source-evidence');
 
 function sleep(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -50,9 +51,12 @@ function createScraperHttpClient(options = {}) {
                 lastRequestAt = Date.now();
                 options.onRequest?.(url);
                 const response = await client.get(url, { signal: options.signal, ...config });
+                if (isBrowserCheck(response.data)) throw Object.assign(new Error('Kaynak tarayıcı doğrulaması istiyor.'),{code:'SOURCE_BROWSER_CHECK',response});
+                if (options.onResponse) {try {await options.onResponse(url,response);}catch(cause){throw Object.assign(new Error('Kaynak kaydı saklanamadı.'),{code:'SOURCE_STORAGE_ERROR',cause});}}
                 return response;
             } catch (error) {
                 lastError = error;
+                if (['SOURCE_STORAGE_ERROR','SOURCE_BROWSER_CHECK'].includes(error.code)) break;
                 if (attempt === retries) break;
 
                 const status = Number(error?.response?.status || 0);
@@ -69,6 +73,7 @@ function createScraperHttpClient(options = {}) {
             }
         }
 
+        if (options.onError && lastError.code !== 'SOURCE_STORAGE_ERROR') {try{await options.onError(url,lastError);}catch(cause){throw Object.assign(new Error('Kaynak hata kaydı saklanamadı.'),{code:'SOURCE_STORAGE_ERROR',cause});}}
         throw lastError;
     }
 

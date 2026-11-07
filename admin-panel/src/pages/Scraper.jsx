@@ -17,6 +17,7 @@ function Button({ children, onClick, disabled, icon: Icon, secondary = false }) 
 export default function Scraper() {
     const [summary, setSummary] = useState(null)
     const [config, setConfig] = useState(null)
+    const [quality, setQuality] = useState(null)
     const [coverage, setCoverage] = useState(null)
     const [jobs, setJobs] = useState([])
     const [university, setUniversity] = useState('ALL')
@@ -42,14 +43,14 @@ export default function Scraper() {
             if (loading) return
             loading = true
             try {
-                const [s, c, q, j] = await Promise.all([
+                const [s, c, q, j, health] = await Promise.all([
                     api.get('/scraper/summary'), api.get('/scraper/config'),
                     api.get('/scraper/coverage', { params: { status: filter, page } }),
-                    api.get('/scraper/jobs')
+                    api.get('/scraper/jobs'), api.get('/scraper/quality')
                 ])
                 if (cancelled) return
                 setSummary(s.data); setConfig(c.data); setCoverage(q.data)
-                setJobs(j.data.jobs || []); setUpdatedAt(new Date())
+                setJobs(j.data.jobs || []); setQuality(health.data); setUpdatedAt(new Date())
             } catch (err) {
                 if (!cancelled) setError(err.response?.data?.error || 'Tarama durumu alınamadı. Yenile düğmesiyle tekrar deneyin.')
             } finally { loading = false }
@@ -168,6 +169,13 @@ export default function Scraper() {
             </div>
         </section>
 
+        {quality && <section className="bg-dark-2 rounded-2xl border border-white/5 p-6 space-y-4">
+            <h2 className="font-semibold text-lg">Veri sağlığı ve kaynak kapsamı</h2>
+            <p className="text-sm text-gray-400">Aktarılan içerik ile kaynakta bulunmayan veya doğrulanamayan bilgi ayrı izlenir. Eski hata kayıtları silinmez; çözülenler geçmişte tutulur.</p>
+            <div className="grid md:grid-cols-4 gap-3 text-sm">{[['Cevabı belirsiz',quality.questions.ungraded],['Kaynak kaydı eksik',quality.questions.without_source_record],['Soru sayacı hatası',quality.exams.count_mismatches],['Arşivlenen kaynak sayfası',quality.documents.archived]].map(([label,value])=><div key={label} className="bg-black/20 rounded-xl p-3"><strong className="text-xl">{number(value)}</strong><div className="text-gray-400 mt-1">{label}</div></div>)}</div>
+            <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Üniversite</th><th className="p-2">Dersi bulunan bölüm</th><th className="p-2">Ders</th><th className="p-2">Sınav</th><th className="p-2">Soru</th></tr></thead><tbody>{quality.coverage.map(row=><tr key={row.key} className="border-t border-white/5"><td className="p-2">{row.name}</td><td className="p-2">{number(row.departments_with_courses)} / {number(row.departments)}</td><td className="p-2">{number(row.courses)}</td><td className="p-2">{number(row.exams)}</td><td className="p-2">{number(row.questions)}</td></tr>)}</tbody></table></div>
+            <details><summary className="cursor-pointer text-sm">Tüm uyarı türleri ve çözüm geçmişi</summary><div className="overflow-x-auto"><table className="w-full text-xs text-left mt-3"><thead className="text-gray-400"><tr><th className="p-2">Tür</th><th className="p-2">Geçmiş kayıt</th><th className="p-2">Çözülen</th><th className="p-2">Bekleyen iş</th></tr></thead><tbody>{quality.issues.map(row=><tr key={row.issue_code} className="border-t border-white/5"><td className="p-2">{row.issue_code}</td><td className="p-2">{number(row.historical)}</td><td className="p-2">{number(row.resolved)}</td><td className="p-2">{number(row.open)}</td></tr>)}</tbody></table></div></details>
+        </section>}
         <details className="bg-dark-2 rounded-2xl border border-white/5 p-6"><summary className="cursor-pointer font-semibold">Tarama geçmişi</summary>
             <div className="overflow-x-auto mt-4"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Başlangıç</th><th className="p-2">Durum</th><th className="p-2">Üniversite</th><th className="p-2">Doğrulanan / toplam</th><th className="p-2">İşlem</th></tr></thead>
                 <tbody>{jobs.map(job => <tr key={job.id} className="border-t border-white/5"><td className="p-2">{date(job.started_at)}</td><td className="p-2">{statuses[job.status] || job.status}</td><td className="p-2">{job.summary?.university_key || 'ALL'}</td><td className="p-2">{number(job.summary?.queue?.done)} / {number(job.summary?.queue?.total)}</td><td className="p-2"><Button secondary disabled={busy || active || job.summary?.engine !== 'durable-v2' || job.summary?.complete} onClick={() => action('/scraper/resume', { run_id: job.id }, 'Seçilen tarama devam ettiriliyor.')}>Devam et</Button></td></tr>)}</tbody>

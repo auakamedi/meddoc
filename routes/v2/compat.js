@@ -14,6 +14,7 @@ const {
     writeAdminAuditLog
 } = require('../../services/admin-security');
 
+const {normalizeStoredQuestion}=require('../../services/question-presentation');
 const JWT_SECRET = config.jwtSecret;
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -195,24 +196,18 @@ function normalizeQuestionOptions(rawOptions) {
 }
 
 function formatQuestionForClient(questionRow) {
-    const normalized = normalizeQuestionOptions({
-        options: questionRow.options,
-        option_a: questionRow.option_a,
-        option_b: questionRow.option_b,
-        option_c: questionRow.option_c,
-        option_d: questionRow.option_d,
-        option_e: questionRow.option_e,
-        correct_option: questionRow.correct_option
-    });
+    const normalized = normalizeStoredQuestion(questionRow);
 
     return {
         id: questionRow.id,
         question_text: questionRow.question_text,
         options: normalized.options,
         correct_idx: normalized.correctIdx,
-        option_labels: OPTION_KEYS.filter(key => questionRow[`option_${key.toLowerCase()}`] != null && String(questionRow[`option_${key.toLowerCase()}`]).trim()),
+        option_labels: normalized.labels,
         source_media: questionRow.source_content?.media || [],
-        answer_known: normalized.correctIdx >= 0 && normalized.options.length >= 2,
+        answer_known: normalized.answerKnown,
+        source_note: questionRow.source_content?.retained_from_previous_source ? 'Kaynağın önceki aktarımından korunmuş soru; güncel puanlamaya katılmaz.' : '',
+        source_url: questionRow.source_content?.source_page || null,
         explanation: questionRow.explanation || ''
     };
 }
@@ -1229,10 +1224,11 @@ router.post('/quiz/answer', async (req, res) => {
         `, [question_id]);
         if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadi' });
         const q = qResult.rows[0];
-        const normalized = normalizeQuestionOptions(q);
+        const normalized = normalizeStoredQuestion(q);
         if (normalized.options.length < 2 || normalized.correctIdx < 0) {
-            return res.json({scored:false,correct:null,correct_idx:null,explanation:'Kaynakta cevap kesin değil; bu soru puanlamaya katılmadı.'});
+            return res.json({scored:false,correct:null,correct_idx:null,explanation:'Kaynak cevabı güncel olarak doğrulanamadı; bu soru puanlamaya katılmadı.'});
         }
+        if (!Number.isInteger(selected_idx) || selected_idx<0 || selected_idx>=normalized.options.length) return res.status(400).json({error:'Geçersiz seçenek.'});
         const correctLetter = normalized.correctLetter;
         const correctIdx = normalized.correctIdx;
         const isCorrect = selected_idx === correctIdx;

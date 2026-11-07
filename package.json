@@ -12,7 +12,7 @@
         "scraper:preview-department": "node scripts/crawl-department-preview.js",
         "scraper:preview-chain": "node scripts/crawl-chain-preview.js",
         "scraper:import": "node scripts/run-scraper-queue.js",
-        "test:scraper": "node --test tests/scraper.test.js tests/question-display.test.cjs",
+        "test:scraper": "node --test tests/scraper.test.js tests/question-display.test.cjs tests/v2-grading.test.cjs",
         "scraper:fix-question-spacing": "node scripts/fix-question-spacing.js",
         "scraper:repair-merged-texts": "node scripts/repair-merged-question-texts.js",
         "build:admin": "npm --prefix admin-panel run build",

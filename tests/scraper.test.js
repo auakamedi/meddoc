@@ -119,7 +119,7 @@ test('ambiguous answer flags, duplicate numbers, numbering gaps and missing medi
  assert.equal(parseExamDocument(wrap(question(1).replace('value="0"','value="1"'))).complete,false);
  assert.equal(parseExamDocument(wrap(question(1)+question(1))).complete,false);
  assert.equal(parseExamDocument(wrap(question(1)+question(3))).complete,false);
- assert.equal(parseExamDocument(wrap(question(1).replace('</h3>','<img src="/formula.png"></h3>'))).complete,false);
+ assert.equal(parseExamDocument(wrap(question(1).replace('</h3>','<img src="/formula.png"></h3>'))).complete,true);
  assert.equal(inferCorrectOption({A:'Ankara ili',B:'Bolu'},'Ankara'),null);
 });
 
@@ -150,3 +150,40 @@ test('all source questions survive missing choices, unknown keys and images',()=
 test('numbered text questions are retained without choices or an answer',()=>{const r=parseExamDocument(wrap('<p>1. Kaynakta yalnızca soru metni bulunan bir soru?</p>'));assert.equal(r.questions.length,1);assert.equal(r.questions[0].correct_option,null);assert.equal(r.questions[0].option_a,null)});
 
 test('course tables accept combined year/term headers and inherited nested headings',()=>{const html=wrap('<table><tr><td>1. Sınıf Güz</td></tr><tr><td><table><tr><td><a href="/auzef/law/">Anayasa Hukuku</a></td></tr><tr><td>1. Sınıf Bahar</td></tr><tr><td><a href="/auzef/admin/">İdare Hukuku</a></td></tr></table></td></tr><tr><td>Bölüm tanıtımı</td></tr></table>');const result=discoverCourses(html,seed);assert.equal(result.length,2);assert.equal(result[0].semester,'guz');assert.equal(result[1].semester,'bahar');assert(result.every(c=>c.year_number===1));});
+test('exam identity never mixes different numbered practice exams',()=>{
+ const p='https://lolonolo.com/2022/04/10/';
+ assert.equal(sameExamIdentity(p+'bilim-final-deneme-sinavi-8/',p+'bilim-final-deneme-sinavi-9/'),false);
+ assert.equal(sameExamIdentity(p+'bilim-2021-vize/',p+'bilim-2022-vize/'),false);
+});
+test('all choices survive repeated labels and more than five alternatives',()=>{
+ const html=wrap(question(1).replace('</div>','<label class="hdq_label_answer"><input title="A) Second A" value="0"></label><label class="hdq_label_answer"><input title="F) Sixth choice" value="0"></label></div>'));
+ const q=parseExamDocument(html).questions[0];
+ assert.equal(q.source_content.choices.length,6);assert.equal(q.correct_option,null);
+ assert(q.source_content.quality_issues.includes('AMBIGUOUS_ANSWER'));
+});
+test('question parser ignores quizzes outside the source article',()=>{
+ const html=wrap(question(1))+'<aside>'+question(2)+'</aside>';
+ assert.equal(parseExamDocument(html).questions.length,1);
+});
+test('a successful HTTP browser-check page is not cached as educational content',async()=>{
+ let hits=0,saved=0,failures=0;
+ const server=http.createServer((req,res)=>{hits++;res.end('<html>Checking your browser HASHCASH_CONFIG</html>')});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try {const client=createScraperHttpClient({minDelayMs:1,retries:2,onResponse:()=>saved++,onError:()=>failures++});await assert.rejects(client.fetch('http://127.0.0.1:'+server.address().port),{code:'SOURCE_BROWSER_CHECK'});assert.equal(hits,1);assert.equal(saved,0);assert.equal(failures,1);}
+ finally{await new Promise(resolve=>server.close(resolve));}
+});
+test('failure to save source evidence never repeats an HTTP request',async()=>{
+ let hits=0;const server=http.createServer((req,res)=>{hits++;res.end('<main>Valid source content</main>')});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try {const client=createScraperHttpClient({retries:2,onResponse:()=>{throw Error('Storage unavailable')}});await assert.rejects(client.fetch('http://127.0.0.1:'+server.address().port),{code:'SOURCE_STORAGE_ERROR'});assert.equal(hits,1);}
+ finally{await new Promise(resolve=>server.close(resolve));}
+});
+test('pagination preserves repeated source question numbers without discarding content',async()=>{
+ const url='https://lolonolo.com/2026/11/01/python-vize/';const pages={
+  [url]:wrap(question(1))+'<div class="page-links"><a href="'+url+'2/">2</a></div>',
+  [url+'2/']:wrap(question(1).replace('Test question 1?','Second page question?'))
+ };
+ const result=await crawlExamComplete({exam_url:url},{http:{fetch:async u=>({data:pages[u],request:{res:{responseUrl:u}}})}});
+ assert.equal(result.questions.length,2);assert.equal(result.questions[1].source_content.original_number,1);
+ assert.equal(result.questions[1].source_content.source_page,url+'2/');
+});

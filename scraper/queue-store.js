@@ -1,4 +1,5 @@
 const { query, pool } = require('../db-v2');
+const {randomUUID}=require('node:crypto');
 const { hashText } = require('./lolonolo-crawler');
 const { slugify, normalizeAcademicYear } = require('./normalize');
 
@@ -90,20 +91,38 @@ async function saveExam(courseId, exam, result) {
         const values = [courseId, title, exam.exam_year_label.slice(0,50), year?.exam_year_start || null, year?.exam_year_end || null, exam.exam_type, exam.exam_url, hashText(JSON.stringify(result.questions))];
         let examId = existing.rows[0]?.id;
         if (examId) {
-            await client.query(`UPDATE exams SET course_id=$1,title=$2,exam_year_label=$3,exam_year_start=$4,exam_year_end=$5,exam_type=$6,source_url=$7,source_hash=$8,is_active=true,updated_at=NOW() WHERE id=$9`, [...values, examId]);
+            await client.query(`UPDATE exams SET course_id=$1,title=$2,exam_year_label=$3,exam_year_start=$4,exam_year_end=$5,exam_type=$6,source_url=$7,source_hash=CASE WHEN $10::boolean THEN source_hash ELSE $8 END,is_active=true,updated_at=NOW() WHERE id=$9`, [...values, examId,result.metadata_only===true]);
         } else {
             const inserted = await client.query(`INSERT INTO exams(course_id,title,exam_year_label,exam_year_start,exam_year_end,exam_type,source_url,source_hash,question_count,is_active)
                 VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,true) RETURNING id`, values);
             examId = inserted.rows[0].id;
         }
-        for (const q of result.questions) {
-            const options = [q.option_a,q.option_b,q.option_c,q.option_d,q.option_e].filter(v=>v!=null);
-            // Keep question IDs (and users' answers/reviews) when the source changes.
-            await client.query(`INSERT INTO questions(exam_id,question_no,question_text,options,option_a,option_b,option_c,option_d,option_e,correct_option,source_hash,source_content,updated_at)
-                VALUES($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,NOW()) ON CONFLICT(exam_id,question_no)
-                DO UPDATE SET question_text=EXCLUDED.question_text,options=EXCLUDED.options,option_a=EXCLUDED.option_a,option_b=EXCLUDED.option_b,
+        const previous=(await client.query('SELECT * FROM questions WHERE exam_id=$1 FOR UPDATE',[examId])).rows;
+        const remaining=new Set(previous);
+        const sourceKey=q=>q.source_content?.source_question_id || null;
+        const contentKey=q=>hashText(JSON.stringify([q.question_text,q.option_a,q.option_b,q.option_c,q.option_d,q.option_e]));
+        const planned=result.questions.map(q=>{
+            const key=sourceKey(q);
+            let match=key ? previous.find(old=>remaining.has(old)&&sourceKey(old)===key) : null;
+            if(!match){const candidates=previous.filter(old=>remaining.has(old)&&(!sourceKey(old)||!key)&&contentKey(old)===contentKey(q));if(candidates.length===1)match=candidates[0];}
+            if(!match)match=previous.find(old=>remaining.has(old)&&!sourceKey(old)&&old.question_no===q.question_no);
+            if(match)remaining.delete(match);
+            return {q,id:match?.id||randomUUID()};
+        });
+        // Free ordinal slots before reordering; source IDs, not positions, preserve history.
+        if(planned.length)await client.query('UPDATE questions SET question_no=NULL WHERE exam_id=$1',[examId]);
+        for (const {q,id} of planned) {
+            const options=q.source_content?.choices?.map(choice=>choice.text) || [q.option_a,q.option_b,q.option_c,q.option_d,q.option_e].filter(v=>v!=null);
+            await client.query(`INSERT INTO questions(id,exam_id,question_no,question_text,options,option_a,option_b,option_c,option_d,option_e,correct_option,source_hash,source_content,updated_at)
+                VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,NOW()) ON CONFLICT(id)
+                DO UPDATE SET question_no=EXCLUDED.question_no,question_text=EXCLUDED.question_text,options=EXCLUDED.options,option_a=EXCLUDED.option_a,option_b=EXCLUDED.option_b,
                 option_c=EXCLUDED.option_c,option_d=EXCLUDED.option_d,option_e=EXCLUDED.option_e,correct_option=EXCLUDED.correct_option,source_hash=EXCLUDED.source_hash,source_content=EXCLUDED.source_content,updated_at=NOW()`,
-            [examId,q.question_no,q.question_text,JSON.stringify(options),q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,hashText(JSON.stringify(q)),JSON.stringify(q.source_content||null)]);
+            [id,examId,q.question_no,q.question_text,JSON.stringify(options),q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,hashText(JSON.stringify(q)),JSON.stringify(q.source_content||null)]);
+        }
+        if(planned.length){
+            const used=new Set(result.questions.map(q=>q.question_no));let tail=Math.max(0,...used,...previous.map(q=>q.question_no||0));
+            for(const old of remaining){let number=old.question_no;if(!number||used.has(number))number=++tail;used.add(number);
+                await client.query(`UPDATE questions SET question_no=$2,source_content=COALESCE(source_content,'{}'::jsonb)||'{"retained_from_previous_source":true}'::jsonb WHERE id=$1`,[old.id,number]);}
         }
         await client.query('UPDATE exams SET question_count=(SELECT COUNT(*) FROM questions WHERE exam_id=$1),updated_at=NOW() WHERE id=$1', [examId]);
         await client.query('COMMIT');

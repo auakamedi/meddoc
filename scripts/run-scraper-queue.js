@@ -1,6 +1,7 @@
 const { query, pool, closePool } = require('../db-v2');
 const { validateRuntimeConfig } = require('../config');
 const store = require('../scraper/queue-store');
+const {PARSER_VERSION,classifyError,saveSourceDocument,saveSourceFailure}=require('../scraper/source-evidence');
 const { createScraperHttpClient, sleep } = require('../scraper/http-client');
 const { SOURCE_ORIGIN, sourceUrl, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem, normalizeCourseStem } = require('../scraper/live-discovery');
 const { crawlCourseComplete, crawlExamComplete } = require('../scraper/coverage-crawler');
@@ -23,8 +24,10 @@ async function runScraperQueue(overrides = {}) {
     let processed = 0;
     let summary = {};
     const http = overrides.http || createScraperHttpClient({
-        minDelayMs: 1200, retries: 2, timeoutMs: 25000,
+        minDelayMs: Number(process.env.SCRAPER_REQUEST_DELAY_MS) || 2500, retries: 2, timeoutMs: 25000,
         allowedHosts: ['lolonolo.com', 'www.lolonolo.com'], signal: controller.signal,
+        onResponse: (url,response)=>saveSourceDocument(query,runId,url,response),
+        onError: (url,error)=>saveSourceFailure(query,runId,url,error),
         onRequest: () => { summary.requests = (summary.requests || 0) + 1; }
     });
     async function checkpoint(force = false) {
@@ -34,14 +37,15 @@ async function runScraperQueue(overrides = {}) {
         summary.heartbeat_at = new Date().toISOString();
         await query('UPDATE scrape_runs SET summary=$2::jsonb WHERE id=$1', [runId, JSON.stringify(summary)]);
     }
-    async function issue(task, code, message) {
-        await query(`INSERT INTO scrape_issues(run_id,source_type,source_url,issue_code,issue_message,payload)
-            VALUES($1,$2,$3,$4,$5,$6::jsonb)`, [runId,task.kind,task.source_url,code,message,JSON.stringify({ task_id: task.id, attempts: task.attempts })]);
+    async function issue(task,code,message) {
+        const existing=await query('SELECT id FROM scrape_issues WHERE run_id=$1 AND task_id=$2 AND issue_code=$3 AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 1',[runId,task.id,code]);
+        if(existing.rows[0]) await query('UPDATE scrape_issues SET issue_message=$2,last_seen_at=NOW(),occurrence_count=occurrence_count+1 WHERE id=$1',[existing.rows[0].id,message]);
+        else await query(`INSERT INTO scrape_issues(run_id,task_id,source_type,source_url,issue_code,issue_message,payload) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)`,[runId,task.id,task.kind,task.source_url,code,message,JSON.stringify({task_id:task.id,attempts:task.attempts})]);
     }
     async function cached(kind, url, load) {
         const cachedResult = await store.cacheGet(runId, kind, url);
-        if (cachedResult) { summary.cache_hits = (summary.cache_hits || 0) + 1; return cachedResult; }
-        const result = await load();
+        if (cachedResult && cachedResult.parser_version === PARSER_VERSION) { summary.cache_hits = (summary.cache_hits || 0) + 1; return cachedResult; }
+        const result = {...await load(),parser_version:PARSER_VERSION};
         await store.cachePut(runId,kind,url,result);
         return result;
     }
@@ -89,17 +93,24 @@ async function runScraperQueue(overrides = {}) {
                 await store.enqueue(runId,'course',course.course_url,{ ...course, parent_id: id, university_key: data.university_key },9);
             }
         } else if (task.kind === 'course') {
-            if (!task.source_url) throw Object.assign(new Error('Ders kaynakta listeleniyor ancak tıklanabilir soru bağlantısı henüz yok.'), { permanent: true, code: 'SOURCE_NOT_LINKED' });
+            if (!task.source_url) {
+                task.warning='Ders kaynakta listeleniyor; kaynak henüz sınav bağlantısı yayımlamamış.';
+                await issue(task,'SOURCE_NOT_LINKED',task.warning);
+                return;
+            }
             const result = await cached('course',task.source_url,async () => {
                 const stem = normalizeCourseStem(decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop()));
                 const extra = await query('SELECT source_url FROM scrape_source_index WHERE stem=$1 AND seen_run_id=$2 ORDER BY source_modified_at DESC NULLS LAST',[stem,runId]);
                 const parsed = await crawlCourseComplete(data,{ http, sitemapExams: extra.rows });
                 return { ...parsed, index_version: summary.index_version || 0 };
             });
-            if (!result.exams.length) throw Object.assign(new Error('Dersin bağlantıları ve site haritasında doğrulanabilir sınav bulunamadı.'), { code: 'COURSE_WITHOUT_EXAMS' });
+            if (!result.exams.length) {
+                task.warning='Kaynağın ders sayfası işlendi; henüz eşleşen sınav bağlantısı bulunmuyor.';
+                await issue(task,'COURSE_WITHOUT_EXAMS',task.warning);
+            }
             for (const exam of result.exams) await store.enqueue(runId,'exam',exam.exam_url,{ ...exam, parent_id: data.parent_id, course_name: data.course_name, university_key: data.university_key },8);
         } else if (task.kind === 'exam') {
-            const examId = await store.saveExam(data.parent_id,data,{questions:[],complete:false});
+            const examId = await store.saveExam(data.parent_id,data,{questions:[],complete:false,metadata_only:true});
             await store.enqueue(runId,'question',task.source_url,{...data,exam_id:examId},6);
             summary.imported_exams = (summary.imported_exams || 0) + 1;
         } else if (task.kind === 'question') {
@@ -129,6 +140,7 @@ async function runScraperQueue(overrides = {}) {
             runId = run.rows[0].id;
             await store.enqueue(runId,'catalog',SOURCE_ORIGIN+'/',{},0);
         }
+        summary.parser_version=PARSER_VERSION;
         console.log(`[scraper] Kalıcı tarama başladı: ${runId}`);
         await checkpoint(true);
         heartbeat = setInterval(()=>checkpoint(true).catch(error=>console.error('[heartbeat]',error.message)),10000);
@@ -158,24 +170,26 @@ async function runScraperQueue(overrides = {}) {
             try {
                 await processTask(currentTask);
                 await query("UPDATE scrape_tasks SET status='done',last_error=$2,updated_at=NOW() WHERE id=$1",[currentTask.id,currentTask.warning || null]);
+                if(currentTask.kind!=='exam') await query("UPDATE scrape_issues SET resolved_at=NOW() WHERE resolved_at IS NULL AND (task_id=$1 OR (run_id=$3 AND source_url=$4 AND source_type IN ('exam','question'))) AND (task_id IS DISTINCT FROM $1 OR issue_code<>ALL($2::text[]))",[currentTask.id,currentTask.warning?['IMPORTED_WITH_WARNINGS','SOURCE_NOT_LINKED','COURSE_WITHOUT_EXAMS']:[],runId,currentTask.source_url]);
             } catch (error) {
                 if (stopped || controller.signal.aborted) {
                     await query("UPDATE scrape_tasks SET status='pending',attempts=GREATEST(attempts-1,0),updated_at=NOW() WHERE id=$1",[currentTask.id]);
                     break;
                 }
                 const statusCode = Number(error.response?.status || 0);
-                if (statusCode === 403 && /HASHCASH_CONFIG|Checking your browser|Javascript required/i.test(String(error.response?.data || ''))) {
-                    summary.pause_reason = 'Kaynak site tarayıcı doğrulaması istiyor (HTTP 403). Veriler korundu; kaynak erişimi sağlandıktan sonra devam edilebilir.';
+                const classified=classifyError(error);
+                if (classified.pause || error.code==='SOURCE_STORAGE_ERROR') {
+                    summary.pause_reason = classified.message;
                     await query("UPDATE scrape_tasks SET status='pending',attempts=GREATEST(attempts-1,0),last_error=$2,updated_at=NOW() WHERE id=$1",[currentTask.id,summary.pause_reason]);
-                    await issue(currentTask,'SOURCE_BROWSER_CHECK',summary.pause_reason);
+                    await issue(currentTask,classified.code,summary.pause_reason);
                     stopped = true;
                     break;
                 }
                 const unavailable = error.permanent || [401,403,404,410].includes(statusCode);
                 const retry = !unavailable && currentTask.attempts < 3;
                 const status = retry ? 'pending' : unavailable ? 'unavailable' : 'failed';
-                await query("UPDATE scrape_tasks SET status=$2,last_error=$3,available_at=NOW()+INTERVAL '20 seconds',updated_at=NOW() WHERE id=$1",[currentTask.id,status,error.message]);
-                if (!retry) await issue(currentTask,error.code || `HTTP_${statusCode || 'ERROR'}`,error.message);
+                await query("UPDATE scrape_tasks SET status=$2,last_error=$3,available_at=NOW()+INTERVAL '20 seconds',updated_at=NOW() WHERE id=$1",[currentTask.id,status,classified.code+': '+classified.message]);
+                if (!retry) await issue(currentTask,classified.code,classified.message);
                 console.error(`[${status}] ${currentTask.source_url || summary.current.label}: ${error.message}`);
             }
             currentTask = null;

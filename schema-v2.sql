@@ -350,3 +350,29 @@ CREATE TABLE IF NOT EXISTS scrape_source_index (
     seen_run_id UUID REFERENCES scrape_runs(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS idx_scrape_source_stem ON scrape_source_index(stem);
+-- One compressed, last-successful source document per URL. Errors never erase evidence.
+CREATE TABLE IF NOT EXISTS scrape_documents (
+    source_url TEXT PRIMARY KEY,
+    final_url TEXT,
+    content_hash VARCHAR(64),
+    content_gzip BYTEA,
+    content_type TEXT,
+    http_status INT,
+    fetched_at TIMESTAMPTZ,
+    last_checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_error TEXT,
+    run_id UUID REFERENCES scrape_runs(id) ON DELETE SET NULL,
+    parser_version TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_scrape_documents_run ON scrape_documents(run_id);
+ALTER TABLE scrape_issues ADD COLUMN IF NOT EXISTS task_id BIGINT REFERENCES scrape_tasks(id) ON DELETE SET NULL;
+ALTER TABLE scrape_issues ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+ALTER TABLE scrape_issues ADD COLUMN IF NOT EXISTS occurrence_count INT NOT NULL DEFAULT 1;
+ALTER TABLE scrape_issues ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+UPDATE scrape_issues i SET task_id=t.id FROM scrape_tasks t
+WHERE i.task_id IS NULL AND t.run_id=i.run_id AND t.id=CASE WHEN i.payload->>'task_id' ~ '^\d{1,18}$' THEN (i.payload->>'task_id')::bigint ELSE NULL END;
+UPDATE scrape_issues i SET resolved_at=NOW() FROM scrape_tasks t
+WHERE i.task_id=t.id AND t.status='done' AND i.issue_code<>'IMPORTED_WITH_WARNINGS' AND i.resolved_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_scrape_issues_active ON scrape_issues(run_id,task_id) WHERE resolved_at IS NULL;
+UPDATE questions SET source_content=jsonb_set(source_content,'{source_question_id}',to_jsonb(substring(source_content->>'html' from 'data-id="([0-9]+)"')))
+WHERE source_content->>'source_question_id' IS NULL AND substring(source_content->>'html' from 'data-id="([0-9]+)"') IS NOT NULL;

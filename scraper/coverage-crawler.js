@@ -2,17 +2,19 @@ const cheerio = require('cheerio');
 const base = require('./lolonolo-crawler');
 const {parseSourceQuestions}=require('./source-questions');
 const { sourceUrl, contentRoot, examStem } = require('./live-discovery');
-const { normalizeAcademicYear, normalizeExamType } = require('./normalize');
+const { toAsciiSearchText } = require('./normalize');
+const {PARSER_VERSION}=require('./source-evidence');
 
-function sameExamIdentity(left, right) {
-    if (!examStem(left) || examStem(left) !== examStem(right)) return false;
-    const identity = url => {
-        const slug = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop());
-        const year = normalizeAcademicYear(slug);
-        const unit = slug.match(/(?:unite|unit)-(\d+)/i)?.[1] || null;
-        return JSON.stringify([year?.exam_year_start || null,year?.exam_year_end || null,normalizeExamType(slug.replace(/-/g,' ')),unit]);
+function sameExamIdentity(left,right) {
+    const identity = value => {
+        const url=sourceUrl(value);if(!url)return null;
+        const parts=new URL(url).pathname.split('/').filter(Boolean);
+        const roman={i:'1',ii:'2',iii:'3',iv:'4',v:'5',vi:'6',vii:'7',viii:'8'};
+        return toAsciiSearchText(decodeURIComponent(parts.at(-1)||''))
+            .replace(/-(i|ii|iii|iv|v|vi|vii|viii)(?=-(?:unite|20\d{2}|vize|final|butunleme|deneme|soru)|$)/gi,(_,n)=>'-'+roman[n.toLowerCase()])
+            .replace(/-(?:sorulari|sorular|soru|online|cikmis|cevaplari)(?=-|$)/g,'').replace(/-+/g,'-').replace(/-$/,'');
     };
-    return identity(left) === identity(right);
+    const a=identity(left),b=identity(right);return !!a && a===b;
 }
 
 function parseExamDocument(html) {
@@ -41,7 +43,7 @@ function parseExamDocument(html) {
         const after = q.find('.hdq_question_after_text').text().match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]\s*([A-E])(?:[).:\s-]|$)/iu);
         const marked = answers[0] && ($(answers[0]).attr('title') || '').match(/^([A-E])[).:-]/i)?.[1];
         if (after && marked && after[1].toUpperCase() !== marked.toUpperCase()) unsafeQuestions.push(Number(q.find('.hdq_question_heading').text().match(/^(?:Soru\s*)?#?\s*(\d+)/iu)?.[1]) || i+1);
-        if (answers.length !== 1 || new Set(labels.filter(Boolean)).size !== labels.length || q.find('img,svg,math,video,audio,iframe,canvas').length) unsafeQuestions.push(i+1);
+        if (answers.length !== 1 || new Set(labels.filter(Boolean)).size !== labels.length || q.find('svg,math,video,audio,iframe,canvas').length) unsafeQuestions.push(i+1);
     });
     const maxNumber = Math.max(0, ...best.questions.map(q => q.question_no || 0));
     const expectedCount = Math.max(expected,maxNumber);
@@ -111,27 +113,14 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
 }
 
 async function crawlExamComplete(exam, { http }) {
-    const documents = new Map();
-    const wrapped = {
-        ...http,
-        async fetch(url, config) {
-            const response = await http.fetch(url, config);
-            if (typeof response.data === 'string' && !new URL(url).searchParams.has('s')) documents.set(sourceUrl(response.request?.res?.responseUrl || url), response.data);
-            return response;
-        },
-        async fetchHtml(url, config) { return (await this.fetch(url, config)).data; }
-    };
-    const fallback = await base.crawlExam(exam, { http: wrapped });
-    let best = null;
-    for (const [url, html] of documents) {
-        if (url !== sourceUrl(exam.exam_url) && !sameExamIdentity(exam.exam_url,url)) throw Object.assign(new Error('Kaynak farklı sınava yönlendirdi.'), {code:'SOURCE_REDIRECT_MISMATCH'});
-        const parsed = parseExamDocument(html);
-        if (!best || parsed.questions.length > best.questions.length) best = { ...parsed, finalUrl: url, html };
-    }
-    if (!best) throw Object.assign(new Error('Kaynak belgeye ulaşılamadı.'), {code:'SOURCE_DOCUMENT_MISSING'});
-    if (best.finalUrl !== sourceUrl(exam.exam_url)) {
-        if (!sameExamIdentity(exam.exam_url,best.finalUrl)) throw Object.assign(new Error('Kaynak başka bir sınava yönlendirdi; yanlış sorular aktarılmadı.'), { code: 'SOURCE_REDIRECT_MISMATCH' });
-    }
+    const requested=sourceUrl(exam.exam_url);
+    if(!requested)throw Object.assign(new Error('Geçersiz kaynak sınav adresi.'),{code:'SOURCE_OUT_OF_SCOPE',permanent:true});
+    const response=await http.fetch(requested);
+    const finalUrl=sourceUrl(response.request?.res?.responseUrl || requested);
+    if(!finalUrl || (requested!==finalUrl && !sameExamIdentity(requested,finalUrl))) throw Object.assign(new Error('Kaynak farklı bir sınava yönlendirdi; sorular karıştırılmadı.'),{code:'SOURCE_REDIRECT_MISMATCH',permanent:true});
+    const best={...parseExamDocument(response.data),html:response.data,finalUrl};
+    const stamp=(parsed,html,url)=>parsed.questions.map(q=>({...q,source_content:{...q.source_content,source_page:url,document_hash:base.hashText(html),parser_version:PARSER_VERSION,fetched_at:new Date().toISOString()}}));
+    best.questions=stamp(best,response.data,finalUrl);
     const pages = new Set([best.finalUrl]);
     const pending = pageLinks(best.html, best.finalUrl);
     const questions = new Map(best.questions.map(q => [q.question_no, q]));
@@ -142,11 +131,20 @@ async function crawlExamComplete(exam, { http }) {
         if (pages.has(url)) continue;
         if (pages.size >= 50) throw Object.assign(new Error('Sınav sayfalaması tamamlanamadı.'), { code: 'PAGINATION_LIMIT' });
         pages.add(url);
-        const html = await http.fetchHtml(url);
+        const pageResponse=await http.fetch(url);
+        const pageFinal=sourceUrl(pageResponse.request?.res?.responseUrl || url);
+        if(pageFinal!==sourceUrl(url))throw Object.assign(new Error('Sınav alt sayfası başka adrese yönlendirildi.'),{code:'SOURCE_REDIRECT_MISMATCH',permanent:true});
+        const html=pageResponse.data;
         const parsed = parseExamDocument(html);
+        parsed.questions=stamp(parsed,html,url);
         complete &&= parsed.complete;
         for (const q of parsed.questions) {
-            if (questions.has(q.question_no)) throw Object.assign(new Error('Sınav sayfalarında çakışan soru numaraları var.'), { code: 'DUPLICATE_QUESTION_NUMBER' });
+            if (questions.has(q.question_no)) {
+                q.source_content.original_number ??= q.question_no;
+                q.question_no=Math.max(0,...questions.keys())+1;
+                q.source_content.quality_issues=[...(q.source_content.quality_issues||[]),'PAGINATION_NUMBER_REUSED'];
+                complete=false;
+            }
             questions.set(q.question_no, q);
         }
         expected = Math.max(expected, ...parsed.questions.map(q => q.question_no || 0));
