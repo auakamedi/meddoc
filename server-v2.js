@@ -288,6 +288,11 @@ const cacheControlConfig = {
     }
 };
 
+app.use((req, res, next) => {
+    res.setHeader('Link', '</.well-known/ard.json>; rel="ard", </.well-known/ai-catalog.json>; rel="ai-catalog"');
+    next();
+});
+
 app.get('/', (req, res) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(publicDir, 'index.html'));
@@ -297,6 +302,17 @@ app.get('/favicon.ico', (req, res) => redirectBrandingIcon(req, res));
 app.get('/apple-touch-icon.png', (req, res) => redirectBrandingIcon(req, res));
 app.get('/admin.html', (req, res) => {
     res.redirect(301, '/admin');
+});
+
+// Publish actual discovery documents instead of letting the page fallback serve HTML.
+app.get('/llms.txt', (req, res) => {
+    res.type('text/plain').setHeader('Cache-Control', 'public, max-age=300');
+    res.sendFile(path.join(publicDir, 'llms.txt'));
+});
+
+app.get(['/ai-catalog.json', '/.well-known/ai-catalog.json', '/.well-known/ard.json'], (req, res) => {
+    res.type('application/json').setHeader('Cache-Control', 'public, max-age=300');
+    res.sendFile(path.join(publicDir, 'ai-catalog.json'));
 });
 
 app.use(express.static(publicDir, cacheControlConfig));
@@ -342,6 +358,9 @@ app.get('/privacy-policy', (req, res) => {
 
 app.use((req, res, next) => {
     if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
+        if (path.extname(req.path) || req.path.startsWith('/.well-known/')) {
+            return res.status(404).type('text/plain').send('Kaynak bulunamadı.');
+        }
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         return res.sendFile(path.join(publicDir, 'index.html'));
     }

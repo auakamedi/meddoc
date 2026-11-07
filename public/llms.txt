@@ -1,0 +1,25 @@
+# Açık ve Uzaktan Akademi
+
+> Açık ve uzaktan öğretim öğrencileri için üniversite, bölüm ve ders kataloğu; sınavlara hazırlık ve soru çözme platformu.
+
+Site dili Türkçedir. Üniversite, bölüm, ders ve sınav kapsamı güncellendikçe değişebilir. Güncel kapsam için site kataloğunu kullanın.
+Kullanıcıya özel çalışma geçmişi ve hesap işlemleri oturum açmayı gerektirir. Yönetim paneli ve yönetici API'leri herkese açık içerik değildir.
+
+## Temel sayfalar
+
+- [Ana sayfa](https://xn--akveuzaktan-m9a67g.com/): Üniversite ve ders seçimi, sınava hazırlık ve soru çözme.
+- [Hakkımızda](https://xn--akveuzaktan-m9a67g.com/about.html): Platform hakkında bilgi ve iletişim.
+- [Kayıt](https://xn--akveuzaktan-m9a67g.com/register.html): Öğrenci hesabı oluşturma.
+- [Giriş](https://xn--akveuzaktan-m9a67g.com/login.html): Mevcut öğrenci hesabına giriş.
+
+## Herkese açık kaynaklar
+
+- [Üniversite, bölüm ve ders kataloğu](https://xn--akveuzaktan-m9a67g.com/api/data/schools): Güncel eğitim hiyerarşisini ve derslerin sınav/soru sayılarını JSON olarak döndürür.
+- [Site haritası](https://xn--akveuzaktan-m9a67g.com/sitemap.xml): Herkese açık sayfaların XML site haritası.
+- [Tarama kuralları](https://xn--akveuzaktan-m9a67g.com/robots.txt): Arama motorları için tarama yönergeleri.
+
+## Politikalar
+
+- [Gizlilik politikası](https://xn--akveuzaktan-m9a67g.com/privacy-policy.html): Kişisel veriler ve gizlilik hakkında bilgi.
+- [İade politikası](https://xn--akveuzaktan-m9a67g.com/refund-policy.html): İptal ve iade koşulları.
+- [Mesafeli satış sözleşmesi](https://xn--akveuzaktan-m9a67g.com/distance-selling.html): Satış ve hizmet koşulları.
