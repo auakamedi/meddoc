@@ -32,7 +32,6 @@ services:
     volumes:
       - uploads_data:/app/public/uploads
       - backups_data:/app/backups
-      - scraper_runtime:/app/scraper/.runtime
     depends_on:
       db:
         condition: service_healthy
@@ -84,4 +83,3 @@ volumes:
   backups_data:
   caddy_data:
   caddy_config:
-  scraper_runtime:

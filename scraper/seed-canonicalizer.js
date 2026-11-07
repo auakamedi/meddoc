@@ -182,11 +182,11 @@ function shouldDropSeed(url) {
 
 function canonicalizeDepartmentSeed(seed) {
     const parsed = DepartmentSeedSchema.parse(seed);
-    if (parsed.source_pdf !== 'live-directory' && shouldDropSeed(parsed.department_url)) return null;
+    if (shouldDropSeed(parsed.department_url)) return null;
 
     const pdfName = titleCase(normalizeSeedText(parsed.department_name));
     const urlName = deriveDepartmentNameFromUrl(parsed.department_url, parsed.university_key);
-    const departmentName = parsed.source_pdf === 'live-directory' ? normalizeSeedText(parsed.department_name) : urlName || pdfName;
+    const departmentName = urlName || pdfName;
     const departmentUrl = String(parsed.department_url).trim();
 
     return {

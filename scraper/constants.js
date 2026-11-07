@@ -10,12 +10,6 @@ function resolvePdfPath(fileName) {
 
 const UNIVERSITY_SEED_CONFIG = [
     {
-        key: 'ANKUZEF',
-        name: 'Ankara Üniversitesi ANKUZEF',
-        shortName: 'ANKUZEF',
-        baseUrl: 'https://lolonolo.com/ankuzef/'
-    },
-    {
         key: 'AUZEF',
         name: 'Istanbul Universitesi AUZEF',
         shortName: 'AUZEF',

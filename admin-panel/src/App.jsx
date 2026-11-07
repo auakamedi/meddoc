@@ -206,7 +206,7 @@ function AdminLayout({ children, user, onLogout }) {
         <SidebarLink to="/" icon={LayoutDashboard} onNavigate={closeMobileNav}>Dashboard</SidebarLink>
         <SidebarLink to="/users" icon={Users} onNavigate={closeMobileNav}>Kullanicilar</SidebarLink>
         <SidebarLink to="/subscriptions" icon={CreditCard} onNavigate={closeMobileNav}>Abonelikler</SidebarLink>
-        <SidebarLink to="/scraper" icon={DownloadCloud} onNavigate={closeMobileNav}>Scraper Kontrolü</SidebarLink>
+        <SidebarLink to="/scraper" icon={DownloadCloud} onNavigate={closeMobileNav}>Veri Cekme</SidebarLink>
 
         <div className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 mt-6 px-2">Sistem</div>
         <SidebarLink to="/messages" icon={Mail} onNavigate={closeMobileNav}>Iletisim Formlari</SidebarLink>
