@@ -74,7 +74,7 @@ app.use(helmet({
             styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'],
             fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com'],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https://api.lemonsqueezy.com', 'https://app.lemonsqueezy.com', 'https://www.google-analytics.com', 'https://region1.google-analytics.com'],
+            connectSrc: ["'self'", 'https://api.lemonsqueezy.com', 'https://app.lemonsqueezy.com', 'https://*.google-analytics.com', 'https://analytics.google.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
             frameSrc: ["'self'", 'https://app.lemonsqueezy.com'],
             manifestSrc: ["'self'"],
             workerSrc: ["'self'", 'blob:'],
