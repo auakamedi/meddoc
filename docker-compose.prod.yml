@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
       POSTGRES_DB: meddoc
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -16,6 +16,7 @@ services:
       start_period: 10s
 
   app:
+    image: meddoc-main-app:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -42,6 +43,7 @@ services:
       start_period: 20s
 
   cron:
+    image: meddoc-main-app:latest
     build:
       context: .
       dockerfile: Dockerfile

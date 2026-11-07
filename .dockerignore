@@ -15,3 +15,7 @@ data_summary.md
 test_dom.html
 docker-compose.yml
 netlify
+deploy-logs
+.deploy
+*.original
+reports

@@ -13,19 +13,25 @@
     <meta name="theme-color" content="#0a0e1a">
     <link rel="canonical" href="https://xn--akveuzaktan-m9a67g.com/login.html">
     <meta property="og:title" content="AUZEF Çıkmış Sorular ve Açık Üniversite Sınav Arşivi">
-    <meta property="og:description"
-        content="AUZEF, Anadolu Üniversitesi ve Atatürk Üniversitesi çıkmış sorular arşivine erişin.">
+    <meta property="og:description" content="AUZEF, Anadolu Üniversitesi ve Atatürk Üniversitesi çıkmış sorular arşivine erişin.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://xn--akveuzaktan-m9a67g.com/login.html">
     <meta property="og:site_name" content="Açık ve Uzaktan Akademi">
     <meta property="og:locale" content="tr_TR">
+    <meta property="og:image" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
+    <meta property="og:image:secure_url" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="Açık ve Uzaktan Akademi logosu">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AUZEF Çıkmış Sorular ve Açık Üniversite Sınav Arşivi">
-    <meta name="twitter:description"
-        content="Açık üniversite çıkmış sorularını çözmek ve sınavlara hazırlanmak için giriş yapın.">
+    <meta name="twitter:description" content="Açık üniversite çıkmış sorularını çözmek ve sınavlara hazırlanmak için giriş yapın.">
+    <meta name="twitter:image" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
     <link rel="dns-prefetch" href="//www.googletagmanager.com">
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
     <script type="application/ld+json">
         {
             "@context": "https://schema.org",
@@ -42,35 +48,73 @@
             ]
         }
     </script>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"
-        media="print" onload="this.media='all'">
+    <script>
+        (function () {
+            document.documentElement.setAttribute('data-preboot', 'true');
+            const BRANDING_CACHE_KEY = 'meddoc_branding_cache_v1';
+            function readBrandingCache() {
+                try {
+                    return JSON.parse(localStorage.getItem(BRANDING_CACHE_KEY) || 'null');
+                } catch {
+                    return null;
+                }
+            }
+            function applyFavicon(url) {
+                if (!url) return;
+                const specs = [
+                    { rel: 'icon', sizes: '32x32' },
+                    { rel: 'shortcut icon' },
+                    { rel: 'apple-touch-icon', sizes: '180x180' }
+                ];
+                specs.forEach((spec) => {
+                    let el = document.querySelector(`link[rel="${spec.rel}"]`);
+                    if (!el) {
+                        el = document.createElement('link');
+                        el.rel = spec.rel;
+                        document.head.appendChild(el);
+                    }
+                    if (spec.sizes) el.sizes = spec.sizes;
+                    el.href = url;
+                });
+            }
+            function applyHeadBranding(branding) {
+                if (!branding) return;
+                if (branding.site_name) {
+                    document.title = branding.site_name + ' - Giris Yap';
+                }
+                if (branding.site_favicon_url) {
+                    applyFavicon(branding.site_favicon_url);
+                }
+                if (branding.site_logo_url) {
+                    const metaTargets = [
+                        ['meta[property="og:image"]', 'content'],
+                        ['meta[property="og:image:secure_url"]', 'content'],
+                        ['meta[name="twitter:image"]', 'content']
+                    ];
+                    metaTargets.forEach(([selector, attr]) => {
+                        const el = document.querySelector(selector);
+                        if (el) el.setAttribute(attr, branding.site_logo_url);
+                    });
+                }
+                window.__brandingCache = branding;
+            }
+            applyHeadBranding(readBrandingCache());
+        })();
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="icon" sizes="32x32" href="/favicon.ico">
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="preload" href="/css/style.css" as="style">
     <link href="/css/style.css" rel="stylesheet">
     <script defer src="/js/security-shield.js"></script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-G6V4RVLJN5"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        function loadAnalyticsWhenIdle() {
-            if (window.__loginAnalyticsLoaded) return;
-            window.__loginAnalyticsLoaded = true;
-            const script = document.createElement('script');
-            script.src = 'https://www.googletagmanager.com/gtag/js?id=G-G6V4RVLJN5';
-            script.async = true;
-            script.onload = function () {
-                gtag('js', new Date());
-                gtag('config', 'G-G6V4RVLJN5');
-            };
-            document.head.appendChild(script);
-        }
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
 
-        if ('requestIdleCallback' in window) {
-            requestIdleCallback(loadAnalyticsWhenIdle, { timeout: 2500 });
-        } else {
-            window.addEventListener('load', () => setTimeout(loadAnalyticsWhenIdle, 1200), { once: true });
-        }
+        gtag('config', 'G-G6V4RVLJN5');
     </script>
     <style>
         * {
@@ -85,6 +129,11 @@
             min-height: 100vh;
             display: flex;
             color: #e4e6f0;
+        }
+
+        html[data-preboot="true"] body {
+            opacity: 0;
+            visibility: hidden;
         }
 
         .login-left {
@@ -114,10 +163,10 @@
             content: '';
             position: absolute;
             bottom: -150px;
-            left: -100px;
+            right: -100px;
             width: 500px;
             height: 500px;
-            background: radial-gradient(circle, rgba(67, 97, 238, 0.1), transparent 70%);
+            background: radial-gradient(circle, rgba(6, 214, 160, 0.1), transparent 70%);
             border-radius: 50%;
         }
 
@@ -134,13 +183,14 @@
         .brand-logo .logo-icon {
             width: 52px;
             height: 52px;
-            background: linear-gradient(135deg, #4361ee, #7b2fbe);
+            background: linear-gradient(135deg, rgba(67, 97, 238, 0.18), rgba(6, 214, 160, 0.12));
             border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 28px;
-            box-shadow: 0 8px 30px rgba(67, 97, 238, 0.3);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+            overflow: hidden;
         }
 
         .brand-logo h1 {
@@ -170,8 +220,10 @@
             font-weight: 800;
             line-height: 1.25;
             margin-bottom: 16px;
+            min-height: 96px;
             background: linear-gradient(135deg, #e4e6f0, #a8b0d0);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
@@ -180,6 +232,7 @@
             color: #a0abc0;
             line-height: 1.7;
             max-width: 440px;
+            min-height: 82px;
         }
 
         .feature-badges {
@@ -212,13 +265,25 @@
         }
 
         .login-right {
-            width: 500px;
+            width: 520px;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: space-between;
             padding: 60px;
             background: #0f1320;
             border-left: 1px solid rgba(255, 255, 255, 0.06);
+            overflow-y: auto;
+        }
+
+        .login-right-inner {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .auth-top-spacer {
+            height: 87px;
         }
 
         .form-header {
@@ -471,6 +536,86 @@
             display: flex;
         }
 
+        .legal-panel {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: grid;
+            gap: 14px;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .legal-trust {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .legal-badges,
+        .legal-payments,
+        .legal-links {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .legal-badge,
+        .payment-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+        }
+
+        .legal-badge {
+            color: #06d6a0;
+            font-weight: 700;
+            background: rgba(6, 214, 160, 0.1);
+            border: 1px solid rgba(6, 214, 160, 0.2);
+        }
+
+        .payment-badge {
+            color: #dbe4ff;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .payment-badge.iyzico {
+            color: #7b9afc;
+            border-color: rgba(123, 154, 252, 0.25);
+            background: rgba(123, 154, 252, 0.08);
+        }
+
+        .legal-payments img {
+            height: 20px;
+            opacity: 0.92;
+        }
+
+        .legal-links {
+            font-size: 12px;
+            color: #8c96ac;
+        }
+
+        .legal-links a {
+            color: #8c96ac;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .legal-links a:hover {
+            color: #dbe4ff;
+        }
+
+
         @media (max-width: 900px) {
             body {
                 flex-direction: column;
@@ -483,6 +628,24 @@
             .login-right {
                 width: 100%;
                 min-height: 100vh;
+                padding: 28px 24px 32px;
+                border-left: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .hero-text h2,
+            .hero-text p,
+            .feature-badges {
+                min-height: 0;
+            }
+
+            .auth-top-spacer {
+                height: 0;
+            }
+
+            .login-right {
+                padding: 22px 18px 28px;
             }
         }
     </style>
@@ -490,199 +653,256 @@
 
 <body>
     <main style="display: contents;">
-        <div class="login-left">
-            <div class="brand-logo">
-                <div class="logo-icon">🎓</div>
-                <h1>Açık ve Uzaktan <span>Akademi</span></h1>
+    <div class="login-left">
+        <div class="brand-logo">
+            <div class="logo-icon" aria-hidden="true"></div>
+            <h1>Açık ve Uzaktan <span>Akademi</span></h1>
+        </div>
+        <div class="hero-text">
+            <h2>AUZEF, Anadolu ve Atatürk<br>Çıkmış Sorularına Hızlı Erişim</h2>
+            <p>AUZEF çıkmış sorular, Anadolu Üniversitesi çıkmış sorular ve açık üniversite sınav arşivi ile hedeflediğin derse hızlıca odaklan.</p>
+        </div>
+        <div class="feature-badges">
+            <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> AUZEF Arşivi</div>
+            <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Anadolu ve Atatürk</div>
+            <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Detaylı Analitik</div>
+            <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Mobil Uyumlu</div>
+        </div>
+    </div>
+
+    <div class="login-right">
+        <div class="login-right-inner">
+        <div class="auth-top-spacer" aria-hidden="true"></div>
+        <div class="form-header">
+            <h3>Tekrar Hoş Geldin! 👋</h3>
+            <p>Hesabına giriş yaparak derslerine devam et</p>
+        </div>
+
+        <div class="error-alert" id="errorMsg">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span id="errorText"></span>
+        </div>
+        <div class="success-alert" id="successMsg">
+            <i class="bi bi-check-circle-fill"></i>
+            <span id="successText"></span>
+        </div>
+
+        <form id="loginForm">
+            <div class="input-group">
+                <label>E-posta Adresi</label>
+                <div class="input-wrapper">
+                    <input type="email" id="email" placeholder="ornek@email.com" required>
+                    <i class="bi bi-envelope"></i>
+                </div>
             </div>
-            <div class="hero-text">
-                <h2>Açık ve Uzaktan Üniversite<br>Çıkmış Sorularına Hemen Başla</h2>
-                <p>Binlerce AUZEF, Anadolu Üniversitesi ve Atatürk Üniversitesi sınav arşivleri tek platformda. Ders
-                    bazlı çalış, konu eksiğini tespit et ve sınav başarını artır. Açık öğretim öğrencileri için en
-                    kapsamlı çıkmış soru bankası burada.</p>
+
+            <div class="input-group">
+                <label>Şifre</label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" placeholder="••••••••" required minlength="6">
+                    <i class="bi bi-lock"></i>
+                    <button type="button" class="password-toggle" id="togglePassword" aria-label="Şifreyi Göster/Gizle">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
             </div>
-            <div class="feature-badges">
-                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> 3 Üniversite</div>
-                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Çıkmış Soru Arşivi</div>
-                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Mobil Uyumlu</div>
-                <div class="feature-badge"><i class="bi bi-check-circle-fill"></i> Detaylı Analitik</div>
+
+            <div class="form-options">
+                <label class="remember-me">
+                    <input type="checkbox" id="rememberMe"> Beni hatırla
+                </label>
+                <a href="#" class="forgot-link" onclick="forgotPassword(event)">Şifremi Unuttum</a>
+            </div>
+
+            <button type="submit" class="login-btn" id="submitBtn">
+                <span id="btnText">Giriş Yap</span>
+                <div class="spinner" id="btnSpinner"></div>
+            </button>
+        </form>
+
+        <div class="divider">veya</div>
+
+        <div id="resetPasswordModal" style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;" onclick="if (event.target === this) closeResetPasswordModal()">
+            <div style="width:min(92vw,460px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Şifre Yenile</div>
+            <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Kayıtlı e-posta adresinizi girin. Yeni şifreniz e-posta adresinize gönderilecektir.</p>
+            <button type="button" onclick="closeResetPasswordModal()" style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
+            <form id="resetPasswordForm">
+                <div class="input-group">
+                    <label>Kayıtlı E-posta Adresi</label>
+                    <input type="email" id="resetEmail" class="modal-input" placeholder="ornek@email.com" required>
+                </div>
+                <div id="resetPasswordFormMsg" style="margin:0 0 12px; font-size:13px; font-weight:600; color:#93a4c3;"></div>
+                <button type="submit" class="login-btn" id="resetPasswordBtn" style="margin-top: 4px;">
+                    <span id="resetPasswordBtnText">Yeni Şifre Gönder</span>
+                </button>
+            </form>
             </div>
         </div>
 
-        <div class="login-right">
-            <div class="form-header">
-                <h3>Tekrar Hoş Geldin! 👋</h3>
-                <p>Hesabına giriş yaparak derslerine devam et</p>
-            </div>
-
-            <div class="error-alert" id="errorMsg">
-                <i class="bi bi-exclamation-circle-fill"></i>
-                <span id="errorText"></span>
-            </div>
-            <div class="success-alert" id="successMsg">
-                <i class="bi bi-check-circle-fill"></i>
-                <span id="successText"></span>
-            </div>
-
-            <form id="loginForm">
+        <div id="guestContactModal" style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;" onclick="if (event.target === this) closeGuestContactModal()">
+            <div style="width:min(92vw,520px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
+            <button type="button" onclick="closeGuestContactModal()" style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
+            <form id="guestContactForm">
+                <div class="input-group">
+                    <label>Ad Soyad</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="guestContactName" placeholder="Adınız Soyadınız" required>
+                        <i class="bi bi-person"></i>
+                    </div>
+                </div>
                 <div class="input-group">
                     <label>E-posta Adresi</label>
                     <div class="input-wrapper">
-                        <input type="email" id="email" placeholder="ornek@email.com" required>
+                        <input type="email" id="guestContactEmail" placeholder="ornek@email.com" required>
                         <i class="bi bi-envelope"></i>
                     </div>
                 </div>
-
                 <div class="input-group">
-                    <label>Şifre</label>
+                    <label>Konu</label>
                     <div class="input-wrapper">
-                        <input type="password" id="password" placeholder="••••••••" required minlength="6">
-                        <i class="bi bi-lock"></i>
-                        <button type="button" class="password-toggle" id="togglePassword"
-                            aria-label="Şifreyi Göster/Gizle">
-                            <i class="bi bi-eye"></i>
-                        </button>
+                        <input type="text" id="guestContactSubject" placeholder="Konu (isteğe bağlı)">
+                        <i class="bi bi-chat-left-text"></i>
                     </div>
                 </div>
-
-                <div class="form-options">
-                    <label class="remember-me">
-                        <input type="checkbox" id="rememberMe"> Beni hatırla
-                    </label>
-                    <a href="#" class="forgot-link" onclick="forgotPassword(event)">Şifremi Unuttum</a>
+                <div class="input-group">
+                    <label>Mesaj</label>
+                    <textarea id="guestContactMessage" placeholder="Mesajınızı yazın" rows="5" required style="width:100%; min-height:120px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); border-radius:14px; color:#fff; padding:16px 18px; resize:vertical; font-family:inherit; outline:none; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.04);"></textarea>
                 </div>
-
-                <button type="submit" class="login-btn" id="submitBtn">
-                    <span id="btnText">Giriş Yap</span>
-                    <div class="spinner" id="btnSpinner"></div>
+                <button type="submit" class="login-btn" id="guestContactBtn" style="margin-top: 4px;">
+                    <span id="guestContactBtnText">Mesaj Gönder</span>
                 </button>
             </form>
-
-            <div class="divider">veya</div>
-
-            <div id="resetPasswordModal"
-                style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;"
-                onclick="if (event.target === this) closeResetPasswordModal()">
-                <div
-                    style="width:min(92vw,460px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
-                    <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Şifre Yenile</div>
-                    <p style="font-size: 13px; color: #93a4c3; margin: 0 0 14px;">Kayıtlı e-posta adresinizi girin. Yeni
-                        şifreniz e-posta adresinize gönderilecektir.</p>
-                    <button type="button" onclick="closeResetPasswordModal()"
-                        style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
-                    <form id="resetPasswordForm">
-                        <div class="input-group">
-                            <label>Kayıtlı E-posta Adresi</label>
-                            <input type="email" id="resetEmail" class="modal-input" placeholder="ornek@email.com"
-                                required>
-                        </div>
-                        <button type="submit" class="login-btn" id="resetPasswordBtn" style="margin-top: 4px;">
-                            <span id="resetPasswordBtnText">Yeni Şifre Gönder</span>
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div id="guestContactModal"
-                style="display:none; position:fixed; inset:0; background:rgba(4,10,24,0.78); z-index:9999; padding:24px; align-items:center; justify-content:center;"
-                onclick="if (event.target === this) closeGuestContactModal()">
-                <div
-                    style="width:min(92vw,520px); max-height:90vh; overflow:auto; padding:22px; border:1px solid rgba(255,255,255,0.08); border-radius:18px; background:#121a2d; box-shadow:0 24px 80px rgba(0,0,0,0.45); position:relative;">
-                    <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">İletişim Formu</div>
-                    <button type="button" onclick="closeGuestContactModal()"
-                        style="position:absolute; top:12px; right:14px; background:transparent; border:none; color:#93a4c3; font-size:22px; cursor:pointer;">&times;</button>
-                    <form id="guestContactForm">
-                        <div class="input-group">
-                            <label>Ad Soyad</label>
-                            <div class="input-wrapper">
-                                <input type="text" id="guestContactName" placeholder="Adınız Soyadınız" required>
-                                <i class="bi bi-person"></i>
-                            </div>
-                        </div>
-                        <div class="input-group">
-                            <label>E-posta Adresi</label>
-                            <div class="input-wrapper">
-                                <input type="email" id="guestContactEmail" placeholder="ornek@email.com" required>
-                                <i class="bi bi-envelope"></i>
-                            </div>
-                        </div>
-                        <div class="input-group">
-                            <label>Konu</label>
-                            <div class="input-wrapper">
-                                <input type="text" id="guestContactSubject" placeholder="Konu (isteğe bağlı)">
-                                <i class="bi bi-chat-left-text"></i>
-                            </div>
-                        </div>
-                        <div class="input-group">
-                            <label>Mesaj</label>
-                            <textarea id="guestContactMessage" placeholder="Mesajınızı yazın" rows="5" required
-                                style="width:100%; min-height:120px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); border-radius:14px; color:#fff; padding:16px 18px; resize:vertical; font-family:inherit; outline:none; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.04);"></textarea>
-                        </div>
-                        <button type="submit" class="login-btn" id="guestContactBtn" style="margin-top: 4px;">
-                            <span id="guestContactBtnText">Mesaj Gönder</span>
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div class="register-link">
-                Hesabın yok mu? <a href="/register.html">Ücretsiz Kayıt Ol</a>
-                <div style="margin-top:10px;">
-                    <a href="#" onclick="openGuestContactModal(event)">Yardıma ihtiyacın mı var?</a>
-                </div>
             </div>
         </div>
 
+        <div class="register-link">
+            Hesabın yok mu? <a href="/register.html">Ücretsiz Kayıt Ol</a>
         </div>
+        </div>
+
+        <div class="legal-panel">
+            <div class="legal-links">
+                <a href="/about.html#hakkimizda">Hakkımızda</a>
+                <span>&middot;</span>
+                <a href="#" onclick="openGuestContactModal(event)">Yardım</a>
+            </div>
+        </div>
+    </div>
     </main>
 
-
     <script>
-        if (localStorage.getItem('token')) window.location.href = '/';
+        function revealPage() {
+            document.documentElement.removeAttribute('data-preboot');
+        }
 
-        function formatBrandHeading(name) {
-            const raw = String(name || '').trim();
-            if (!raw) return 'Açık ve Uzaktan <span>Akademi</span>';
+        // Keep the form usable even if the branding request stalls.
+        setTimeout(revealPage, 1500);
 
-            const akademiMatch = raw.match(/^(.*?)(\s*Akademi)$/i);
-            if (akademiMatch) {
-                const prefix = akademiMatch[1].trim();
-                const accent = akademiMatch[2].trim();
-                return `${prefix} <span>${accent}</span>`;
+        function applyFavicon(url) {
+            if (!url) return;
+            const specs = [
+                { rel: 'icon', sizes: '32x32' },
+                { rel: 'shortcut icon' },
+                { rel: 'apple-touch-icon', sizes: '180x180' }
+            ];
+            specs.forEach((spec) => {
+                let el = document.querySelector(`link[rel="${spec.rel}"]`);
+                if (!el) {
+                    el = document.createElement('link');
+                    el.rel = spec.rel;
+                    document.head.appendChild(el);
+                }
+                if (spec.sizes) el.sizes = spec.sizes;
+                el.href = url;
+            });
+        }
+
+        function renderBrandLogo(logoUrl) {
+            const logoIcon = document.querySelector('.brand-logo .logo-icon');
+            if (!logoIcon) return false;
+
+            if (!logoUrl) {
+                logoIcon.textContent = '🎓';
+                return false;
             }
 
-            const parts = raw.split(/\s+/);
-            if (parts.length === 1) return `<span>${raw}</span>`;
+            logoIcon.innerHTML = `<img src="${logoUrl}" alt="Logo" loading="eager" decoding="async" fetchpriority="high" style="width:100%;height:100%;object-fit:contain">`;
+            return true;
+        }
 
-            const lastWord = parts.pop();
-            return `${parts.join(' ')} <span>${lastWord}</span>`;
+        function applyCachedBrandingToDom() {
+            const branding = window.__brandingCache || null;
+            if (!branding) return false;
+
+            if (branding.site_name) {
+                document.title = branding.site_name + ' - Giris Yap';
+                const titleEl = document.querySelector('.brand-logo h1');
+                if (titleEl) titleEl.textContent = branding.site_name;
+            }
+
+            if (branding.site_logo_url) {
+                renderBrandLogo(branding.site_logo_url);
+            }
+            return true;
+        }
+
+        function normalizeStoredToken(rawToken) {
+            if (typeof rawToken !== 'string') return '';
+            let tokenValue = rawToken.trim();
+            if (!tokenValue) return '';
+            if ((tokenValue.startsWith('"') && tokenValue.endsWith('"')) || (tokenValue.startsWith("'") && tokenValue.endsWith("'"))) {
+                tokenValue = tokenValue.slice(1, -1).trim();
+            }
+            if (tokenValue.toLowerCase().startsWith('bearer ')) {
+                tokenValue = tokenValue.slice(7).trim();
+            }
+            if (!/^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$/.test(tokenValue)) {
+                return '';
+            }
+            return tokenValue;
+        }
+
+        const existingToken = normalizeStoredToken(localStorage.getItem('token'));
+        if (existingToken) {
+            if (existingToken !== localStorage.getItem('token')) {
+                localStorage.setItem('token', existingToken);
+            }
+            window.location.replace('/');
+        } else {
+            localStorage.removeItem('token');
+            const hasCachedBranding = applyCachedBrandingToDom();
+            if (hasCachedBranding) {
+                revealPage();
+            }
         }
 
         (async function applyBranding() {
             try {
                 const r = await fetch('/api/data/settings');
                 const s = await r.json();
+                try {
+                    localStorage.setItem('meddoc_branding_cache_v1', JSON.stringify({
+                        site_name: s.site_name || '',
+                        site_logo_url: s.site_logo_url || '',
+                        site_favicon_url: s.site_favicon_url || ''
+                    }));
+                } catch (e) { }
                 if (s.site_name) {
-                    document.title = s.site_name + ' - Giriş';
+                    document.title = s.site_name + ' - Giris Yap';
                     const titleEl = document.querySelector('.brand-logo h1');
-                    if (titleEl) titleEl.innerHTML = formatBrandHeading(s.site_name);
+                    if (titleEl) titleEl.textContent = s.site_name;
                 }
                 if (s.site_favicon_url) {
-                    let ico = document.querySelector("link[rel='icon']");
-                    if (!ico) { ico = document.createElement('link'); ico.rel = 'icon'; document.head.appendChild(ico); }
-                    ico.href = s.site_favicon_url;
+                    applyFavicon(s.site_favicon_url);
                 }
-                if (s.site_logo_url) {
-                    const logoIcon = document.querySelector('.brand-logo .logo-icon');
-                    if (logoIcon) logoIcon.innerHTML = `<img src="${s.site_logo_url}" alt="Logo" style="width:100%;height:100%;object-fit:contain">`;
-                } else {
-                    const logoIcon = document.querySelector('.brand-logo .logo-icon');
-                    if (logoIcon) logoIcon.textContent = '🎓';
-                }
+                renderBrandLogo(s.site_logo_url);
             } catch (e) { }
+            finally { revealPage(); }
         })();
-
         // Toggle password visibility
+
         document.getElementById('togglePassword').addEventListener('click', () => {
             const pwd = document.getElementById('password');
             const icon = document.querySelector('#togglePassword i');
@@ -716,8 +936,13 @@
 
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Giriş başarısız');
+                if (data.requires_two_factor) {
+                    throw new Error('Admin girişi için /admin panelini kullanın ve 2FA kodunuzla giriş yapın.');
+                }
 
-                localStorage.setItem('token', data.token);
+                const normalizedToken = normalizeStoredToken(data.token);
+                if (!normalizedToken) throw new Error('Gecersiz oturum olusturuldu. Tekrar deneyin.');
+                localStorage.setItem('token', normalizedToken);
                 localStorage.setItem('user', JSON.stringify(data.user));
 
                 // Show success
@@ -725,11 +950,7 @@
                 document.getElementById('successMsg').classList.add('show');
 
                 setTimeout(() => {
-                    if (data.user.role === 'admin') {
-                        window.location.href = '/admin.html';
-                    } else {
-                        window.location.href = '/';
-                    }
+                    window.location.href = '/';
                 }, 800);
             } catch (err) {
                 document.getElementById('errorText').textContent = err.message;
@@ -770,6 +991,9 @@
             const email = document.getElementById('resetEmail').value.trim();
             const btn = document.getElementById('resetPasswordBtn');
             const btnText = document.getElementById('resetPasswordBtnText');
+            const formMsg = document.getElementById('resetPasswordFormMsg');
+
+            formMsg.textContent = '';
 
             if (!email) {
                 document.getElementById('errorText').textContent = 'Lütfen kayıtlı e-posta adresinizi girin.';
@@ -779,6 +1003,8 @@
             }
 
             btn.disabled = true;
+            formMsg.style.color = '#93a4c3';
+            formMsg.textContent = 'Yeni şifre hazırlanıyor...';
             btnText.textContent = 'Gönderiliyor...';
 
             try {
@@ -787,16 +1013,20 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email })
                 });
-                const data = await res.json();
+                const data = await readJsonSafely(res);
                 if (!res.ok) throw new Error(data.error || 'Şifre yenileme e-postası gönderilemedi.');
                 document.getElementById('successText').textContent = data.message || 'Yeni şifreniz kayıtlı e-posta adresinize gönderildi.';
                 document.getElementById('successMsg').classList.add('show');
                 document.getElementById('errorMsg').classList.remove('show');
+                formMsg.style.color = '#06d6a0';
+                formMsg.textContent = 'Yeni şifreniz e-posta adresinize gönderildi.';
                 closeResetPasswordModal();
             } catch (err) {
                 document.getElementById('errorText').textContent = err.message || 'Bir hata oluştu.';
                 document.getElementById('errorMsg').classList.add('show');
                 document.getElementById('successMsg').classList.remove('show');
+                formMsg.style.color = '#ef476f';
+                formMsg.textContent = err.message || 'Bir hata oluştu.';
             } finally {
                 btn.disabled = false;
                 btnText.textContent = 'Yeni Şifre Gönder';
@@ -804,6 +1034,18 @@
         });
     </script>
     <script>
+        async function readJsonSafely(res) {
+            const raw = await res.text();
+            try {
+                return raw ? JSON.parse(raw) : {};
+            } catch {
+                if (!res.ok) {
+                    throw new Error('Sunucu beklenmeyen bir yanit dondurdu.');
+                }
+                return {};
+            }
+        }
+
         document.getElementById('guestContactForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             const btn = document.getElementById('guestContactBtn');
@@ -832,7 +1074,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                const data = await res.json();
+                const data = await readJsonSafely(res);
                 if (!res.ok) throw new Error(data.error || 'Mesaj gonderilemedi.');
                 this.reset();
                 closeGuestContactModal();

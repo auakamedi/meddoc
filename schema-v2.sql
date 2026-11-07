@@ -139,46 +139,6 @@ CREATE TABLE IF NOT EXISTS usage_log (
 );
 CREATE INDEX IF NOT EXISTS idx_usage_log_user_date ON usage_log(user_id, created_at);
 
-CREATE TABLE IF NOT EXISTS user_answers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
-    selected_idx INT,
-    correct_idx INT,
-    is_correct BOOLEAN NOT NULL DEFAULT false,
-    course_name VARCHAR(255),
-    answered_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_user_answers_user_date ON user_answers(user_id, answered_at DESC);
-CREATE INDEX IF NOT EXISTS idx_user_answers_question ON user_answers(question_id);
-
-CREATE TABLE IF NOT EXISTS user_question_attempts (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
-    selected_option VARCHAR(10),
-    is_correct BOOLEAN NOT NULL DEFAULT false,
-    time_spent_seconds INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_user_question_attempts_user_date ON user_question_attempts(user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_user_question_attempts_question ON user_question_attempts(question_id);
-
-CREATE TABLE IF NOT EXISTS user_question_reviews (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
-    mastery_state VARCHAR(20) NOT NULL DEFAULT 'repeat',
-    repetition_count INT NOT NULL DEFAULT 0,
-    next_review_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    last_result_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    UNIQUE(user_id, question_id)
-);
-CREATE INDEX IF NOT EXISTS idx_user_question_reviews_due ON user_question_reviews(user_id, next_review_at ASC);
-
--- AYARLAR (key-value, admin panelden)
 CREATE TABLE IF NOT EXISTS settings (
     key VARCHAR(100) PRIMARY KEY,
     value TEXT NOT NULL,
@@ -287,6 +247,46 @@ CREATE TABLE IF NOT EXISTS questions (
 );
 CREATE INDEX IF NOT EXISTS idx_questions_exam ON questions(exam_id);
 
+CREATE TABLE IF NOT EXISTS user_answers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+    selected_idx INT,
+    correct_idx INT,
+    is_correct BOOLEAN NOT NULL DEFAULT false,
+    course_name VARCHAR(255),
+    answered_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_user_answers_user_date ON user_answers(user_id, answered_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_answers_question ON user_answers(question_id);
+
+CREATE TABLE IF NOT EXISTS user_question_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+    selected_option VARCHAR(10),
+    is_correct BOOLEAN NOT NULL DEFAULT false,
+    time_spent_seconds INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_user_question_attempts_user_date ON user_question_attempts(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_question_attempts_question ON user_question_attempts(question_id);
+
+CREATE TABLE IF NOT EXISTS user_question_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID REFERENCES questions(id) ON DELETE CASCADE,
+    mastery_state VARCHAR(20) NOT NULL DEFAULT 'repeat',
+    repetition_count INT NOT NULL DEFAULT 0,
+    next_review_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    last_result_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(user_id, question_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_question_reviews_due ON user_question_reviews(user_id, next_review_at ASC);
+
+-- AYARLAR (key-value, admin panelden)
 CREATE TABLE IF NOT EXISTS scrape_runs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     source_name VARCHAR(100) NOT NULL,

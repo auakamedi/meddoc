@@ -46,3 +46,6 @@ temp_check*.js
 server.out.log
 server.err.log
 fix_*.js
+deploy-logs/
+.deploy/
+.deployed-revision

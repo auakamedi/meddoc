@@ -1,0 +1,18 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+
+  app:
+    environment:
+      REDIS_URL: redis://redis:6379
+
+  cron:
+    environment:
+      REDIS_URL: redis://redis:6379
+
+volumes:
+  redis_data:
