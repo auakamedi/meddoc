@@ -1,0 +1,72 @@
+// Run only against an explicitly named disposable database (never production).
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const database = new URL(process.env.DATABASE_URL || '');
+assert.match(database.pathname, /^\/meddoc_scraper_test_[a-z0-9_]+$/);
+process.env.SCRAPER_RUNTIME_DIR = fs.mkdtempSync(path.join(os.tmpdir(),'meddoc-scraper-test-'));
+process.env.SCRAPER_MODE = 'full';
+process.env.SCRAPER_UNIVERSITY_KEY = 'ANKUZEF';
+const { query, closePool } = require('../db-v2');
+const { runScraperQueue } = require('../scripts/run-scraper-queue');
+const store = require('../scraper/queue-store');
+const wrap = value=>`<main><article>${value}</article></main>`;
+const q = (n)=>`<div class="hdq_question"><h3 class="hdq_question_heading">${n}. Fixture question?</h3>${['A','B','C','D'].map((c,i)=>`<label class="hdq_label_answer"><input title="${c}) Option ${c}" value="${i===0?1:0}"></label>`).join('')}</div>`;
+const examUrl = 'https://lolonolo.com/2026/11/01/python-2025-2026-vize-sorulari/';
+const fixtures = {
+    'https://lolonolo.com/':'<nav><a href="/ankuzef/">Ankuzef</a></nav>',
+    'https://lolonolo.com/ankuzef/':wrap('<table><tr><td><a href="/ankuzef/web/">Web</a></td></tr></table>'),
+    'https://lolonolo.com/sitemap.xml':'<sitemapindex><sitemap><loc>https://lolonolo.com/sitemap-index-1.xml</loc></sitemap></sitemapindex>',
+    'https://lolonolo.com/sitemap-index-1.xml':`<urlset><url><loc>${examUrl}</loc><lastmod>2026-11-07</lastmod></url></urlset>`,
+    'https://lolonolo.com/ankuzef/web/':wrap('<table><tr><td>1. Sınıf</td></tr><tr><td>Güz Dönemi</td></tr><tr><td><a href="/ankuzef/python/">Python</a></td></tr><tr><td>Henüz Bağlantısız Ders</td></tr></table>'),
+    'https://lolonolo.com/ankuzef/python/':wrap(`<a href="${examUrl}">Python 2025-2026 Vize</a>`),
+    [examUrl]:wrap(q(1)+q(2))
+};
+const hits = {};
+const http = {
+    async fetch(url) { assert(url in fixtures,`Unexpected fixture URL ${url}`);hits[url]=(hits[url]||0)+1;return {data:fixtures[url],request:{res:{responseUrl:url}}}; },
+    async fetchHtml(url) {return (await this.fetch(url)).data;}
+};
+
+async function main() {
+    await query(fs.readFileSync(path.join(__dirname,'..','schema-v2.sql'),'utf8'));
+    const first=await runScraperQueue({ http, taskLimit:7 });
+    assert.equal(first.status,'cancelled');
+    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
+    const resumed=await runScraperQueue({http,resumeRunId:first.runId});
+    assert.equal(resumed.status,'error');
+    assert.equal(resumed.summary.queue.unavailable,1);
+    assert.equal(resumed.summary.complete,false);
+    assert.equal(hits[examUrl],1);
+    await runScraperQueue({http,resumeRunId:first.runId});
+    assert.equal(hits[examUrl],1,'Resume must not download completed exams again');
+    fixtures[examUrl] = wrap(q(1).replace('Fixture question?', 'Fresh source question?')+q(2));
+    await runScraperQueue({http});
+    assert.equal(hits[examUrl],2,'A fresh manual run must fetch existing source exams again');
+    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
+    assert.equal((await query('SELECT question_text FROM questions WHERE question_no=1')).rows[0].question_text,'Fresh source question?');
+    const record=(await query('SELECT id,exam_id,question_no,question_text FROM questions ORDER BY question_no LIMIT 1')).rows[0];
+    const user=(await query("INSERT INTO users(email,password_hash,first_name,last_name) VALUES('fixture@example.invalid','fixture','Fixture','User') RETURNING id")).rows[0];
+    await query('INSERT INTO user_question_reviews(user_id,question_id) VALUES($1,$2)',[user.id,record.id]);
+    const task=(await query("SELECT payload FROM scrape_tasks WHERE kind='exam' LIMIT 1")).rows[0].payload;
+    const cached=await store.cacheGet(first.runId,'exam',examUrl);
+    cached.questions[0].question_text='Updated fixture question';
+    await store.saveExam(task.parent_id,task,cached);
+    const updated=(await query('SELECT id,question_text FROM questions WHERE exam_id=$1 AND question_no=$2',[record.exam_id,record.question_no])).rows[0];
+    assert.equal(updated.id,record.id);
+    assert.equal(updated.question_text,'Updated fixture question');
+    assert.equal((await query('SELECT COUNT(*)::int count FROM user_question_reviews')).rows[0].count,1);
+    await assert.rejects(store.saveExam(task.parent_id,task,{questions:[cached.questions[0]]}),/daha az soru/);
+    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
+    const oldUniversity=await store.saveUniversity({key:'AUZEF',name:'AUZEF',baseUrl:'https://lolonolo.com/auzef/'});
+    const embedded={department_url:'https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/',department_name:'İÜC AUZEM Pazarlama',reassign_university:true};
+    const legacyDepartment=await store.saveDepartment({...embedded,reassign_university:false},oldUniversity);
+    const legacyCourse=await store.saveCourse({course_name:'Fixture course',course_slug:'fixture',course_url:'https://lolonolo.com/auzef/fixture/',year_number:1,semester:'guz',year_label:'1. Yil Guz'},legacyDepartment,1);
+    const iuc=await store.saveUniversity({key:'IUC_AUZEM',name:'İÜC AUZEM',baseUrl:embedded.department_url});
+    assert.equal(await store.saveDepartment(embedded,iuc),legacyDepartment);
+    assert.equal((await query('SELECT department_id FROM courses WHERE id=$1',[legacyCourse])).rows[0].department_id,legacyDepartment);
+    assert.equal((await query('SELECT university_id FROM departments WHERE id=$1',[legacyDepartment])).rows[0].university_id,iuc);
+    console.log('PASS: persistent resume, no duplicate fetch/import, unavailable source reporting, transactional rollback, and question/review ID preservation');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>closePool());

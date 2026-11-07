@@ -99,13 +99,7 @@ function loadCanonicalSeeds(filePath = path.join(__dirname, 'department-seeds.ge
 }
 
 function extractContentRoot($) {
-    return $('#cm-primary article').first().length
-        ? $('#cm-primary article').first()
-        : $('.entry-content').first().length
-            ? $('.entry-content').first()
-            : $('main').first().length
-                ? $('main').first()
-                : $('body');
+    return require('./live-discovery').contentRoot($);
 }
 
 function getResponseFinalUrl(response, fallbackUrl = '') {
@@ -136,7 +130,7 @@ function buildQuestionPayload(questionNo, questionText, optionMap, correctOption
 
     return {
         ...payload,
-        source_hash: hashText(`${payload.question_no}|${payload.question_text}|${payload.correct_option}`)
+        source_hash: hashText(JSON.stringify(payload))
     };
 }
 
@@ -144,23 +138,18 @@ function inferCorrectOption(optionMap, answerText) {
     const normalizedAnswer = normalizeQuestionLikeText(answerText);
     if (!normalizedAnswer) return null;
 
-    const letterMatch = normalizedAnswer.match(/^([A-Ea-e])(?:\s*[-.)])?\s*(.*)$/u);
+    const exactMatches = Object.entries(optionMap).filter(([, value]) => toAsciiSearchText(value) === toAsciiSearchText(normalizedAnswer));
+    if (exactMatches.length === 1) return exactMatches[0][0];
+    if (exactMatches.length > 1) return null;
+    const letterMatch = normalizedAnswer.match(/^([A-Ea-e])(?:\s*[-.)]\s*[\s\S]*|\s*)$/u);
     if (letterMatch) {
         const letter = String(letterMatch[1]).toUpperCase();
+        const suffix = normalizedAnswer.replace(/^[A-Ea-e]\s*[-.)]?\s*/u,'');
+        if (suffix && toAsciiSearchText(optionMap[letter] || '') !== toAsciiSearchText(suffix)) return null;
         if (optionMap[letter]) return letter;
     }
 
-    const answerNeedle = toAsciiSearchText(normalizedAnswer.replace(/^([A-Ea-e])(?:\s*[-.)])?\s*/u, ''));
-    if (!answerNeedle) return null;
-
-    const exactMatch = Object.entries(optionMap).find(([, value]) => toAsciiSearchText(value) === answerNeedle);
-    if (exactMatch) return exactMatch[0];
-
-    const containsMatch = Object.entries(optionMap).find(([, value]) => {
-        const haystack = toAsciiSearchText(value);
-        return haystack.includes(answerNeedle) || answerNeedle.includes(haystack);
-    });
-    return containsMatch ? containsMatch[0] : null;
+    return null;
 }
 
 function extractStructuredOptionMap(text) {
@@ -194,9 +183,9 @@ function parseTableQuestionRows(html) {
             .replace(/\u00a0/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
-        if (!rawText || !/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)/iu.test(rawText)) return;
+        if (!rawText || !/(?:Doğru Cevap|Dogru Cevap|Cevap)/iu.test(rawText)) return;
 
-        const answerMatch = rawText.match(/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]?\s*([\s\S]+)$/iu);
+        const answerMatch = rawText.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([\s\S]+)$/iu);
         if (!answerMatch) return;
 
         const answerText = normalizeQuestionLikeText(answerMatch[1]);
@@ -222,12 +211,12 @@ function isAnswerOnlyPage(html) {
     const $ = cheerio.load(html);
     const root = extractContentRoot($);
     const text = extractReadableText(root).replace(/\s+/g, ' ').trim();
-    const answerMarkers = (text.match(/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]/gi) || []).length;
+    const answerMarkers = (text.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]/gi) || []).length;
     const optionMarkers = (text.match(/\b[A-Ea-e]\s*[-.)]/g) || []).length;
     const questionMarkers = (text.match(/(?:^|\s)\d{1,3}\s*[.)]/g) || []).length;
     const answerHeadings = root.find('h1, h2, h3, h4, h5, h6, strong, b').filter((_, element) => {
         const headingText = extractReadableText($(element)).replace(/\s+/g, ' ').trim();
-        return /(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]/i.test(headingText);
+        return /(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]/i.test(headingText);
     }).length;
     const tableRows = root.find('table tr').length;
     const sparseOptionMarkers = optionMarkers <= Math.max(2, Math.floor(answerMarkers / 8));
@@ -688,7 +677,7 @@ function buildExamRecord(href, label) {
 
     return ExamSchema.parse({
         exam_name: cleanInlineQuestionText(label),
-        exam_url: href.endsWith('/') ? href : `${href}/`,
+        exam_url: require('./live-discovery').sourceUrl(href) || href,
         exam_year_label: year.exam_year_label,
         exam_type: type,
         title: buildExamTitle(label, year.exam_year_label)
@@ -711,7 +700,7 @@ function buildUnitQuizRecord(course, href, label) {
 
     return ExamSchema.parse({
         exam_name: cleanInlineQuestionText(label),
-        exam_url: href.endsWith('/') ? href : `${href}/`,
+        exam_url: require('./live-discovery').sourceUrl(href) || href,
         exam_year_label: year?.exam_year_label || course.year_label,
         exam_type: 'diger',
         title: cleanInlineQuestionText(label)
@@ -729,9 +718,9 @@ function isLikelyUnitQuizUrl(course, href, label) {
         if (candidate.hostname !== courseUrl.hostname) return false;
         if (candidate.pathname === courseUrl.pathname) return false;
         if (candidate.pathname.includes('/wp-')) return false;
-        if (!/^\/20\d{2}\/\d{2}\/\d{2}\//.test(candidate.pathname)) return false;
+        if (!/^\/20\d{2}\/\d{2}\/\d{2}\//.test(candidate.pathname) && !/\/(?:wp_quiz|quiz|sinav)\//.test(candidate.pathname) && !/(?:quiz|test|unite|deneme)/.test(candidate.pathname)) return false;
 
-        const isUnitLabel = /(^| )unite( |$)|(^| )unit( |$)|^\d+\s*-\s*/.test(labelText);
+        const isUnitLabel = /(^| )(?:unite|unit|quiz|test|deneme)( |$)|^\d+\s*[-.)]\s*/.test(labelText);
         if (!isUnitLabel) return false;
 
         const slugTokens = courseSlug.split('-').filter((token) => token.length >= 4);
@@ -887,11 +876,11 @@ function parseCoursePage(html, course) {
         fallbackExams.push(record);
     });
 
-    if (exams.length === 0 && fallbackExams.length > 0) {
+    if (fallbackExams.length > 0) {
         exams.push(...fallbackExams);
     }
 
-    if (exams.length === 0) {
+    {
         root.find('a').each((_, anchor) => {
             const href = $(anchor).attr('href');
             const label = textOf($(anchor));
@@ -906,7 +895,7 @@ function parseCoursePage(html, course) {
         });
     }
 
-    if (exams.length === 0 && unitQuizzes.length > 0) {
+    if (unitQuizzes.length > 0) {
         exams.push(...unitQuizzes);
     }
 
@@ -977,7 +966,7 @@ function parseExamPage(html) {
 
         questions.push({
             ...payload,
-            source_hash: hashText(`${payload.question_no}|${payload.question_text}|${payload.correct_option}`)
+            source_hash: hashText(JSON.stringify(payload))
         });
     }
 
@@ -993,8 +982,8 @@ function parseExamPageDom(html) {
         const headingText = normalizeQuestionLikeText(extractReadableText($question.find('.hdq_question_heading').first())).trim();
         if (!headingText) return;
 
-        const headingMatch = headingText.match(/^#?\s*(\d+)\.\s*(.+)$/u);
-        const questionNo = headingMatch ? Number(headingMatch[1]) : null;
+        const headingMatch = headingText.match(/^(?:Soru\s*)?#?\s*(\d+)[.)-]\s*(.+)$/iu);
+        const questionNo = headingMatch ? Number(headingMatch[1]) : questions.length + 1;
         const questionText = normalizeQuestionLikeText(headingMatch ? headingMatch[2] : headingText);
         if (!questionNo || !questionText) return;
 
@@ -1087,7 +1076,7 @@ function parseExamPageStructured(html) {
 
         questions.push({
             ...payload,
-            source_hash: hashText(`${payload.question_no}|${payload.question_text}|${payload.correct_option}`)
+            source_hash: hashText(JSON.stringify(payload))
         });
     }
 
@@ -1112,7 +1101,7 @@ function parseExamPageStructuredEnhanced(html) {
         const body = String(block[2] || '').trim();
         if (!questionNo || !body) continue;
 
-        const answerMatch = body.match(/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]?\s*([\s\S]+)$/iu);
+        const answerMatch = body.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([\s\S]+)$/iu);
         if (!answerMatch) continue;
 
         const withoutAnswer = body.slice(0, answerMatch.index).trim();
@@ -1253,6 +1242,12 @@ async function crawlExam(exam, options = {}) {
 }
 
 module.exports = {
+    inferCorrectOption,
+    parseExamPageDom,
+    parseExamPageStructuredEnhanced,
+    parseTableQuestionRows,
+    buildExamRecord,
+    buildUnitQuizRecord,
     loadCanonicalSeeds,
     parseDepartmentPage,
     parseCoursePage,

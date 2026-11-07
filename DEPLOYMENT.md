@@ -45,3 +45,11 @@ Use `--env-file .env.production` with both Compose files for every command.
 Verify the home page, `/login.html`, `/register.html`, `/admin/`, `/healthz`, and
 `/readyz` after publishing. SMTP, payment, and content/data migration require
 separate functional verification.
+
+## Manual live-source synchronization
+
+Scraper starts from the four configured Lolonolo university URLs; PDF/static seed refresh is no longer used. Each new manual scan fetches existing exams again, discovers new departments/courses/exams and supplements course links with matching sitemap records. Resume retries outstanding work within the same scan. There is no scheduled automatic scan.
+
+Questions are committed per complete, validated exam. Missing options, ambiguous or contradictory answer keys, duplicate/gapped question numbers, unsupported question media and wrong-exam redirects block publication and appear in the coverage panel. Source answers are copied, not independently certified academically. Existing records and user history are preserved on failed or incomplete source responses. The app uses a persistent scraper_runtime volume and a PostgreSQL task queue; worker heap is capped at 192 MB.
+
+Validation: node --test tests/scraper.test.js. PostgreSQL integration requires an explicitly named disposable meddoc_scraper_test_* database; never run it against production.

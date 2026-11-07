@@ -309,3 +309,37 @@ CREATE TABLE IF NOT EXISTS scrape_issues (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_scrape_issues_run ON scrape_issues(run_id);
+
+-- Durable crawl frontier: retries and resume survive worker/container restarts.
+CREATE TABLE IF NOT EXISTS scrape_tasks (
+    id BIGSERIAL PRIMARY KEY,
+    run_id UUID NOT NULL REFERENCES scrape_runs(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL,
+    task_key VARCHAR(64) NOT NULL,
+    source_url TEXT,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    priority INT NOT NULL DEFAULT 10,
+    attempts INT NOT NULL DEFAULT 0,
+    last_error TEXT,
+    available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(run_id, kind, task_key)
+);
+CREATE INDEX IF NOT EXISTS idx_scrape_tasks_frontier ON scrape_tasks(run_id, status, priority, available_at, id);
+
+CREATE TABLE IF NOT EXISTS scrape_fetch_cache (
+    run_id UUID NOT NULL REFERENCES scrape_runs(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL,
+    source_url TEXT NOT NULL,
+    result JSONB NOT NULL,
+    PRIMARY KEY(run_id, kind, source_url)
+);
+
+CREATE TABLE IF NOT EXISTS scrape_source_index (
+    source_url TEXT PRIMARY KEY,
+    stem TEXT,
+    source_modified_at TIMESTAMPTZ,
+    seen_run_id UUID REFERENCES scrape_runs(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_scrape_source_stem ON scrape_source_index(stem);

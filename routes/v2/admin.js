@@ -9,6 +9,7 @@ const { authMiddleware, adminMiddleware } = require('../../middleware/v2/auth');
 const { query, pool } = require('../../db-v2');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
+const { taskCounts } = require('../../scraper/queue-store');
 const { createBackup, createBackupArchiveStream, getBackupById, listBackups, restoreBackup, BACKUP_KEEP_COUNT } = require('../../services/backup');
 const {
     LOG_FILE,
@@ -1284,13 +1285,15 @@ router.get('/scraper/config', async (req, res) => {
             disabled: false,
             universities: [
                 { key: 'ALL', label: 'Tum Universiteler' },
-                ...mergedUniversities
+                ...configuredUniversities
             ],
             safe_defaults: {
-                mode: 'incremental',
+                mode: 'full',
                 rebuild_seeds: false,
-                force_exams: false
+                force_exams: true
             },
+            source_url: 'https://lolonolo.com/',
+            engine: 'durable-v2',
             has_running_job: Boolean(scraperState.active_job || scraperState.active_run),
             runtime: {
                 log_file: LOG_FILE,
@@ -1374,7 +1377,7 @@ router.get('/scraper/jobs', async (req, res) => {
 
 router.post('/scraper/start', async (req, res) => {
     try {
-        const { mode = 'incremental', university_key = 'ALL', rebuild_seeds = false, force_exams = false } = req.body || {};
+        const { mode = 'full', university_key = 'ALL', rebuild_seeds = true, force_exams = true } = req.body || {};
         const normalizedMode = String(mode || 'incremental').toLowerCase() === 'full' ? 'full' : 'incremental';
         const normalizedUniversityKey = String(university_key || 'ALL').trim() || 'ALL';
         const normalizedForceExams = normalizedMode === 'full' && Boolean(force_exams);
@@ -1405,7 +1408,7 @@ router.post('/scraper/stop', async (req, res) => {
         const result = stopManagedScraper();
         const latestRun = await getLatestRunningScrapeRun();
 
-        if (latestRun) {
+        if (latestRun && !result.stopped) {
             await query(`
                 UPDATE scrape_runs
                 SET status = 'cancelled', finished_at = NOW(), error_message = 'Admin panelden durduruldu.'
@@ -1421,6 +1424,45 @@ router.post('/scraper/stop', async (req, res) => {
     } catch (err) {
         console.error('Scraper stop error:', err);
         res.status(500).json({ error: 'Scraper durdurulamadi.' });
+    }
+});
+
+router.post('/scraper/resume', async (req, res) => {
+    try {
+        const state = await reconcileScraperState();
+        if (state.active_job || state.active_run) return res.status(409).json({ error: 'Önce çalışan taramayı duraklatın.' });
+        const runId = String(req.body?.run_id || '');
+        if (!/^[0-9a-f-]{36}$/i.test(runId)) return res.status(400).json({ error: 'Geçerli tarama kimliği gerekli.' });
+        const result = await query('SELECT id,mode,summary FROM scrape_runs WHERE id=$1',[runId]);
+        const run = result.rows[0];
+        if (!run || run.summary?.engine !== 'durable-v2') return res.status(400).json({ error: 'Bu kayıt devam ettirilemiyor; yeni tam tarama başlatın.' });
+        const job = startManagedScraper({ resumeRunId: run.id, mode: run.mode, universityKey: run.summary.university_key || 'ALL' });
+        res.json({ success: true, job });
+    } catch (error) {
+        res.status(error.code === 'SCRAPER_ALREADY_RUNNING' ? 409 : 500).json({ error: 'Tarama devam ettirilemedi.' });
+    }
+});
+
+router.get('/scraper/coverage', async (req, res) => {
+    try {
+        let runId = String(req.query.run_id || '');
+        if (!runId) runId = (await query('SELECT id FROM scrape_runs ORDER BY started_at DESC LIMIT 1')).rows[0]?.id;
+        if (!runId) return res.json({ run_id: null, queue: null, tasks: [], total: 0, page: 1, source_pages: 0 });
+        if (!/^[0-9a-f-]{36}$/i.test(runId)) return res.status(400).json({ error: 'Geçersiz tarama kimliği.' });
+        const filter = String(req.query.status || 'problems');
+        const statuses = filter === 'problems' ? ['failed','unavailable'] : ['pending','running','done','failed','unavailable'].includes(filter) ? [filter] : ['pending','running','done','failed','unavailable'];
+        const page = Math.max(1,Math.min(Number.parseInt(req.query.page,10)||1,100000));
+        const [queue, count, tasks, source] = await Promise.all([
+            taskCounts(runId),
+            query('SELECT COUNT(*)::int count FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])',[runId,statuses]),
+            query(`SELECT id,kind,source_url,status,attempts,last_error,updated_at,payload->>'course_name' course_name,payload->>'department_name' department_name,payload->>'title' title
+                FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[]) ORDER BY updated_at DESC,id DESC LIMIT 30 OFFSET $3`,[runId,statuses,(page-1)*30]),
+            query('SELECT COUNT(*)::int count FROM scrape_source_index WHERE seen_run_id=$1',[runId])
+        ]);
+        res.json({ run_id: runId, queue, tasks: tasks.rows, total: count.rows[0].count, page, source_pages: source.rows[0].count });
+    } catch (error) {
+        console.error('Scraper coverage error:',error.message);
+        res.status(500).json({ error: 'Tarama kapsamı alınamadı.' });
     }
 });
 

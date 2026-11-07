@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
-const RUNTIME_DIR = path.join(__dirname, '.runtime');
+const RUNTIME_DIR = process.env.SCRAPER_RUNTIME_DIR || path.join(__dirname, '.runtime');
 const JOB_FILE = path.join(RUNTIME_DIR, 'scraper-job.json');
 const LOG_FILE = path.join(RUNTIME_DIR, 'scraper-run.log');
 const ERR_FILE = path.join(RUNTIME_DIR, 'scraper-run.err');
@@ -21,7 +21,9 @@ function readJson(filePath, fallback = null) {
 }
 
 function writeJson(filePath, value) {
-    fs.writeFileSync(filePath, JSON.stringify(value, null, 2), 'utf8');
+    const temporary = `${filePath}.${process.pid}.tmp`;
+    fs.writeFileSync(temporary, JSON.stringify(value, null, 2), 'utf8');
+    fs.renameSync(temporary, filePath);
 }
 
 function getJobState() {
@@ -58,6 +60,10 @@ function isProcessRunning(pid) {
     if (!pid || !Number.isInteger(pid)) return false;
     try {
         process.kill(pid, 0);
+        if (process.platform === 'linux') {
+            const command = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8');
+            if (!/run-scraper-(?:queue|import)\.js/.test(command)) return false;
+        }
         return true;
     } catch {
         return false;
@@ -74,6 +80,8 @@ function buildScraperEnv(options = {}) {
     }
     env.SCRAPER_REBUILD_SEEDS = options.rebuildSeeds ? 'true' : 'false';
     env.SCRAPER_FORCE_EXAMS = options.forceExams ? 'true' : 'false';
+    if (options.resumeRunId) env.SCRAPER_RESUME_RUN_ID = options.resumeRunId;
+    else delete env.SCRAPER_RESUME_RUN_ID;
     return env;
 }
 
@@ -91,7 +99,7 @@ function startManagedScraper(options = {}) {
     clearLogs();
     const logFd = fs.openSync(LOG_FILE, 'a');
     const errFd = fs.openSync(ERR_FILE, 'a');
-    const child = spawn(process.execPath, [path.join(__dirname, '..', 'scripts', 'run-scraper-import.js')], {
+    const child = spawn(process.execPath, ['--max-old-space-size=192', path.join(__dirname, '..', 'scripts', 'run-scraper-queue.js')], {
         cwd: path.join(__dirname, '..'),
         env: buildScraperEnv(options),
         detached: true,
@@ -99,6 +107,12 @@ function startManagedScraper(options = {}) {
     });
 
     child.unref();
+    fs.closeSync(logFd);
+    fs.closeSync(errFd);
+    child.on('error', (error) => {
+        fs.appendFileSync(ERR_FILE, `${error.message}\n`);
+        if (getJobState()?.pid === child.pid) clearJobState();
+    });
 
     const state = {
         pid: child.pid,
@@ -106,6 +120,7 @@ function startManagedScraper(options = {}) {
         universityKey: options.universityKey || 'ALL',
         rebuildSeeds: Boolean(options.rebuildSeeds),
         forceExams: Boolean(options.forceExams),
+        resumeRunId: options.resumeRunId || null,
         startedAt: new Date().toISOString(),
         logFile: LOG_FILE,
         errFile: ERR_FILE
@@ -152,7 +167,7 @@ function stopManagedScraper() {
         requestedAt: new Date().toISOString()
     });
 
-    clearJobState();
+    saveJobState({ ...state, stopping: true });
     return {
         stopped: stopProcessTree(state.pid),
         pid: state.pid
@@ -160,12 +175,17 @@ function stopManagedScraper() {
 }
 
 function readLogTail(filePath, limit = 200) {
+    let fd;
     try {
-        const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/).filter(Boolean);
+        fd = fs.openSync(filePath, 'r');
+        const size = fs.fstatSync(fd).size;
+        const buffer = Buffer.alloc(Math.min(size, 128 * 1024));
+        fs.readSync(fd, buffer, 0, buffer.length, Math.max(0, size-buffer.length));
+        const lines = buffer.toString('utf8').split(/\r?\n/).filter(Boolean);
         return lines.slice(-limit);
     } catch {
         return [];
-    }
+    } finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 
 function clearLogs() {

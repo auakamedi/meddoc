@@ -30,6 +30,7 @@ services:
     expose:
       - "3000"
     volumes:
+      - scraper_runtime:/app/scraper/.runtime
       - uploads_data:/app/public/uploads
       - backups_data:/app/backups
     depends_on:
@@ -78,6 +79,7 @@ services:
         condition: service_healthy
 
 volumes:
+  scraper_runtime:
   postgres_data:
   uploads_data:
   backups_data:
