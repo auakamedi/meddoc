@@ -204,3 +204,8 @@ test('a user pause is not reported as a source access failure',async()=>{
  const controller=new AbortController();let errors=0;const server=http.createServer((req,res)=>setTimeout(()=>res.end('ok'),100));await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{const client=createScraperHttpClient({signal:controller.signal,onError:()=>errors++});const waiting=client.fetch('http://127.0.0.1:'+server.address().port);setTimeout(()=>controller.abort(),10);await assert.rejects(waiting);assert.equal(errors,0);}finally{await new Promise(resolve=>server.close(resolve));}
 });
+test('course-page questions are included even when dated exam links also exist',async()=>{
+ const url='https://lolonolo.com/auzef/python/';const html=wrap('<a href="/2026/11/01/python-2025-2026-vize/">Python 2025-2026 Vize</a>'+question(1));
+ const r=await crawlCourseComplete({course_url:url,course_name:'Python',course_slug:'python',year_label:'1. Yıl Güz'},{http:{fetchHtml:async()=>html}});
+ assert.equal(r.exams.length,2);assert(r.exams.some(e=>e.exam_url===url));
+});

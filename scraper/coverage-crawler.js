@@ -100,7 +100,7 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
         const record = base.buildExamRecord(candidate.source_url, label);
         if (record && !exams.has(record.exam_url)) exams.set(record.exam_url, record);
     }
-    if (!exams.size && [...documents.values()].some(html=>contentRoot(cheerio.load(html)).find('.hdq_question').length)) {
+    if ([...documents.values()].some(html=>contentRoot(cheerio.load(html)).find('.hdq_question').length)) {
         const inline=base.buildUnitQuizRecord(course,url,course.course_name+' Kaynak Soruları');exams.set(url,inline);
     }
     if (!exams.size) {
@@ -119,7 +119,7 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
             if(exams.size)break;
         }
     }
-    return { exams: [...exams.values()], pages: seen.size,discovery_policy:'exact-search-v1' };
+    return { exams: [...exams.values()], pages: seen.size,discovery_policy:'exact-search-v2' };
 }
 
 async function crawlExamComplete(exam, { http }) {
