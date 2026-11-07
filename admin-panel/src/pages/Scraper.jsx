@@ -110,7 +110,7 @@ export default function Scraper() {
                         Kaldığı yerden devam et / yeniden dene
                     </Button>
                 </div>
-                <p className="text-xs text-gray-400 leading-relaxed">Her yeni tarama canlı kaynağı yeniden kontrol eder. PDF ve sabit bölüm listesi kullanılmaz. Sınavlar uyarıyla da işlenir; yalnızca ayrıştırılabilen ve cevabı belirli sorular eklenir. Mevcut soru kayıtları ve kullanıcıların cevap geçmişi korunur. Aynı kaynak sayfa, ortak dersler için tarama başına bir kez indirilir.</p>
+                <p className="text-xs text-gray-400 leading-relaxed">Her yeni tarama canlı kaynağı yeniden kontrol eder. PDF ve sabit bölüm listesi kullanılmaz. Sınavlar uyarıyla da işlenir; eksik seçenekli ve cevabı belirsiz sorular da kaynak haliyle aktarılır. Mevcut soru kayıtları ve kullanıcıların cevap geçmişi korunur. Aynı kaynak sayfa, ortak dersler için tarama başına bir kez indirilir.</p>
             </section>
 
             <section aria-live="polite" className="xl:col-span-2 bg-dark-2 rounded-2xl border border-white/5 p-6 space-y-4">
@@ -123,7 +123,7 @@ export default function Scraper() {
                 </div>
                 <div className="h-2 bg-white/5 rounded-full overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} /></div>
                 <p className="text-sm text-gray-400">Keşfedilen {number(queue.total)} işin {number(finished)} tanesi işlendi. Keşif sürdükçe toplam artabilir; işlenmiş olması eksiksiz olduğu anlamına gelmez.</p>
-                <p className="text-sm text-amber-200">Uyarıyla işlenen sınav: {number(progress.warning_exams)}. Bu sınavlar bekletilmez; aktarılabilen sorular kaydedilir.</p>
+                <p className="text-sm text-amber-200">Uyarıyla işlenen sınav: {number(progress.warning_exams)}. Bu sınavlar bekletilmez; kaynakta bulunan sorular kaydedilir.</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                     {[
                         ['İşlendi', queue.done, 'text-emerald-300'], ['Bekleyen', (queue.pending || 0) + (queue.running || 0), 'text-sky-300'],

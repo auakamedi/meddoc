@@ -63,6 +63,10 @@ async function main() {
     assert.equal((await query('SELECT COUNT(*)::int count FROM exams')).rows[0].count,2);
     await store.saveExam(task.parent_id,other,{questions:[],complete:false});
     assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,4);
+    const ungraded={...cached.questions[0],question_no:3,question_text:'Incomplete source question',option_a:'Only source choice',option_b:null,option_c:null,option_d:null,option_e:null,correct_option:null,source_content:{html:'<p>Source</p>',media:[{url:'https://lolonolo.com/question.png',option:null}]}};
+    await store.saveExam(task.parent_id,task,{questions:[ungraded],complete:false});
+    const stored=(await query('SELECT correct_option,option_b,source_content FROM questions WHERE exam_id=$1 AND question_no=3',[record.exam_id])).rows[0];
+    assert.equal(stored.correct_option,null);assert.equal(stored.option_b,null);assert.equal(stored.source_content.media.length,1);
     const oldUniversity=await store.saveUniversity({key:'AUZEF',name:'AUZEF',baseUrl:'https://lolonolo.com/auzef/'});
     const embedded={department_url:'https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/',department_name:'İÜC AUZEM Pazarlama',reassign_university:true};
     const legacyDepartment=await store.saveDepartment({...embedded,reassign_university:false},oldUniversity);

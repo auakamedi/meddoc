@@ -108,13 +108,13 @@ function normalizeQuestionOptions(rawOptions) {
     let opts = rawOptions;
 
     if (opts && typeof opts === 'object' && !Array.isArray(opts)) {
-        const directOptions = OPTION_KEYS.map((key) => opts[`option_${key.toLowerCase()}`] ?? opts[key] ?? opts[key.toLowerCase()])
-            .filter((value) => value !== undefined && value !== null && String(value).trim());
-        if (directOptions.length >= 2) {
+        const optionKeys = OPTION_KEYS.filter(key => {const value=opts[`option_${key.toLowerCase()}`] ?? opts[key] ?? opts[key.toLowerCase()];return value != null && String(value).trim();});
+        const directOptions = optionKeys.map(key => opts[`option_${key.toLowerCase()}`] ?? opts[key] ?? opts[key.toLowerCase()]);
+        if (directOptions.length > 0) {
             const correctLetter = String(opts.correct_option || opts.correctOption || '').toUpperCase();
             return {
                 options: directOptions.map((value) => String(value).trim()),
-                correctIdx: OPTION_KEYS.indexOf(correctLetter),
+                correctIdx: optionKeys.indexOf(correctLetter),
                 correctLetter: OPTION_KEYS.includes(correctLetter) ? correctLetter : null
             };
         }
@@ -204,14 +204,15 @@ function formatQuestionForClient(questionRow) {
         option_e: questionRow.option_e,
         correct_option: questionRow.correct_option
     });
-    if (normalized.options.length < 2) return null;
-    if (normalized.correctIdx < 0 || normalized.correctIdx >= normalized.options.length) return null;
 
     return {
         id: questionRow.id,
         question_text: questionRow.question_text,
         options: normalized.options,
         correct_idx: normalized.correctIdx,
+        option_labels: OPTION_KEYS.filter(key => questionRow[`option_${key.toLowerCase()}`] != null && String(questionRow[`option_${key.toLowerCase()}`]).trim()),
+        source_media: questionRow.source_content?.media || [],
+        answer_known: normalized.correctIdx >= 0 && normalized.options.length >= 2,
         explanation: questionRow.explanation || ''
     };
 }
@@ -716,7 +717,7 @@ router.get('/quiz/exam/:examId', async (req, res) => {
         }
 
         const questions = await query(`
-            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option
+            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content
             FROM questions
             WHERE exam_id = $1
             ORDER BY question_no NULLS LAST, id${limitClause}
@@ -878,7 +879,7 @@ router.get('/quiz/review-queue', async (req, res) => {
 
         if (scenario === 'mistakes_7d') {
             const result = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
                 FROM (
                     SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
                     FROM user_answers ua
@@ -908,7 +909,7 @@ router.get('/quiz/review-queue', async (req, res) => {
             const names = weakCourses.rows.map((row) => row.course_name);
             if (names.length > 0) {
                 const result = await query(`
-                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
                     FROM questions q
                     JOIN exams e ON e.id = q.exam_id
                     JOIN courses c ON c.id = e.course_id
@@ -920,7 +921,7 @@ router.get('/quiz/review-queue', async (req, res) => {
             }
         } else {
             const result = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
                 FROM user_question_reviews r
                 JOIN questions q ON q.id = r.question_id
                 WHERE r.user_id = $1
@@ -932,7 +933,7 @@ router.get('/quiz/review-queue', async (req, res) => {
 
             if (rows.length === 0) {
                 const fallback = await query(`
-                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
                     FROM (
                         SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
                         FROM user_answers ua
@@ -1222,7 +1223,7 @@ router.post('/quiz/answer', async (req, res) => {
 
         // Get question
         const qResult = await query(`
-            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option
+            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content
             FROM questions
             WHERE id = $1
         `, [question_id]);
@@ -1230,7 +1231,7 @@ router.post('/quiz/answer', async (req, res) => {
         const q = qResult.rows[0];
         const normalized = normalizeQuestionOptions(q);
         if (normalized.options.length < 2 || normalized.correctIdx < 0) {
-            return res.status(422).json({ error: 'Soru se?enekleri bozuk. Bu soru tekrar i?lenecek.' });
+            return res.json({scored:false,correct:null,correct_idx:null,explanation:'Kaynakta cevap kesin değil; bu soru puanlamaya katılmadı.'});
         }
         const correctLetter = normalized.correctLetter;
         const correctIdx = normalized.correctIdx;
@@ -1315,7 +1316,7 @@ router.get('/quiz/mistakes/review', async (req, res) => {
         const limit = req.query.limit || 10;
 
         const result = await query(`
-            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
             FROM (
                 SELECT DISTINCT ON (ua.question_id)
                        ua.question_id, ua.is_correct, ua.answered_at, ua.id
@@ -1351,13 +1352,13 @@ router.get('/quiz/questions', async (req, res) => {
         let questions;
         if (uniId) {
             questions = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option FROM questions q
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content FROM questions q
                 JOIN exams e ON e.id = q.exam_id JOIN courses c ON c.id = e.course_id
                 JOIN departments d ON d.id = c.department_id
                 WHERE d.university_id = $1 ORDER BY RANDOM() LIMIT $2
             `, [uniId, limit]);
         } else {
-            questions = await query('SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
+            questions = await query('SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
         }
 
         const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);

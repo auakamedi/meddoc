@@ -29,7 +29,7 @@ router.get('/exams/:exam_id/questions', authMiddleware, subscriptionMiddleware, 
             return res.json({ questions: JSON.parse(cached) });
         }
 
-        const result = await query('SELECT id, question_text, options, explanation FROM questions WHERE exam_id = $1', [exam_id]);
+        const result = await query('SELECT id, question_text, options, explanation, source_content, correct_option FROM questions WHERE exam_id = $1', [exam_id]);
 
         // Cache for 1 hour
         if (result.rows.length > 0) {
@@ -58,6 +58,9 @@ router.post('/attempt', authMiddleware, validate(attemptSchema), async (req, res
         const userId = req.user.id;
         const { question_id, selected_option, is_correct, time_spent_seconds } = req.body;
 
+        const question = await query('SELECT correct_option FROM questions WHERE id=$1',[question_id]);
+        if (!question.rows.length) return res.status(404).json({error:'Soru bulunamadı.'});
+        if (!question.rows[0].correct_option) return res.json({success:true,scored:false});
         await query(`
             INSERT INTO user_question_attempts (user_id, question_id, selected_option, is_correct, time_spent_seconds)
             VALUES ($1, $2, $3, $4, $5)

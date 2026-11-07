@@ -40,12 +40,12 @@ const ExamSchema = z.object({
 const QuestionSchema = z.object({
     question_no: z.number().int().positive().nullable().default(null),
     question_text: z.string().min(1),
-    option_a: z.string().min(1),
-    option_b: z.string().min(1),
-    option_c: z.string().min(1),
-    option_d: z.string().min(1),
+    option_a: z.string().min(1).nullable(),
+    option_b: z.string().min(1).nullable(),
+    option_c: z.string().min(1).nullable(),
+    option_d: z.string().min(1).nullable(),
     option_e: z.string().min(1).nullable().default(null),
-    correct_option: z.enum(['A', 'B', 'C', 'D', 'E'])
+    correct_option: z.enum(['A', 'B', 'C', 'D', 'E']).nullable()
 });
 
 module.exports = {

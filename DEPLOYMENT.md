@@ -55,3 +55,5 @@ Questions are committed per complete, validated exam. Missing options, ambiguous
 Validation: node --test tests/scraper.test.js. PostgreSQL integration requires an explicitly named disposable meddoc_scraper_test_* database; never run it against production.
 
 Nonblocking exam import: incomplete/empty source exams are recorded as processed with warnings. Only safely parsed questions are upserted; omitted source questions never delete existing records. Different source URLs sharing a title receive a stable URL-hash title suffix. Incorrect redirects and network failures remain errors.
+
+Source-fidelity question import: every identified question is stored even when options or the answer key are missing. Missing choices and unknown/contradictory answers use NULL; source HTML and image metadata are retained in questions.source_content. Quiz APIs include these questions; unknown answers are excluded from scoring and attempt statistics. Source image URLs are rendered as image elements, never as raw imported HTML.

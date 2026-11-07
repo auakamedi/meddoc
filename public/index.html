@@ -3067,15 +3067,25 @@
             setQuizNextVisible(false);
             document.getElementById('qCorrectTag').textContent = quizCorrect;
             document.getElementById('qWrongTag').textContent = quizWrong;
-            if (!Array.isArray(q.options) || q.options.length < 2) {
-                document.getElementById('optionsContainer').innerHTML = '<div style="padding:16px;border:1px solid var(--danger);border-radius:12px;color:var(--danger)">Bu soru bozuk kaydedilmiş. Sonraki soruya geçiliyor...</div>';
-                setTimeout(nextQuestion, 800);
-                return;
+            const media = (Array.isArray(q.source_media) ? q.source_media : []).filter(m => {try {return new URL(m.url).protocol === 'https:'}catch{return false}});
+            for (const item of media.filter(m => !m.option)) {
+                const img=document.createElement('img'); img.src=item.url; img.alt=item.alt||'Kaynak soru görseli'; img.style.maxWidth='100%'; img.loading='lazy';
+                document.getElementById('questionText').appendChild(img);
             }
-
-            document.getElementById('optionsContainer').innerHTML = q.options.map((opt, i) =>
-                `<div class="quiz-option" data-idx="${i}"><div class="opt-letter">${letters[i]}</div><span>${opt}</span></div>`
-            ).join('');
+            const options = Array.isArray(q.options) ? q.options : [];
+            const labels = q.option_labels?.length === options.length ? q.option_labels : letters;
+            const container=document.getElementById('optionsContainer'); container.replaceChildren();
+            options.forEach((opt,i)=>{
+                const div=document.createElement('div');div.className='quiz-option';div.dataset.idx=i;
+                const letter=document.createElement('div');letter.className='opt-letter';letter.textContent=labels[i];div.appendChild(letter);
+                const text=document.createElement('span');text.textContent=opt;div.appendChild(text);
+                for(const item of media.filter(m=>m.option===labels[i])){const img=document.createElement('img');img.src=item.url;img.alt=item.alt;img.style.maxWidth='100%';div.appendChild(img);}
+                container.appendChild(div);
+            });
+            if (!q.answer_known || options.length < 2) {
+                const notice=document.createElement('p');notice.textContent='Kaynakta seçenek veya cevap bilgisi eksik. Soru gösterilir; puanlamaya katılmaz.';container.appendChild(notice);
+                setQuizNextVisible(true);
+            }
         }
 
         async function answerQuestion(idx) {
@@ -3094,6 +3104,10 @@
                 return;
             }
 
+            if (res.scored === false) {
+                document.getElementById('explanationArea').textContent = res.explanation;
+                setQuizNextVisible(true);return;
+            }
             const selected = document.querySelector(`.quiz-option[data-idx="${idx}"]`);
             const correctEl = document.querySelector(`.quiz-option[data-idx="${res.correct_idx}"]`);
 

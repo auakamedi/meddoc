@@ -91,11 +91,11 @@ async function saveExam(courseId, exam, result) {
         for (const q of result.questions) {
             const options = [q.option_a,q.option_b,q.option_c,q.option_d,q.option_e].filter(v=>v!=null);
             // Keep question IDs (and users' answers/reviews) when the source changes.
-            await client.query(`INSERT INTO questions(exam_id,question_no,question_text,options,option_a,option_b,option_c,option_d,option_e,correct_option,source_hash,updated_at)
-                VALUES($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,NOW()) ON CONFLICT(exam_id,question_no)
+            await client.query(`INSERT INTO questions(exam_id,question_no,question_text,options,option_a,option_b,option_c,option_d,option_e,correct_option,source_hash,source_content,updated_at)
+                VALUES($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,NOW()) ON CONFLICT(exam_id,question_no)
                 DO UPDATE SET question_text=EXCLUDED.question_text,options=EXCLUDED.options,option_a=EXCLUDED.option_a,option_b=EXCLUDED.option_b,
-                option_c=EXCLUDED.option_c,option_d=EXCLUDED.option_d,option_e=EXCLUDED.option_e,correct_option=EXCLUDED.correct_option,source_hash=EXCLUDED.source_hash,updated_at=NOW()`,
-            [examId,q.question_no,q.question_text,JSON.stringify(options),q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,hashText(JSON.stringify(q))]);
+                option_c=EXCLUDED.option_c,option_d=EXCLUDED.option_d,option_e=EXCLUDED.option_e,correct_option=EXCLUDED.correct_option,source_hash=EXCLUDED.source_hash,source_content=EXCLUDED.source_content,updated_at=NOW()`,
+            [examId,q.question_no,q.question_text,JSON.stringify(options),q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,hashText(JSON.stringify(q)),JSON.stringify(q.source_content||null)]);
         }
         await client.query('UPDATE exams SET question_count=(SELECT COUNT(*) FROM questions WHERE exam_id=$1),updated_at=NOW() WHERE id=$1', [examId]);
         await client.query('COMMIT');

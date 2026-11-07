@@ -246,6 +246,13 @@ CREATE TABLE IF NOT EXISTS questions (
     UNIQUE(exam_id, source_hash)
 );
 CREATE INDEX IF NOT EXISTS idx_questions_exam ON questions(exam_id);
+ALTER TABLE questions ALTER COLUMN option_a DROP NOT NULL;
+ALTER TABLE questions ALTER COLUMN option_b DROP NOT NULL;
+ALTER TABLE questions ALTER COLUMN option_c DROP NOT NULL;
+ALTER TABLE questions ALTER COLUMN option_d DROP NOT NULL;
+ALTER TABLE questions ALTER COLUMN correct_option DROP NOT NULL;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS source_content JSONB;
+
 
 CREATE TABLE IF NOT EXISTS user_answers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

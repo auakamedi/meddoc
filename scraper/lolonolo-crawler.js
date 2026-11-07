@@ -114,16 +114,15 @@ function getResponseFinalUrl(response, fallbackUrl = '') {
 
 function buildQuestionPayload(questionNo, questionText, optionMap, correctOption) {
     if (!questionNo || !questionText) return null;
-    if (!optionMap.A || !optionMap.B || !optionMap.C || !optionMap.D) return null;
-    if (!correctOption || !optionMap[correctOption]) return null;
+    if (!correctOption || !optionMap[correctOption]) correctOption = null;
 
     const payload = QuestionSchema.parse({
         question_no: questionNo,
         question_text: normalizeQuestionLikeText(questionText),
-        option_a: optionMap.A,
-        option_b: optionMap.B,
-        option_c: optionMap.C,
-        option_d: optionMap.D,
+        option_a: optionMap.A || null,
+        option_b: optionMap.B || null,
+        option_c: optionMap.C || null,
+        option_d: optionMap.D || null,
         option_e: optionMap.E || null,
         correct_option: correctOption
     });
@@ -155,14 +154,13 @@ function inferCorrectOption(optionMap, answerText) {
 function extractStructuredOptionMap(text) {
     const optionMatches = [...text.matchAll(/(?:^|\s)([A-Ea-e])\s*[-.)]+\s*(.+?)(?=(?:\s+[A-Ea-e]\s*[-.)]+\s*)|$)/gsu)];
     const finalMatches = optionMatches.length >= 5 ? optionMatches.slice(-5) : optionMatches;
-    if (finalMatches.length < 4 || finalMatches.length > 5) return null;
+    if (finalMatches.length < 1 || finalMatches.length > 5) return null;
 
     const optionMap = {};
     for (const optionMatch of finalMatches) {
         optionMap[String(optionMatch[1]).toUpperCase()] = normalizeQuestionLikeText(optionMatch[2]);
     }
 
-    if (!optionMap.A || !optionMap.B || !optionMap.C || !optionMap.D) return null;
     return {
         optionMap,
         firstOptionIndex: finalMatches[0].index
@@ -956,10 +954,10 @@ function parseExamPage(html) {
         const payload = QuestionSchema.parse({
             question_no: questionNo,
             question_text: normalizeQuestionLikeText(questionText),
-            option_a: optionMap.A,
-            option_b: optionMap.B,
-            option_c: optionMap.C,
-            option_d: optionMap.D,
+            option_a: optionMap.A || null,
+            option_b: optionMap.B || null,
+            option_c: optionMap.C || null,
+            option_d: optionMap.D || null,
             option_e: optionMap.E,
             correct_option: correctOption
         });
@@ -1066,10 +1064,10 @@ function parseExamPageStructured(html) {
         const payload = QuestionSchema.parse({
             question_no: questionNo,
             question_text: normalizeQuestionLikeText(questionText),
-            option_a: optionMap.A,
-            option_b: optionMap.B,
-            option_c: optionMap.C,
-            option_d: optionMap.D,
+            option_a: optionMap.A || null,
+            option_b: optionMap.B || null,
+            option_c: optionMap.C || null,
+            option_d: optionMap.D || null,
             option_e: optionMap.E,
             correct_option: correctOption
         });
@@ -1102,14 +1100,11 @@ function parseExamPageStructuredEnhanced(html) {
         if (!questionNo || !body) continue;
 
         const answerMatch = body.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([\s\S]+)$/iu);
-        if (!answerMatch) continue;
-
-        const withoutAnswer = body.slice(0, answerMatch.index).trim();
-        const optionResult = extractStructuredOptionMap(withoutAnswer);
-        if (!optionResult) continue;
+        const withoutAnswer = answerMatch ? body.slice(0, answerMatch.index).trim() : body;
+        const optionResult = extractStructuredOptionMap(withoutAnswer) || {optionMap:{},firstOptionIndex:withoutAnswer.length};
 
         const questionText = withoutAnswer.slice(0, optionResult.firstOptionIndex).replace(/\s+/g, ' ').trim();
-        const correctOption = inferCorrectOption(optionResult.optionMap, answerMatch[1]);
+        const correctOption = inferCorrectOption(optionResult.optionMap, answerMatch?.[1]);
         const payload = buildQuestionPayload(questionNo, questionText, optionResult.optionMap, correctOption);
         if (payload) {
             questions.push(payload);

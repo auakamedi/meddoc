@@ -134,6 +134,17 @@ test('partial and empty sources are processed with warnings instead of blocking 
  const url='https://lolonolo.com/2026/11/01/python-2025-2026-vize/';
  for(const html of [wrap(question(1)+question(2,false)),wrap('<p>No questions</p>')]){
   const r=await crawlExamComplete({exam_url:url,title:'Python Vize'},{http:{fetch:async()=>({data:html,request:{res:{responseUrl:url}}})}});
-  assert.equal(r.complete,false);assert(r.warnings.length);assert(r.questions.length<=1);
+  assert.equal(r.complete,false);assert(r.warnings.length);assert(r.questions.length<=2);
  }
 });
+
+test('all source questions survive missing choices, unknown keys and images',()=>{
+ const html=wrap(question(1,false)+question(2).replace(/<label class="hdq_label_answer"><input title="D[^<]+<\/label>/,'')+question(3).replace('</h3>','<img src="https://lolonolo.com/formula.png" alt="Formül"></h3>'));
+ const result=parseExamDocument(html);
+ assert.equal(result.questions.length,3);
+ assert.equal(result.questions[0].correct_option,null);
+ assert.equal(result.questions[1].option_d,null);
+ assert.equal(result.questions[2].source_content.media[0].url,'https://lolonolo.com/formula.png');
+});
+
+test('numbered text questions are retained without choices or an answer',()=>{const r=parseExamDocument(wrap('<p>1. Kaynakta yalnızca soru metni bulunan bir soru?</p>'));assert.equal(r.questions.length,1);assert.equal(r.questions[0].correct_option,null);assert.equal(r.questions[0].option_a,null)});

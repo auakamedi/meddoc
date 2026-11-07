@@ -1,5 +1,6 @@
 const cheerio = require('cheerio');
 const base = require('./lolonolo-crawler');
+const {parseSourceQuestions}=require('./source-questions');
 const { sourceUrl, contentRoot, examStem } = require('./live-discovery');
 const { normalizeAcademicYear, normalizeExamType } = require('./normalize');
 
@@ -45,7 +46,7 @@ function parseExamDocument(html) {
     const maxNumber = Math.max(0, ...best.questions.map(q => q.question_no || 0));
     const expectedCount = Math.max(expected,maxNumber);
     return {
-        ...best, questions: best.questions.filter(q => !unsafeQuestions.includes(q.question_no) && (expected > 0 || !contentRoot($).find('img,svg,math,canvas').length)), expected_count: expectedCount,
+        ...best, questions: expected > 0 ? parseSourceQuestions(html) : best.questions, expected_count: expectedCount,
         complete: best.questions.length > 0 && best.questions.length >= expectedCount && !best.duplicate_numbers && !unsafeQuestions.length && (expected > 0 || !contentRoot($).find('img,svg,math,canvas').length),
         unsafe_questions: unsafeQuestions,
         diagnostics: candidates.map(c => ({ parser: c.parser, questions: c.questions.length, error: c.parser_error }))
@@ -152,7 +153,7 @@ async function crawlExamComplete(exam, { http }) {
         pending.push(...pageLinks(html, url));
     }
     const warnings = !complete || questions.size < expected || !questions.size
-        ? [`Kaynak işlendi: ${questions.size}/${expected} soru aktarılabilir. Ayrıştırılamayan veya cevabı belirsiz sorular eklenmedi.`] : [];
+        ? [`Kaynak işlendi: ${questions.size}/${expected} soru aktarılabilir. Kaynakta bulunan soru içeriği aktarıldı; eksik seçenek ve belirsiz cevaplar kaynak haliyle korundu.`] : [];
     return { questions: [...questions.values()].sort((a,b)=>a.question_no-b.question_no), expected_count: expected, parser: best.parser, finalUrl: best.finalUrl, complete: !warnings.length, warnings };
 }
 
