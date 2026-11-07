@@ -2,7 +2,7 @@ async function buildQualityReport(query) {
     const [questions,exams,coverage,issues,documents,latest] = await Promise.all([
         query(`SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE correct_option IS NULL)::int ungraded,
             COUNT(*) FILTER(WHERE option_a IS NULL OR option_b IS NULL OR option_c IS NULL OR option_d IS NULL)::int missing_choices,
-            COUNT(*) FILTER(WHERE source_content->>'html' IS NOT NULL)::int source_recorded,
+            COUNT(*) FILTER(WHERE source_content->>'html' IS NOT NULL OR EXISTS(SELECT 1 FROM scrape_documents doc WHERE doc.content_hash=questions.source_content->>'document_hash'))::int source_recorded,
             COUNT(*) FILTER(WHERE COALESCE(source_content->>'retained_from_previous_source','false')='true')::int retained,
             COUNT(*) FILTER(WHERE LENGTH(TRIM(question_text))<8)::int short_text FROM questions`),
         query(`SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE actual=0)::int empty,

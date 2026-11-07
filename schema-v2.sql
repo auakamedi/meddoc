@@ -376,3 +376,4 @@ WHERE i.task_id=t.id AND t.status='done' AND i.issue_code<>'IMPORTED_WITH_WARNIN
 CREATE INDEX IF NOT EXISTS idx_scrape_issues_active ON scrape_issues(run_id,task_id) WHERE resolved_at IS NULL;
 UPDATE questions SET source_content=jsonb_set(source_content,'{source_question_id}',to_jsonb(substring(source_content->>'html' from 'data-id="([0-9]+)"')))
 WHERE source_content->>'source_question_id' IS NULL AND substring(source_content->>'html' from 'data-id="([0-9]+)"') IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_scrape_documents_hash ON scrape_documents(content_hash) WHERE content_hash IS NOT NULL;
