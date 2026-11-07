@@ -9,10 +9,18 @@ async function enqueue(runId, kind, url, payload = {}, priority = 10) {
     [runId, kind, hashText(identity), url, JSON.stringify(payload), priority]);
 }
 
+function taskStage(kind) {
+    return "CASE " + kind + " WHEN 'catalog' THEN 0 WHEN 'university' THEN 1 WHEN 'sitemap' THEN 2 WHEN 'department' THEN 3 WHEN 'course' THEN 4 WHEN 'exam' THEN 5 WHEN 'question' THEN 6 ELSE 7 END";
+}
 async function claim(runId) {
-    const result = await query(`UPDATE scrape_tasks SET status='running',attempts=attempts+1,updated_at=NOW()
-        WHERE id=(SELECT id FROM scrape_tasks WHERE run_id=$1 AND status='pending' AND available_at<=NOW()
-        ORDER BY CASE kind WHEN 'catalog' THEN 0 WHEN 'university' THEN 1 WHEN 'sitemap' THEN 2 WHEN 'department' THEN 3 ELSE 4 END,priority,id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`, [runId]);
+    const result = await query(`WITH phase AS (
+        SELECT MIN(${taskStage('kind')}) stage FROM scrape_tasks WHERE run_id=$1 AND status IN ('pending','running')
+    ), candidate AS (
+        SELECT t.id FROM scrape_tasks t CROSS JOIN phase
+        WHERE t.run_id=$1 AND t.status='pending' AND t.available_at<=NOW() AND ${taskStage('t.kind')}=phase.stage
+        ORDER BY t.priority,t.id FOR UPDATE OF t SKIP LOCKED LIMIT 1
+    ) UPDATE scrape_tasks SET status='running',attempts=attempts+1,updated_at=NOW()
+      WHERE id=(SELECT id FROM candidate) RETURNING *`,[runId]);
     return result.rows[0] || null;
 }
 

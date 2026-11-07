@@ -99,10 +99,13 @@ async function runScraperQueue(overrides = {}) {
             if (!result.exams.length) throw Object.assign(new Error('Dersin bağlantıları ve site haritasında doğrulanabilir sınav bulunamadı.'), { code: 'COURSE_WITHOUT_EXAMS' });
             for (const exam of result.exams) await store.enqueue(runId,'exam',exam.exam_url,{ ...exam, parent_id: data.parent_id, course_name: data.course_name, university_key: data.university_key },8);
         } else if (task.kind === 'exam') {
+            const examId = await store.saveExam(data.parent_id,data,{questions:[],complete:false});
+            await store.enqueue(runId,'question',task.source_url,{...data,exam_id:examId},6);
+            summary.imported_exams = (summary.imported_exams || 0) + 1;
+        } else if (task.kind === 'question') {
             const result = await cached('exam',task.source_url,()=>crawlExamComplete(data,{ http }));
             await store.saveExam(data.parent_id,data,result);
             summary.imported_questions = (summary.imported_questions || 0) + result.questions.length;
-            summary.imported_exams = (summary.imported_exams || 0) + 1;
             if (result.warnings?.length) {
                 summary.warning_exams = (summary.warning_exams || 0) + 1;
                 task.warning = result.warnings.join(' ');

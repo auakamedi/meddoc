@@ -31,9 +31,11 @@ const http = {
 
 async function main() {
     await query(fs.readFileSync(path.join(__dirname,'..','schema-v2.sql'),'utf8'));
-    const first=await runScraperQueue({ http, taskLimit:7 });
+    const first=await runScraperQueue({ http, taskLimit:8 });
     assert.equal(first.status,'cancelled');
-    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
+    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,0);
+    assert.equal((await query('SELECT COUNT(*)::int count FROM exams')).rows[0].count,1);
+    assert.equal(hits[examUrl] || 0,0,'Exam metadata must be saved before any question page is fetched');
     const resumed=await runScraperQueue({http,resumeRunId:first.runId});
     assert.equal(resumed.status,'error');
     assert.equal(resumed.summary.queue.unavailable,1);
@@ -76,9 +78,17 @@ async function main() {
     assert.equal((await query('SELECT department_id FROM courses WHERE id=$1',[legacyCourse])).rows[0].department_id,legacyDepartment);
     assert.equal((await query('SELECT university_id FROM departments WHERE id=$1',[legacyDepartment])).rows[0].university_id,iuc);
     const schedulingRun=(await query("INSERT INTO scrape_runs(source_name,mode,status) VALUES('fixture','full','running') RETURNING id")).rows[0].id;
+    await store.enqueue(schedulingRun,'question','https://lolonolo.com/2026/11/01/questions/',{},0);
+    await store.enqueue(schedulingRun,'course','https://lolonolo.com/ankuzef/fixture-course/',{},99);
     await store.enqueue(schedulingRun,'exam','https://lolonolo.com/2026/11/01/fixture/',{},0);
     await store.enqueue(schedulingRun,'department','https://lolonolo.com/ankuzef/fixture/',{},99);
-    assert.equal((await store.claim(schedulingRun)).kind,'department','All department course tables must precede exam work, including legacy priorities');
+    const departmentTask=await store.claim(schedulingRun);
+    assert.equal(departmentTask.kind,'department');
+    assert.equal(await store.claim(schedulingRun),null,'A running earlier stage blocks later stages');
+    await query("UPDATE scrape_tasks SET status='pending',available_at=NOW()+INTERVAL '1 hour' WHERE id=$1",[departmentTask.id]);
+    assert.equal(await store.claim(schedulingRun),null,'Earlier-stage retry backoff blocks later stages');
+    await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[departmentTask.id]);
+    for(const kind of ['course','exam','question']){const next=await store.claim(schedulingRun);assert.equal(next.kind,kind);await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[next.id]);}
     let blockedRequests=0;
     const blocked=await runScraperQueue({http:{fetchHtml:async()=>{blockedRequests++;throw Object.assign(new Error('403'),{response:{status:403,data:'Checking your browser HASHCASH_CONFIG'}});}}});
     assert.equal(blocked.status,'cancelled');assert.match(blocked.summary.pause_reason,/403/);assert.equal(blockedRequests,1,'Browser checks must pause the worker without draining the remaining queue');

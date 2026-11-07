@@ -4,7 +4,7 @@ import api from '../api'
 
 const number = value => Number(value || 0).toLocaleString('tr-TR')
 const date = value => value ? new Date(value).toLocaleString('tr-TR') : '—'
-const kinds = { catalog: 'Katalog', university: 'Üniversite', sitemap: 'Site haritası', department: 'Bölüm', course: 'Ders', exam: 'Sınav' }
+const kinds = { catalog: 'Katalog', university: 'Üniversite', sitemap: 'Site haritası', department: 'Bölüm', course: 'Ders', exam: 'Sınav', question: 'Soru' }
 const statuses = { pending: 'Bekliyor', running: 'Çalışıyor', done: 'Tamamlandı', failed: 'Hata', unavailable: 'Kaynak eksik / erişilemiyor', success: 'Tamamlandı', error: 'Eksikleri var', cancelled: 'Duraklatıldı' }
 
 function Button({ children, onClick, disabled, icon: Icon, secondary = false }) {
@@ -123,7 +123,7 @@ export default function Scraper() {
                 </div>
                 <div className="h-2 bg-white/5 rounded-full overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} /></div>
                 <p className="text-sm text-gray-400">Keşfedilen {number(queue.total)} işin {number(finished)} tanesi işlendi. Keşif sürdükçe toplam artabilir; işlenmiş olması eksiksiz olduğu anlamına gelmez.</p>
-                <p className="text-sm text-sky-200">Ders tablosu aktarılan bölüm: {number(queue.by_kind?.department?.done)} / {number(queue.by_kind?.department?.total)}. Önce tüm bölümlerin dersleri, ardından sınav ve soruları işlenir.</p>
+                <p className="text-sm text-sky-200">Ders tablosu aktarılan bölüm: {number(queue.by_kind?.department?.done)} / {number(queue.by_kind?.department?.total)}. Üniversite → Bölüm → Ders → Sınav → Soru. Bir aşamanın bekleyen işleri bitmeden sonraki aşamaya geçilmez.</p>
                 <p className="text-sm text-amber-200">Uyarıyla işlenen sınav: {number(progress.warning_exams)}. Bu sınavlar bekletilmez; kaynakta bulunan sorular kaydedilir.</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                     {[
