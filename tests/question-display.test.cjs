@@ -10,3 +10,9 @@ test('source choice arrays preserve duplicates and extras for display',()=>{
 test('retained historical questions do not enter current-source grading',()=>{
  const {router}=load({});const result=router.formatQuestionForClient({option_a:'One',option_b:'Other',correct_option:'A',source_content:{retained_from_previous_source:true}});assert.equal(result.answer_known,false);
 });
+test('identical correct answer choices are ungraded while distinct images remain distinct',()=>{
+ const {normalizeStoredQuestion}=require('../services/question-presentation');
+ assert.equal(normalizeStoredQuestion({option_a:'Same',option_b:'Same',correct_option:'A'}).answerKnown,false);
+ const q={correct_option:'A',source_content:{choices:[{label:'A',text:''},{label:'B',text:''}],media:[{url:'https://lolonolo.com/a.png',choice_index:0},{url:'https://lolonolo.com/b.png',choice_index:1}]}};
+ assert.equal(normalizeStoredQuestion(q).answerKnown,true);
+});

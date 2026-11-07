@@ -46,6 +46,9 @@ function parseSourceQuestions(html) {
         // Compatibility columns remain A-E. The lossless choice list is authoritative.
         for (const item of media) if(item.option && !optionMap[item.option]) optionMap[item.option]=item.alt || 'Görsel seçenek';
         if (correct && !optionMap[correct]) correct=null;
+        const selected=choices.findIndex(c=>c.label===correct);
+        const identity=index=>choices[index].text.trim().toLocaleLowerCase('tr-TR')+'|'+JSON.stringify(media.filter(m=>m.choice_index===index).map(m=>m.url).sort());
+        if(selected>=0 && choices.some((c,i)=>i!==selected&&identity(i)===identity(selected))){correct=null;issues.push('AMBIGUOUS_ANSWER');}
         if (!correct) issues.push('ANSWER_UNKNOWN');
         if (choices.length>5) issues.push('SOURCE_EXTRA_CHOICES');
         if (choices.some(c=>!c.label)) issues.push('SOURCE_UNLABELED_CHOICE');
