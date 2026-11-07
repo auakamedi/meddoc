@@ -1,6 +1,18 @@
 const cheerio = require('cheerio');
 const base = require('./lolonolo-crawler');
 const { sourceUrl, contentRoot, examStem } = require('./live-discovery');
+const { normalizeAcademicYear, normalizeExamType } = require('./normalize');
+
+function sameExamIdentity(left, right) {
+    if (!examStem(left) || examStem(left) !== examStem(right)) return false;
+    const identity = url => {
+        const slug = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop());
+        const year = normalizeAcademicYear(slug);
+        const unit = slug.match(/(?:unite|unit)-(\d+)/i)?.[1] || null;
+        return JSON.stringify([year?.exam_year_start || null,year?.exam_year_end || null,normalizeExamType(slug.replace(/-/g,' ')),unit]);
+    };
+    return identity(left) === identity(right);
+}
 
 function parseExamDocument(html) {
     const $ = cheerio.load(html);
@@ -106,9 +118,7 @@ async function crawlExamComplete(exam, { http }) {
         throw Object.assign(new Error(fallback.parser === 'answer_only' ? 'Kaynakta yalnızca cevap anahtarı var; tam soru metni yok.' : 'Kaynak sayfada doğrulanmış soru ayrıştırılamadı.'), { code: fallback.parser === 'answer_only' ? 'ANSWER_ONLY_SOURCE' : 'EXAM_WITHOUT_QUESTIONS', permanent: fallback.parser === 'answer_only' });
     }
     if (best.finalUrl !== sourceUrl(exam.exam_url)) {
-        const originalStem = examStem(exam.exam_url);
-        const finalStem = examStem(best.finalUrl);
-        if (!originalStem || !finalStem || originalStem !== finalStem) throw Object.assign(new Error('Kaynak başka bir sınava yönlendirdi; yanlış sorular aktarılmadı.'), { code: 'SOURCE_REDIRECT_MISMATCH' });
+        if (!sameExamIdentity(exam.exam_url,best.finalUrl)) throw Object.assign(new Error('Kaynak başka bir sınava yönlendirdi; yanlış sorular aktarılmadı.'), { code: 'SOURCE_REDIRECT_MISMATCH' });
     }
     const pages = new Set([best.finalUrl]);
     const pending = pageLinks(best.html, best.finalUrl);
@@ -134,4 +144,4 @@ async function crawlExamComplete(exam, { http }) {
     return { questions: [...questions.values()].sort((a, b) => a.question_no - b.question_no), expected_count: expected, parser: best.parser, finalUrl: best.finalUrl, complete: true };
 }
 
-module.exports = { parseExamDocument, pageLinks, crawlCourseComplete, crawlExamComplete };
+module.exports = { parseExamDocument, pageLinks, crawlCourseComplete, crawlExamComplete, sameExamIdentity };

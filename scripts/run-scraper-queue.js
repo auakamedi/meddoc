@@ -2,7 +2,7 @@ const { query, pool, closePool } = require('../db-v2');
 const { validateRuntimeConfig } = require('../config');
 const store = require('../scraper/queue-store');
 const { createScraperHttpClient, sleep } = require('../scraper/http-client');
-const { SOURCE_ORIGIN, sourceUrl, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem } = require('../scraper/live-discovery');
+const { SOURCE_ORIGIN, sourceUrl, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem, normalizeCourseStem } = require('../scraper/live-discovery');
 const { crawlCourseComplete, crawlExamComplete } = require('../scraper/coverage-crawler');
 const { getStopRequest, clearStopRequest, getJobState, clearJobState } = require('../scraper/admin-runner');
 
@@ -92,7 +92,7 @@ async function runScraperQueue(overrides = {}) {
         } else if (task.kind === 'course') {
             if (!task.source_url) throw Object.assign(new Error('Ders kaynakta listeleniyor ancak tıklanabilir soru bağlantısı henüz yok.'), { permanent: true, code: 'SOURCE_NOT_LINKED' });
             const result = await cached('course',task.source_url,async () => {
-                const stem = decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop());
+                const stem = normalizeCourseStem(decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop()));
                 const extra = await query('SELECT source_url FROM scrape_source_index WHERE stem=$1 AND seen_run_id=$2 ORDER BY source_modified_at DESC NULLS LAST',[stem,runId]);
                 const parsed = await crawlCourseComplete(data,{ http, sitemapExams: extra.rows });
                 return { ...parsed, index_version: summary.index_version || 0 };

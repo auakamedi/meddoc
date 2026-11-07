@@ -131,7 +131,12 @@ function examStem(url) {
     if (!/^\/20\d{2}\/\d{2}\/\d{2}\//.test(pathname) && !pathname.startsWith('/wp_quiz/')) return null;
     const slug = decodeURIComponent(pathname.split('/').filter(Boolean).pop());
     if (!/(?:20\d{2}|vize|final|butunleme|deneme|quiz|unite)/i.test(slug)) return null;
-    return slug.replace(/-(?:20\d{2}|vize|final|butunleme|deneme|quiz|unite|tek-ders|yaz-okulu).*$/i, '');
+    return normalizeCourseStem(slug.replace(/-(?:20\d{2}|vize|final|butunleme|deneme|quiz|unite|tek-ders|yaz-okulu).*$/i, ''));
 }
 
-module.exports = { SOURCE_ORIGIN, sourceUrl, contentRoot, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem };
+function normalizeCourseStem(value) {
+    const roman = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8' };
+    return String(value).replace(/-(i|ii|iii|iv|v|vi|vii|viii)$/i, (_, part) => `-${roman[part.toLowerCase()]}`);
+}
+
+module.exports = { SOURCE_ORIGIN, sourceUrl, contentRoot, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem, normalizeCourseStem };

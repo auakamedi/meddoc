@@ -2,7 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { sourceUrl, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem } = require('../scraper/live-discovery');
-const { parseExamDocument, pageLinks, crawlCourseComplete, crawlExamComplete } = require('../scraper/coverage-crawler');
+const { parseExamDocument, pageLinks, crawlCourseComplete, crawlExamComplete, sameExamIdentity } = require('../scraper/coverage-crawler');
+const { inferCorrectOption } = require('../scraper/lolonolo-crawler');
 const { createScraperHttpClient, sleep } = require('../scraper/http-client');
 
 const wrap = content => `<html><body><main><article>${content}</article></main></body></html>`;
@@ -76,6 +77,24 @@ test('pause interrupts rate-limit/backoff waiting immediately', async () => {
     const waiting=sleep(60000,controller.signal);
     controller.abort();
     await assert.rejects(waiting,{code:'SCRAPER_CANCELLED'});
+});
+
+test('roman-numeral canonical redirects retain the same unit, year and exam type', () => {
+    const prefix='https://lolonolo.com/2026/10/12/';
+    assert(sameExamIdentity(prefix+'ankuzef-bilgi-i-unite-5-deneme/',prefix+'ankuzef-bilgi-1-unite-5-deneme/'));
+    assert(!sameExamIdentity(prefix+'ankuzef-bilgi-i-unite-5-deneme/',prefix+'ankuzef-bilgi-1-unite-7-deneme/'));
+    assert(!sameExamIdentity(prefix+'python-2025-2026-vize/',prefix+'python-2025-2027-vize/'));
+});
+
+test('an answer word starting A-E is matched to its option text, not mistaken for a letter', () => {
+    const options={A:'Adana',B:'Bolu',C:'Ankara',D:'Denizli'};
+    assert.equal(inferCorrectOption(options,'Ankara'),'C');
+    assert.equal(inferCorrectOption(options,'B) Bolu'),'B');
+    assert.equal(inferCorrectOption(options,'D'),'D');
+    assert.equal(inferCorrectOption({A:'Sinir sistemi',B:'Kas sistemi'},'sistemi'),null);
+    const parsed=parseExamDocument(wrap('<table><tr><td>1. Başkent hangisidir? A) Adana B) Bolu C) Ankara D) Denizli Doğru Cevap: Ankara</td></tr></table>'));
+    assert.equal(parsed.questions[0]?.correct_option,'C');
+    assert.equal(parsed.questions[0]?.option_d,'Denizli');
 });
 
 test('HTTP client serializes concurrent requests and does not retry permanent 404s', async () => {

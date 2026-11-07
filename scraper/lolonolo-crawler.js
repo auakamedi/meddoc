@@ -138,23 +138,26 @@ function inferCorrectOption(optionMap, answerText) {
     const normalizedAnswer = normalizeQuestionLikeText(answerText);
     if (!normalizedAnswer) return null;
 
-    const letterMatch = normalizedAnswer.match(/^([A-Ea-e])(?:\s*[-.)])?\s*(.*)$/u);
+    const exactMatches = Object.entries(optionMap).filter(([, value]) => toAsciiSearchText(value) === toAsciiSearchText(normalizedAnswer));
+    if (exactMatches.length === 1) return exactMatches[0][0];
+    if (exactMatches.length > 1) return null;
+    const letterMatch = normalizedAnswer.match(/^([A-Ea-e])(?:\s*[-.)]\s*[\s\S]*|\s*)$/u);
     if (letterMatch) {
         const letter = String(letterMatch[1]).toUpperCase();
         if (optionMap[letter]) return letter;
     }
 
-    const answerNeedle = toAsciiSearchText(normalizedAnswer.replace(/^([A-Ea-e])(?:\s*[-.)])?\s*/u, ''));
+    const answerNeedle = toAsciiSearchText(normalizedAnswer);
     if (!answerNeedle) return null;
 
     const exactMatch = Object.entries(optionMap).find(([, value]) => toAsciiSearchText(value) === answerNeedle);
     if (exactMatch) return exactMatch[0];
 
-    const containsMatch = Object.entries(optionMap).find(([, value]) => {
+    const containsMatches = Object.entries(optionMap).filter(([, value]) => {
         const haystack = toAsciiSearchText(value);
         return haystack.includes(answerNeedle) || answerNeedle.includes(haystack);
     });
-    return containsMatch ? containsMatch[0] : null;
+    return containsMatches.length === 1 ? containsMatches[0][0] : null;
 }
 
 function extractStructuredOptionMap(text) {
@@ -188,9 +191,9 @@ function parseTableQuestionRows(html) {
             .replace(/\u00a0/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
-        if (!rawText || !/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)/iu.test(rawText)) return;
+        if (!rawText || !/(?:Doğru Cevap|Dogru Cevap|Cevap)/iu.test(rawText)) return;
 
-        const answerMatch = rawText.match(/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]?\s*([\s\S]+)$/iu);
+        const answerMatch = rawText.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([\s\S]+)$/iu);
         if (!answerMatch) return;
 
         const answerText = normalizeQuestionLikeText(answerMatch[1]);
@@ -216,12 +219,12 @@ function isAnswerOnlyPage(html) {
     const $ = cheerio.load(html);
     const root = extractContentRoot($);
     const text = extractReadableText(root).replace(/\s+/g, ' ').trim();
-    const answerMarkers = (text.match(/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]/gi) || []).length;
+    const answerMarkers = (text.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]/gi) || []).length;
     const optionMarkers = (text.match(/\b[A-Ea-e]\s*[-.)]/g) || []).length;
     const questionMarkers = (text.match(/(?:^|\s)\d{1,3}\s*[.)]/g) || []).length;
     const answerHeadings = root.find('h1, h2, h3, h4, h5, h6, strong, b').filter((_, element) => {
         const headingText = extractReadableText($(element)).replace(/\s+/g, ' ').trim();
-        return /(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]/i.test(headingText);
+        return /(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]/i.test(headingText);
     }).length;
     const tableRows = root.find('table tr').length;
     const sparseOptionMarkers = optionMarkers <= Math.max(2, Math.floor(answerMarkers / 8));
@@ -1106,7 +1109,7 @@ function parseExamPageStructuredEnhanced(html) {
         const body = String(block[2] || '').trim();
         if (!questionNo || !body) continue;
 
-        const answerMatch = body.match(/(?:DoÄŸru Cevap|Dogru Cevap|Cevap)\s*[:ï¼š-]?\s*([\s\S]+)$/iu);
+        const answerMatch = body.match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]?\s*([\s\S]+)$/iu);
         if (!answerMatch) continue;
 
         const withoutAnswer = body.slice(0, answerMatch.index).trim();
@@ -1247,6 +1250,7 @@ async function crawlExam(exam, options = {}) {
 }
 
 module.exports = {
+    inferCorrectOption,
     parseExamPageDom,
     parseExamPageStructuredEnhanced,
     parseTableQuestionRows,
