@@ -111,7 +111,7 @@ export default function Scraper() {
                         Kaldığı yerden devam et / yeniden dene
                     </Button>
                 </div>
-                <p className="text-xs text-gray-400 leading-relaxed">Her yeni tarama canlı kaynağı yeniden kontrol eder. PDF ve sabit bölüm listesi kullanılmaz. Eksik, görseli aktarılamayan veya cevabı belirsiz sınavlar yayımlanmaz. Mevcut soru kayıtları ve kullanıcıların cevap geçmişi korunur. Aynı kaynak sayfa, ortak dersler için tarama başına bir kez indirilir.</p>
+                <p className="text-xs text-gray-400 leading-relaxed">Her yeni tarama canlı kaynağı yeniden kontrol eder. PDF ve sabit bölüm listesi kullanılmaz. Sınavlar uyarıyla da işlenir; yalnızca ayrıştırılabilen ve cevabı belirli sorular eklenir. Mevcut soru kayıtları ve kullanıcıların cevap geçmişi korunur. Aynı kaynak sayfa, ortak dersler için tarama başına bir kez indirilir.</p>
             </section>
 
             <section aria-live="polite" className="xl:col-span-2 bg-dark-2 rounded-2xl border border-white/5 p-6 space-y-4">
@@ -124,9 +124,10 @@ export default function Scraper() {
                 </div>
                 <div className="h-2 bg-white/5 rounded-full overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} /></div>
                 <p className="text-sm text-gray-400">Keşfedilen {number(queue.total)} işin {number(finished)} tanesi işlendi. Keşif sürdükçe toplam artabilir; işlenmiş olması eksiksiz olduğu anlamına gelmez.</p>
+                <p className="text-sm text-amber-200">Uyarıyla işlenen sınav: {number(progress.warning_exams)}. Bu sınavlar bekletilmez; aktarılabilen sorular kaydedilir.</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                     {[
-                        ['Doğrulandı', queue.done, 'text-emerald-300'], ['Bekleyen', (queue.pending || 0) + (queue.running || 0), 'text-sky-300'],
+                        ['İşlendi', queue.done, 'text-emerald-300'], ['Bekleyen', (queue.pending || 0) + (queue.running || 0), 'text-sky-300'],
                         ['Hatalı', queue.failed, 'text-rose-300'], ['Kaynak eksik', queue.unavailable, 'text-amber-300']
                     ].map(([label,value,color]) => <div key={label} className="bg-black/20 rounded-xl p-3"><div className={`text-xl font-bold ${color}`}>{number(value)}</div><div className="text-gray-400 mt-1">{label}</div></div>)}
                 </div>
@@ -149,14 +150,14 @@ export default function Scraper() {
             <div className="flex flex-wrap justify-between gap-3 items-center">
                 <h2 className="font-semibold text-lg">Kapsam ve eksikler</h2>
                 <select aria-label="İş durumu filtresi" value={filter} onChange={e => { setFilter(e.target.value); setPage(1) }} className="rounded-xl border border-white/10 bg-dark-3 px-3 py-2 text-sm">
-                    <option value="problems">Hatalı ve kaynakta eksik işler</option><option value="pending">Bekleyenler</option><option value="running">Çalışan iş</option><option value="done">Tamamlananlar</option><option value="all">Tüm işler</option>
+                    <option value="problems">Uyarılar ve hatalar</option><option value="pending">Bekleyenler</option><option value="running">Çalışan iş</option><option value="done">Tamamlananlar</option><option value="all">Tüm işler</option>
                 </select>
             </div>
             <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left"><thead className="text-gray-400 border-b border-white/10"><tr><th className="p-3">Tür / kaynak</th><th className="p-3">Durum</th><th className="p-3">Deneme</th><th className="p-3">Açıklama</th></tr></thead>
                     <tbody>{(coverage?.tasks || []).map(task => <tr key={task.id} className="border-b border-white/5 align-top">
                         <td className="p-3 min-w-56"><div className="text-primary text-xs mb-1">{kinds[task.kind] || task.kind}</div><div>{task.course_name || task.department_name || task.title}</div>{task.source_url && <a className="text-xs text-gray-400 break-all" href={task.source_url} target="_blank" rel="noreferrer">{task.source_url}</a>}</td>
-                        <td className="p-3 whitespace-nowrap">{statuses[task.status] || task.status}</td><td className="p-3">{task.attempts}</td><td className="p-3 text-gray-300 min-w-64">{task.last_error || '—'}</td>
+                        <td className="p-3 whitespace-nowrap">{task.status === 'done' && task.last_error ? 'Uyarıyla işlendi' : statuses[task.status] || task.status}</td><td className="p-3">{task.attempts}</td><td className="p-3 text-gray-300 min-w-64">{task.last_error || '—'}</td>
                     </tr>)}</tbody>
                 </table>
                 {!coverage?.tasks?.length && <p className="text-gray-400 py-6 text-sm">Bu filtrede iş bulunmuyor. Tarama sürüyorsa sonuçlar otomatik güncellenir.</p>}

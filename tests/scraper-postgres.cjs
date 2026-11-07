@@ -57,8 +57,12 @@ async function main() {
     assert.equal(updated.id,record.id);
     assert.equal(updated.question_text,'Updated fixture question');
     assert.equal((await query('SELECT COUNT(*)::int count FROM user_question_reviews')).rows[0].count,1);
-    await assert.rejects(store.saveExam(task.parent_id,task,{questions:[cached.questions[0]]}),/daha az soru/);
-    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
+    await store.saveExam(task.parent_id,task,{questions:[cached.questions[0]],complete:false});
+    const other = {...task,exam_url:'https://lolonolo.com/2026/11/02/another-exam/'};
+    await store.saveExam(task.parent_id,other,cached);
+    assert.equal((await query('SELECT COUNT(*)::int count FROM exams')).rows[0].count,2);
+    await store.saveExam(task.parent_id,other,{questions:[],complete:false});
+    assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,4);
     const oldUniversity=await store.saveUniversity({key:'AUZEF',name:'AUZEF',baseUrl:'https://lolonolo.com/auzef/'});
     const embedded={department_url:'https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/',department_name:'İÜC AUZEM Pazarlama',reassign_university:true};
     const legacyDepartment=await store.saveDepartment({...embedded,reassign_university:false},oldUniversity);

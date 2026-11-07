@@ -73,19 +73,13 @@ async function saveExam(courseId, exam, result) {
     try {
         await client.query('BEGIN');
         // Use source URL before title so label edits do not duplicate exams.
-        const existing = await client.query('SELECT id,question_count FROM exams WHERE course_id=$1 AND (source_url=$2 OR title=$3) ORDER BY (source_url=$2) DESC LIMIT 1 FOR UPDATE', [courseId, exam.exam_url, exam.title.slice(0,255)]);
-        if (Number(existing.rows[0]?.question_count || 0) > result.questions.length) {
-            throw Object.assign(new Error('Kaynak, kayıtlı sınavdan daha az soru döndürdü; mevcut sınav korundu.'), { code: 'QUESTION_COUNT_REGRESSION' });
-        }
-        if (!result.complete || new Set(result.questions.map(q=>q.question_no)).size !== result.questions.length) {
-            throw Object.assign(new Error('Doğrulaması tamamlanmamış sınav kaydedilemez.'), {code:'UNVERIFIED_EXAM'});
-        }
-        if (existing.rows[0]) {
-            const source = await client.query('SELECT source_url FROM exams WHERE id=$1',[existing.rows[0].id]);
-            if (source.rows[0].source_url !== exam.exam_url) throw Object.assign(new Error('Aynı başlık farklı kaynak sınavına ait; inceleme gerekiyor.'), {code:'EXAM_IDENTITY_CONFLICT'});
-        }
+        const existing = await client.query('SELECT id,question_count FROM exams WHERE course_id=$1 AND source_url=$2 ORDER BY (source_url=$2) DESC LIMIT 1 FOR UPDATE', [courseId, exam.exam_url]);
+        if (new Set(result.questions.map(q=>q.question_no)).size !== result.questions.length) throw new Error('Soru numaraları çakışıyor.');
+        let title = exam.title.slice(0,255);
+        const collision = await client.query('SELECT id FROM exams WHERE course_id=$1 AND title=$2 AND source_url IS DISTINCT FROM $3',[courseId,title,exam.exam_url]);
+        if (collision.rowCount) title = title.slice(0,240) + ' [' + hashText(exam.exam_url).slice(0,8) + ']';
         const year = normalizeAcademicYear(exam.exam_year_label) || normalizeAcademicYear(exam.title);
-        const values = [courseId, exam.title.slice(0,255), exam.exam_year_label.slice(0,50), year?.exam_year_start || null, year?.exam_year_end || null, exam.exam_type, exam.exam_url, hashText(JSON.stringify(result.questions))];
+        const values = [courseId, title, exam.exam_year_label.slice(0,50), year?.exam_year_start || null, year?.exam_year_end || null, exam.exam_type, exam.exam_url, hashText(JSON.stringify(result.questions))];
         let examId = existing.rows[0]?.id;
         if (examId) {
             await client.query(`UPDATE exams SET course_id=$1,title=$2,exam_year_label=$3,exam_year_start=$4,exam_year_end=$5,exam_type=$6,source_url=$7,source_hash=$8,is_active=true,updated_at=NOW() WHERE id=$9`, [...values, examId]);

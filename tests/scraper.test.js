@@ -129,3 +129,11 @@ test('a contradictory explicit answer key prevents publication', () => {
 });
 
 test('explicit answer letter and answer text must agree',()=>{assert.equal(inferCorrectOption({A:'Adana',B:'Bolu',C:'Ankara'},'B) Ankara'),null)});
+
+test('partial and empty sources are processed with warnings instead of blocking an exam', async()=>{
+ const url='https://lolonolo.com/2026/11/01/python-2025-2026-vize/';
+ for(const html of [wrap(question(1)+question(2,false)),wrap('<p>No questions</p>')]){
+  const r=await crawlExamComplete({exam_url:url,title:'Python Vize'},{http:{fetch:async()=>({data:html,request:{res:{responseUrl:url}}})}});
+  assert.equal(r.complete,false);assert(r.warnings.length);assert(r.questions.length<=1);
+ }
+});

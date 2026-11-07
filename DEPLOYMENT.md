@@ -53,3 +53,5 @@ Scraper starts from the four configured Lolonolo university URLs; PDF/static see
 Questions are committed per complete, validated exam. Missing options, ambiguous or contradictory answer keys, duplicate/gapped question numbers, unsupported question media and wrong-exam redirects block publication and appear in the coverage panel. Source answers are copied, not independently certified academically. Existing records and user history are preserved on failed or incomplete source responses. The app uses a persistent scraper_runtime volume and a PostgreSQL task queue; worker heap is capped at 192 MB.
 
 Validation: node --test tests/scraper.test.js. PostgreSQL integration requires an explicitly named disposable meddoc_scraper_test_* database; never run it against production.
+
+Nonblocking exam import: incomplete/empty source exams are recorded as processed with warnings. Only safely parsed questions are upserted; omitted source questions never delete existing records. Different source URLs sharing a title receive a stable URL-hash title suffix. Incorrect redirects and network failures remain errors.

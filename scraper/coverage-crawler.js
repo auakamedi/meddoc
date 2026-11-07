@@ -39,13 +39,13 @@ function parseExamDocument(html) {
         const labels = inputs.map(n => ($(n).attr('title') || '').match(/^([A-E])[).:-]/i)?.[1]?.toUpperCase());
         const after = q.find('.hdq_question_after_text').text().match(/(?:Doğru Cevap|Dogru Cevap|Cevap)\s*[:：-]\s*([A-E])(?:[).:\s-]|$)/iu);
         const marked = answers[0] && ($(answers[0]).attr('title') || '').match(/^([A-E])[).:-]/i)?.[1];
-        if (after && marked && after[1].toUpperCase() !== marked.toUpperCase()) unsafeQuestions.push(i+1);
+        if (after && marked && after[1].toUpperCase() !== marked.toUpperCase()) unsafeQuestions.push(Number(q.find('.hdq_question_heading').text().match(/^(?:Soru\s*)?#?\s*(\d+)/iu)?.[1]) || i+1);
         if (answers.length !== 1 || new Set(labels.filter(Boolean)).size !== labels.length || q.find('img,svg,math,video,audio,iframe,canvas').length) unsafeQuestions.push(i+1);
     });
     const maxNumber = Math.max(0, ...best.questions.map(q => q.question_no || 0));
     const expectedCount = Math.max(expected,maxNumber);
     return {
-        ...best, expected_count: expectedCount,
+        ...best, questions: best.questions.filter(q => !unsafeQuestions.includes(q.question_no) && (expected > 0 || !contentRoot($).find('img,svg,math,canvas').length)), expected_count: expectedCount,
         complete: best.questions.length > 0 && best.questions.length >= expectedCount && !best.duplicate_numbers && !unsafeQuestions.length && (expected > 0 || !contentRoot($).find('img,svg,math,canvas').length),
         unsafe_questions: unsafeQuestions,
         diagnostics: candidates.map(c => ({ parser: c.parser, questions: c.questions.length, error: c.parser_error }))
@@ -127,9 +127,7 @@ async function crawlExamComplete(exam, { http }) {
         const parsed = parseExamDocument(html);
         if (!best || parsed.questions.length > best.questions.length) best = { ...parsed, finalUrl: url, html };
     }
-    if (!best || !best.questions.length) {
-        throw Object.assign(new Error(fallback.parser === 'answer_only' ? 'Kaynakta yalnızca cevap anahtarı var; tam soru metni yok.' : 'Kaynak sayfada doğrulanmış soru ayrıştırılamadı.'), { code: fallback.parser === 'answer_only' ? 'ANSWER_ONLY_SOURCE' : 'EXAM_WITHOUT_QUESTIONS', permanent: fallback.parser === 'answer_only' });
-    }
+    if (!best) throw Object.assign(new Error('Kaynak belgeye ulaşılamadı.'), {code:'SOURCE_DOCUMENT_MISSING'});
     if (best.finalUrl !== sourceUrl(exam.exam_url)) {
         if (!sameExamIdentity(exam.exam_url,best.finalUrl)) throw Object.assign(new Error('Kaynak başka bir sınava yönlendirdi; yanlış sorular aktarılmadı.'), { code: 'SOURCE_REDIRECT_MISMATCH' });
     }
@@ -153,8 +151,9 @@ async function crawlExamComplete(exam, { http }) {
         expected = Math.max(expected, ...parsed.questions.map(q => q.question_no || 0));
         pending.push(...pageLinks(html, url));
     }
-    if (!complete || questions.size < expected) throw Object.assign(new Error(`Sınav doğrulanamadı: ${questions.size}/${expected} soru; eksik seçenek, belirsiz cevap veya aktarılamayan görsel olabilir. Mevcut kayıtlar korunuyor.`), { code: 'INCOMPLETE_EXAM' });
-    return { questions: [...questions.values()].sort((a, b) => a.question_no - b.question_no), expected_count: expected, parser: best.parser, finalUrl: best.finalUrl, complete: true };
+    const warnings = !complete || questions.size < expected || !questions.size
+        ? [`Kaynak işlendi: ${questions.size}/${expected} soru aktarılabilir. Ayrıştırılamayan veya cevabı belirsiz sorular eklenmedi.`] : [];
+    return { questions: [...questions.values()].sort((a,b)=>a.question_no-b.question_no), expected_count: expected, parser: best.parser, finalUrl: best.finalUrl, complete: !warnings.length, warnings };
 }
 
 module.exports = { parseExamDocument, pageLinks, crawlCourseComplete, crawlExamComplete, sameExamIdentity };

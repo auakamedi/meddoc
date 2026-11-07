@@ -1377,7 +1377,7 @@ router.get('/scraper/jobs', async (req, res) => {
 
 router.post('/scraper/start', async (req, res) => {
     try {
-        const { mode = 'full', university_key = 'ALL', rebuild_seeds = true, force_exams = true } = req.body || {};
+        const { mode = 'full', university_key = 'ALL', rebuild_seeds = false, force_exams = true } = req.body || {};
         const normalizedMode = String(mode || 'incremental').toLowerCase() === 'full' ? 'full' : 'incremental';
         const normalizedUniversityKey = String(university_key || 'ALL').trim() || 'ALL';
         const normalizedForceExams = normalizedMode === 'full' && Boolean(force_exams);
@@ -1450,13 +1450,14 @@ router.get('/scraper/coverage', async (req, res) => {
         if (!runId) return res.json({ run_id: null, queue: null, tasks: [], total: 0, page: 1, source_pages: 0 });
         if (!/^[0-9a-f-]{36}$/i.test(runId)) return res.status(400).json({ error: 'Geçersiz tarama kimliği.' });
         const filter = String(req.query.status || 'problems');
-        const statuses = filter === 'problems' ? ['failed','unavailable'] : ['pending','running','done','failed','unavailable'].includes(filter) ? [filter] : ['pending','running','done','failed','unavailable'];
+        const statuses = filter === 'problems' ? ['failed','unavailable','done'] : ['pending','running','done','failed','unavailable'].includes(filter) ? [filter] : ['pending','running','done','failed','unavailable'];
+        const warningFilter = filter === 'problems' ? " AND (status <> 'done' OR last_error IS NOT NULL)" : '';
         const page = Math.max(1,Math.min(Number.parseInt(req.query.page,10)||1,100000));
         const [queue, count, tasks, source] = await Promise.all([
             taskCounts(runId),
-            query('SELECT COUNT(*)::int count FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])',[runId,statuses]),
+            query(`SELECT COUNT(*)::int count FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])${warningFilter}`,[runId,statuses]),
             query(`SELECT id,kind,source_url,status,attempts,last_error,updated_at,payload->>'course_name' course_name,payload->>'department_name' department_name,payload->>'title' title
-                FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[]) ORDER BY updated_at DESC,id DESC LIMIT 30 OFFSET $3`,[runId,statuses,(page-1)*30]),
+                FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])${warningFilter} ORDER BY updated_at DESC,id DESC LIMIT 30 OFFSET $3`,[runId,statuses,(page-1)*30]),
             query('SELECT COUNT(*)::int count FROM scrape_source_index WHERE seen_run_id=$1',[runId])
         ]);
         res.json({ run_id: runId, queue, tasks: tasks.rows, total: count.rows[0].count, page, source_pages: source.rows[0].count });

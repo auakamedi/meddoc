@@ -103,6 +103,11 @@ async function runScraperQueue(overrides = {}) {
             await store.saveExam(data.parent_id,data,result);
             summary.imported_questions = (summary.imported_questions || 0) + result.questions.length;
             summary.imported_exams = (summary.imported_exams || 0) + 1;
+            if (result.warnings?.length) {
+                summary.warning_exams = (summary.warning_exams || 0) + 1;
+                task.warning = result.warnings.join(' ');
+                await issue(task,'IMPORTED_WITH_WARNINGS',task.warning);
+            }
         } else throw Object.assign(new Error('Bilinmeyen tarama işi.'), { permanent: true, code: 'UNKNOWN_TASK' });
     }
     try {
@@ -149,7 +154,7 @@ async function runScraperQueue(overrides = {}) {
             await checkpoint(true);
             try {
                 await processTask(currentTask);
-                await query("UPDATE scrape_tasks SET status='done',last_error=NULL,updated_at=NOW() WHERE id=$1",[currentTask.id]);
+                await query("UPDATE scrape_tasks SET status='done',last_error=$2,updated_at=NOW() WHERE id=$1",[currentTask.id,currentTask.warning || null]);
             } catch (error) {
                 if (stopped || controller.signal.aborted) {
                     await query("UPDATE scrape_tasks SET status='pending',attempts=GREATEST(attempts-1,0),updated_at=NOW() WHERE id=$1",[currentTask.id]);
