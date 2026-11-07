@@ -30,8 +30,16 @@ function discoverUniversities(html) {
     const found = new Map(UNIVERSITY_SEED_CONFIG.map(u => [sourceUrl(u.baseUrl), u]));
     $('nav a[href], #cm-primary a[href], main a[href]').each((_, a) => {
         const url = sourceUrl($(a).attr('href'));
-        if (!url || new URL(url).pathname.split('/').filter(Boolean).length !== 1) return;
         const label = $(a).text().replace(/\s+/g, ' ').trim();
+        if (!url) return;
+        if (/\/iuc-auzem-[^/]+\/$/.test(new URL(url).pathname) && label) {
+            const key = 'embedded:IUC_AUZEM';
+            const university = found.get(key) || { key: 'IUC_AUZEM', name: 'İÜC AUZEM', baseUrl: url, embedded_seeds: [] };
+            if (!university.embedded_seeds.some(seed => seed.department_url === url)) university.embedded_seeds.push({ department_name: label, department_url: url });
+            found.set(key,university);
+            return;
+        }
+        if (new URL(url).pathname.split('/').filter(Boolean).length !== 1) return;
         const slug = new URL(url).pathname.split('/').filter(Boolean)[0];
         if (!/(?:auzef|aof|ankuzef|auzem|universit)/i.test(toAsciiSearchText(`${label} ${slug}`))) return;
         if (/(takvim|kayit|ikinci|sinav|duyuru|bolum|soru|iletisim)/i.test(toAsciiSearchText(slug))) return;
@@ -41,6 +49,11 @@ function discoverUniversities(html) {
 }
 
 function discoverDepartments(html, university) {
+    if (university.embedded_seeds) return university.embedded_seeds.map(seed => ({
+        ...seed, university_key: university.key, university_name: university.name,
+        department_slug: slugify(seed.department_name), source_base_url: university.baseUrl,
+        source_pdf: 'live-directory', reassign_university: true
+    }));
     const $ = cheerio.load(html);
     const root = contentRoot($);
     const prefix = new URL(university.baseUrl).pathname;
@@ -50,6 +63,7 @@ function discoverDepartments(html, university) {
         const name = $(a).text().replace(/\s+/g, ' ').trim();
         if (!url || !name || !new URL(url).pathname.startsWith(prefix) || url === sourceUrl(university.baseUrl)) return;
         if (new URL(url).pathname.split('/').filter(Boolean).length !== 2) return;
+        if (/\/iuc-auzem-[^/]+\/$/.test(new URL(url).pathname)) return;
         const table = $(a).closest('table');
         const tableText = toAsciiSearchText(table.text());
         // University directories may also contain common-course tables. Those are not departments.

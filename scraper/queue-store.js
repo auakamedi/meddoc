@@ -47,6 +47,12 @@ async function saveUniversity(university) {
 }
 
 async function saveDepartment(seed, universityId) {
+    if (seed.reassign_university && /\/iuc-auzem-[^/]+\/$/.test(new URL(seed.department_url).pathname)) {
+        const moved = await query(`UPDATE departments SET university_id=$1,name=$3,slug=$4,updated_at=NOW()
+            WHERE id=(SELECT id FROM departments WHERE source_url=$2 ORDER BY (university_id=$1) DESC LIMIT 1) RETURNING id`,
+        [universityId,seed.department_url,seed.department_name.slice(0,255),slugify(seed.department_name).slice(0,255)]);
+        if (moved.rows[0]) return moved.rows[0].id;
+    }
     const r = await query(`INSERT INTO departments(university_id,name,slug,source_url,source_hash,is_active,updated_at)
         VALUES($1,$2,$3,$4,$5,true,NOW()) ON CONFLICT(university_id,source_url)
         DO UPDATE SET name=EXCLUDED.name,slug=EXCLUDED.slug,is_active=true,updated_at=NOW() RETURNING id`,

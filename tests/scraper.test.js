@@ -31,6 +31,15 @@ test('live catalog includes formerly excluded departments without importing comm
     assert(entries.some(e=>e.department_name==='Emlak Yönetimi'));
 });
 
+test('IUC AUZEM is discovered as its own university, not an AUZEF department', () => {
+    const html=wrap('<a href="/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/">İÜC AUZEM Pazarlama Ön Lisans uzaktan</a>');
+    const universities=discoverUniversities(html);
+    const iuc=universities.find(u=>u.key==='IUC_AUZEM');
+    assert(iuc);
+    assert.equal(discoverDepartments(html,iuc).length,1);
+    assert.equal(discoverDepartments(html,{key:'AUZEF',name:'AUZEF',baseUrl:'https://lolonolo.com/auzef/'}).length,0);
+});
+
 test('course parser inherits nested-table year and records unlinked courses, not descriptions', () => {
     const html = wrap('<table><tr><td>2. Sınıf<table><tr><td>Güz Dönemi</td></tr><tr><td><a href="/ankuzef/python/">Python</a></td></tr><tr><td>Yazılım Testi</td></tr><tr><td>Bahar Dönemi</td></tr><tr><td>Veritabanı Yönetimi</td></tr></table></td></tr></table><table><tr><td>2. Sınıf Ders İçerikleri</td></tr><tr><td>Python</td><td>Yazılım geliştirme hakkında açıklama.</td></tr></table>');
     const courses = discoverCourses(html,seed);

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-07T13:02:06.005Z",
+  "generated_at": "2026-11-07T13:25:44.195Z",
   "source": "live-directory",
   "summaries": [
     {
@@ -10,7 +10,7 @@
     {
       "university_key": "AUZEF",
       "university_name": "Istanbul Universitesi AUZEF",
-      "seed_count": 50
+      "seed_count": 49
     },
     {
       "university_key": "ANADOLU_AOF",
@@ -21,6 +21,11 @@
       "university_key": "ATATURK_AOF",
       "university_name": "Ataturk Universitesi AOF",
       "seed_count": 33
+    },
+    {
+      "university_key": "IUC_AUZEM",
+      "university_name": "İÜC AUZEM",
+      "seed_count": 1
     }
   ],
   "seeds": [
@@ -498,15 +503,6 @@
       "department_name": "İktisat (Uzaktan)",
       "department_slug": "iktisat-uzaktan",
       "department_url": "https://lolonolo.com/auzef/iktisat-uzaktan/",
-      "source_base_url": "https://lolonolo.com/auzef/",
-      "source_pdf": "live-directory"
-    },
-    {
-      "university_key": "AUZEF",
-      "university_name": "Istanbul Universitesi AUZEF",
-      "department_name": "İÜC AUZEM Pazarlama Ön Lisans uzaktan",
-      "department_slug": "iuc-auzem-pazarlama-on-lisans-uzaktan",
-      "department_url": "https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/",
       "source_base_url": "https://lolonolo.com/auzef/",
       "source_pdf": "live-directory"
     },
@@ -1328,6 +1324,16 @@
       "department_url": "https://lolonolo.com/ataturk-aof/ata-aof-e-ticaret-ve-pazarlama-on-lisans/",
       "source_base_url": "https://lolonolo.com/ataturk-aof/",
       "source_pdf": "live-directory"
+    },
+    {
+      "department_name": "İÜC AUZEM Pazarlama Ön Lisans uzaktan",
+      "department_url": "https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/",
+      "university_key": "IUC_AUZEM",
+      "university_name": "İÜC AUZEM",
+      "department_slug": "iuc-auzem-pazarlama-on-lisans-uzaktan",
+      "source_base_url": "https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/",
+      "source_pdf": "live-directory",
+      "reassign_university": true
     }
   ]
 }

@@ -61,6 +61,11 @@ async function runScraperQueue(overrides = {}) {
             if (summary.university_key !== 'ALL' && !universities.some(u => u.key === summary.university_key)) throw Object.assign(new Error('Seçilen üniversite canlı katalogda bulunamadı.'), { permanent: true, code: 'UNIVERSITY_NOT_FOUND' });
         } else if (task.kind === 'university') {
             const html = await http.fetchHtml(task.source_url);
+            for (const university of discoverUniversities(html)) {
+                if (university.key === data.key || (summary.university_key !== 'ALL' && summary.university_key !== university.key)) continue;
+                const id = await store.saveUniversity(university);
+                await store.enqueue(runId,'university',university.baseUrl,{ ...university, parent_id: id },1);
+            }
             const seeds = discoverDepartments(html,data);
             if (!seeds.length) throw Object.assign(new Error('Üniversite sayfasında bölüm bağlantısı bulunamadı.'), { code: 'UNIVERSITY_WITHOUT_DEPARTMENTS' });
             for (const seed of seeds) {

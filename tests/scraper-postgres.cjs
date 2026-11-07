@@ -54,6 +54,14 @@ async function main() {
     assert.equal((await query('SELECT COUNT(*)::int count FROM user_question_reviews')).rows[0].count,1);
     await assert.rejects(store.saveExam(task.parent_id,task,{questions:[cached.questions[0]]}),/daha az soru/);
     assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,2);
+    const oldUniversity=await store.saveUniversity({key:'AUZEF',name:'AUZEF',baseUrl:'https://lolonolo.com/auzef/'});
+    const embedded={department_url:'https://lolonolo.com/auzef/iuc-auzem-pazarlama-on-lisans-uzaktan/',department_name:'İÜC AUZEM Pazarlama',reassign_university:true};
+    const legacyDepartment=await store.saveDepartment({...embedded,reassign_university:false},oldUniversity);
+    const legacyCourse=await store.saveCourse({course_name:'Fixture course',course_slug:'fixture',course_url:'https://lolonolo.com/auzef/fixture/',year_number:1,semester:'guz',year_label:'1. Yil Guz'},legacyDepartment,1);
+    const iuc=await store.saveUniversity({key:'IUC_AUZEM',name:'İÜC AUZEM',baseUrl:embedded.department_url});
+    assert.equal(await store.saveDepartment(embedded,iuc),legacyDepartment);
+    assert.equal((await query('SELECT department_id FROM courses WHERE id=$1',[legacyCourse])).rows[0].department_id,legacyDepartment);
+    assert.equal((await query('SELECT university_id FROM departments WHERE id=$1',[legacyDepartment])).rows[0].university_id,iuc);
     console.log('PASS: persistent resume, no duplicate fetch/import, unavailable source reporting, transactional rollback, and question/review ID preservation');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>closePool());
