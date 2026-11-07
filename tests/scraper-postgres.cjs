@@ -65,6 +65,9 @@ async function main() {
     assert.equal((await query('SELECT COUNT(*)::int count FROM exams')).rows[0].count,2);
     const otherId=await store.saveExam(task.parent_id,other,{questions:[],complete:false});
     assert.equal((await query("SELECT COUNT(*)::int count FROM questions WHERE exam_id=$1 AND source_content->>'retained_from_previous_source'='true'",[otherId])).rows[0].count,2,'Empty fresh sources preserve old questions but exclude them from current-source grading');
+    await query("UPDATE questions SET source_content='null'::jsonb WHERE exam_id=$1",[otherId]);
+    await store.saveExam(task.parent_id,other,{questions:[],complete:false});
+    assert.equal((await query("SELECT COUNT(*)::int count FROM questions WHERE exam_id=$1 AND jsonb_typeof(source_content)='object' AND source_content->>'retained_from_previous_source'='true'",[otherId])).rows[0].count,2);
     assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,4);
     const ungraded={...cached.questions[0],question_no:3,question_text:'Incomplete source question',option_a:'Only source choice',option_b:null,option_c:null,option_d:null,option_e:null,correct_option:null,source_content:{html:'<p>Source</p>',media:[{url:'https://lolonolo.com/question.png',option:null}]}};
     await store.saveExam(task.parent_id,task,{questions:[ungraded],complete:false});
