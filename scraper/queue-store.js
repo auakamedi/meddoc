@@ -26,7 +26,11 @@ async function claim(runId, preferredCourse = null) {
         (SELECT COALESCE(c.payload->>'parent_id','__unbound') branch FROM scrape_tasks c
          WHERE c.run_id=$1 AND c.kind='course' AND NOT EXISTS(SELECT 1 FROM preferred)
          AND EXISTS(SELECT 1 FROM scrape_tasks t WHERE t.run_id=c.run_id AND t.status IN ('pending','running') AND t.kind IN ('course','exam','question') AND COALESCE(t.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound'))
-         ORDER BY c.id LIMIT 1)
+         ORDER BY CASE
+             WHEN EXISTS(SELECT 1 FROM scrape_tasks n WHERE n.run_id=c.run_id AND n.kind='exam' AND n.status='pending' AND COALESCE(n.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound'))
+             AND NOT EXISTS(SELECT 1 FROM exams e WHERE e.course_id::text=c.payload->>'parent_id' AND e.question_count>0) THEN 0
+             WHEN EXISTS(SELECT 1 FROM scrape_tasks n WHERE n.run_id=c.run_id AND n.kind='exam' AND n.status='pending' AND COALESCE(n.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound')) THEN 1
+             WHEN c.status='pending' THEN 2 ELSE 3 END,c.id LIMIT 1)
     ), leaf_stage AS (
         SELECT MIN(CASE z.kind WHEN 'course' THEN 0 WHEN 'exam' THEN 1 WHEN 'question' THEN 2 ELSE 3 END) rank
         FROM scrape_tasks z WHERE z.run_id=$1 AND z.status IN ('pending','running') AND COALESCE(z.payload->>'parent_id','__unbound')=COALESCE((SELECT branch FROM selected_branch LIMIT 1),(SELECT COALESCE(x.payload->>'parent_id','__unbound') FROM scrape_tasks x WHERE x.run_id=$1 AND x.status IN ('pending','running') ORDER BY x.id LIMIT 1))
