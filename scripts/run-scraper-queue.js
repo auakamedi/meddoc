@@ -64,7 +64,7 @@ async function runScraperQueue(overrides = {}) {
             if (!seeds.length) throw Object.assign(new Error('Üniversite sayfasında bölüm bağlantısı bulunamadı.'), { code: 'UNIVERSITY_WITHOUT_DEPARTMENTS' });
             for (const seed of seeds) {
                 const id = await store.saveDepartment(seed,data.parent_id);
-                await store.enqueue(runId,'department',seed.department_url,{ ...seed, parent_id: id },10);
+                await store.enqueue(runId,'department',seed.department_url,{ ...seed, parent_id: id },3);
             }
         } else if (task.kind === 'sitemap') {
             const xml = await http.fetchHtml(task.source_url);

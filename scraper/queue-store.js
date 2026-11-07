@@ -12,7 +12,7 @@ async function enqueue(runId, kind, url, payload = {}, priority = 10) {
 async function claim(runId) {
     const result = await query(`UPDATE scrape_tasks SET status='running',attempts=attempts+1,updated_at=NOW()
         WHERE id=(SELECT id FROM scrape_tasks WHERE run_id=$1 AND status='pending' AND available_at<=NOW()
-        ORDER BY priority,id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`, [runId]);
+        ORDER BY CASE kind WHEN 'catalog' THEN 0 WHEN 'university' THEN 1 WHEN 'sitemap' THEN 2 WHEN 'department' THEN 3 ELSE 4 END,priority,id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`, [runId]);
     return result.rows[0] || null;
 }
 

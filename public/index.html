@@ -891,7 +891,7 @@
         <div class="nav-section-title">Platform</div>
         <a class="nav-link-custom active" data-page="home" onclick="showPage('home');renderHomePage()"><i
                 class="bi bi-house icon"></i> Ana Sayfa</a>
-        <a class="nav-link-custom" data-page="courses" onclick="showPage('courses');renderCourses()"><i
+        <a class="nav-link-custom" data-page="courses" onclick="showPage('courses');refreshCourses()"><i
                 class="bi bi-book icon"></i> Dersler</a>
         <a class="nav-link-custom" data-page="exams" onclick="showPage('exams')"><i
                 class="bi bi-pencil-square icon"></i> S&#305;navlar</a>
@@ -1100,6 +1100,7 @@
         <div class="page" id="page-courses">
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <div class="section-title">T&uuml;m <span>Dersler</span></div>
+                <button class="btn-ghost" onclick="refreshCourses()"><i class="bi bi-arrow-clockwise"></i> Yenile</button>
             </div>
             <div class="d-flex gap-2 flex-wrap mb-4" id="courseTermFilters">
                 <button class="tab-pill active" onclick="filterCourses('all', this)">T&uuml;m&uuml;</button>
@@ -2882,6 +2883,25 @@
             document.querySelectorAll('#courseTermFilters .tab-pill').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             renderCourses();
+        }
+
+        let coursesRefreshPromise = null;
+        async function refreshCourses() {
+            renderCourses();
+            if (coursesRefreshPromise) return coursesRefreshPromise;
+            coursesRefreshPromise = (async () => {
+                try {
+                    const updated = await API('/api/data/schools');
+                    const departmentId = myDepartment?.id || userData?.user?.department_id;
+                    const departments = Object.values(updated || {}).flatMap(school => school.departments || []);
+                    const department = departments.find(item => String(item.id) === String(departmentId));
+                    schoolsData = updated;
+                    if (department) myDepartment = department;
+                    renderCourses();
+                } catch (error) { showToast('Ders listesi güncellenemedi. Yenile düğmesiyle tekrar deneyin.', 'danger'); }
+                finally { coursesRefreshPromise = null; }
+            })();
+            return coursesRefreshPromise;
         }
 
         function renderCourses() {

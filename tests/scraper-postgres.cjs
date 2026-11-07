@@ -75,6 +75,10 @@ async function main() {
     assert.equal(await store.saveDepartment(embedded,iuc),legacyDepartment);
     assert.equal((await query('SELECT department_id FROM courses WHERE id=$1',[legacyCourse])).rows[0].department_id,legacyDepartment);
     assert.equal((await query('SELECT university_id FROM departments WHERE id=$1',[legacyDepartment])).rows[0].university_id,iuc);
+    const schedulingRun=(await query("INSERT INTO scrape_runs(source_name,mode,status) VALUES('fixture','full','running') RETURNING id")).rows[0].id;
+    await store.enqueue(schedulingRun,'exam','https://lolonolo.com/2026/11/01/fixture/',{},0);
+    await store.enqueue(schedulingRun,'department','https://lolonolo.com/ankuzef/fixture/',{},99);
+    assert.equal((await store.claim(schedulingRun)).kind,'department','All department course tables must precede exam work, including legacy priorities');
     console.log('PASS: persistent resume, no duplicate fetch/import, unavailable source reporting, transactional rollback, and question/review ID preservation');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>closePool());
