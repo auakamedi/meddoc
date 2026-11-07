@@ -4,7 +4,7 @@ const {parseSourceQuestions}=require('./source-questions');
 const { sourceUrl, contentRoot, examStem } = require('./live-discovery');
 const { toAsciiSearchText } = require('./normalize');
 const {PARSER_VERSION}=require('./source-evidence');
-const {courseTitleMatches}=require('./course-resolver');
+const {courseTitleMatches,courseIdentity}=require('./course-resolver');
 
 function sameExamIdentity(left,right) {
     const identity = value => {
@@ -88,7 +88,7 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
         if(page===url && course.require_title_identity && !courseTitleMatches(course.course_name,$('h1').first().text())) throw Object.assign(new Error('Site haritasındaki aday dersin başlığı eşleşmedi; yanlış kaynak bağlanmadı.'),{code:'SOURCE_COURSE_IDENTITY_MISMATCH',permanent:true});
         // Resolve relative links before passing the existing exam parser.
         $('a[href]').each((_, a) => { const u = sourceUrl($(a).attr('href'), page); if (u) $(a).attr('href', u); });
-        const parsed = base.parseCoursePage($.html(), course);
+        const parsed = base.parseCoursePage('<div class="entry-content">'+contentRoot($).html()+'</div>', course);
         for (const exam of parsed.exams) {
             const u = sourceUrl(exam.exam_url);
             if (u) exams.set(u, { ...exam, exam_url: u });
@@ -100,18 +100,26 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
         const record = base.buildExamRecord(candidate.source_url, label);
         if (record && !exams.has(record.exam_url)) exams.set(record.exam_url, record);
     }
+    if (!exams.size && [...documents.values()].some(html=>contentRoot(cheerio.load(html)).find('.hdq_question').length)) {
+        const inline=base.buildUnitQuizRecord(course,url,course.course_name+' Kaynak Soruları');exams.set(url,inline);
+    }
     if (!exams.size) {
-        // Some older course pages expose exam titles as text rather than links.
-        const fallback = await base.crawlCourse(course, { http: {
-            ...http,
-            fetchHtml: async (page, config) => documents.get(sourceUrl(page)) || http.fetchHtml(page, config)
-        } });
-        for (const exam of fallback.exams) {
-            const u = sourceUrl(exam.exam_url);
-            if (u) exams.set(u, { ...exam, exam_url: u });
+        const identities=new Set([courseIdentity(course.course_name),courseIdentity(decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).at(-1)))]);
+        const terms=[...new Set([course.course_name,courseIdentity(course.course_name).replace(/-/g,' ')])];
+        for(const term of terms){
+            const search=sourceUrl('/?s='+encodeURIComponent(term));
+            const html=await http.fetchHtml(search);const $=cheerio.load(html);
+            contentRoot($).find('a[href]').each((_,a)=>{
+                const u=sourceUrl($(a).attr('href'),search);if(!u)return;
+                const stem=examStem(u);if(!stem || !identities.has(courseIdentity(stem)))return;
+                const label=$(a).text().trim();if(!label)return;
+                const record=/unite-\d+/i.test(u) ? base.buildUnitQuizRecord(course,u,label) : base.buildExamRecord(u,label);
+                if(record)exams.set(u,{...record,exam_url:u});
+            });
+            if(exams.size)break;
         }
     }
-    return { exams: [...exams.values()], pages: seen.size };
+    return { exams: [...exams.values()], pages: seen.size,discovery_policy:'exact-search-v1' };
 }
 
 async function crawlExamComplete(exam, { http }) {

@@ -11,17 +11,33 @@ async function enqueue(runId, kind, url, payload = {}, priority = 10) {
 }
 
 function taskStage(kind) {
-    return "CASE " + kind + " WHEN 'catalog' THEN 0 WHEN 'university' THEN 1 WHEN 'sitemap' THEN 2 WHEN 'department' THEN 3 WHEN 'course' THEN 4 WHEN 'exam' THEN 5 WHEN 'question' THEN 6 ELSE 7 END";
+    return "CASE " + kind + " WHEN 'catalog' THEN 0 WHEN 'university' THEN 1 WHEN 'sitemap' THEN 2 WHEN 'department' THEN 3 WHEN 'course' THEN 4 WHEN 'exam' THEN 4 WHEN 'question' THEN 4 ELSE 7 END";
 }
-async function claim(runId) {
+async function claim(runId, preferredCourse = null) {
     const result = await query(`WITH phase AS (
         SELECT MIN(${taskStage('kind')}) stage FROM scrape_tasks WHERE run_id=$1 AND status IN ('pending','running')
+    ), preferred AS (
+        SELECT $2::text branch WHERE $2::text IS NOT NULL AND EXISTS (
+            SELECT 1 FROM scrape_tasks t WHERE t.run_id=$1 AND t.status IN ('pending','running') AND t.kind IN ('course','exam','question') AND COALESCE(t.payload->>'parent_id','__unbound')=$2
+        )
+    ), selected_branch AS (
+        SELECT branch FROM preferred
+        UNION ALL
+        (SELECT COALESCE(c.payload->>'parent_id','__unbound') branch FROM scrape_tasks c
+         WHERE c.run_id=$1 AND c.kind='course' AND NOT EXISTS(SELECT 1 FROM preferred)
+         AND EXISTS(SELECT 1 FROM scrape_tasks t WHERE t.run_id=c.run_id AND t.status IN ('pending','running') AND t.kind IN ('course','exam','question') AND COALESCE(t.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound'))
+         ORDER BY c.id LIMIT 1)
+    ), leaf_stage AS (
+        SELECT MIN(CASE z.kind WHEN 'course' THEN 0 WHEN 'exam' THEN 1 WHEN 'question' THEN 2 ELSE 3 END) rank
+        FROM scrape_tasks z WHERE z.run_id=$1 AND z.status IN ('pending','running') AND COALESCE(z.payload->>'parent_id','__unbound')=COALESCE((SELECT branch FROM selected_branch LIMIT 1),(SELECT COALESCE(x.payload->>'parent_id','__unbound') FROM scrape_tasks x WHERE x.run_id=$1 AND x.status IN ('pending','running') ORDER BY x.id LIMIT 1))
     ), candidate AS (
         SELECT t.id FROM scrape_tasks t CROSS JOIN phase
         WHERE t.run_id=$1 AND t.status='pending' AND t.available_at<=NOW() AND ${taskStage('t.kind')}=phase.stage
-        ORDER BY t.priority,t.id FOR UPDATE OF t SKIP LOCKED LIMIT 1
+        AND (phase.stage<4 OR COALESCE(t.payload->>'parent_id','__unbound')=COALESCE((SELECT branch FROM selected_branch LIMIT 1),(SELECT COALESCE(x.payload->>'parent_id','__unbound') FROM scrape_tasks x WHERE x.run_id=$1 AND x.status IN ('pending','running') ORDER BY x.id LIMIT 1)))
+        AND (phase.stage<4 OR CASE t.kind WHEN 'course' THEN 0 WHEN 'exam' THEN 1 WHEN 'question' THEN 2 ELSE 3 END=(SELECT rank FROM leaf_stage))
+        ORDER BY CASE t.kind WHEN 'course' THEN 0 WHEN 'exam' THEN 1 WHEN 'question' THEN 2 ELSE 0 END,t.priority,t.id FOR UPDATE OF t SKIP LOCKED LIMIT 1
     ) UPDATE scrape_tasks SET status='running',attempts=attempts+1,updated_at=NOW()
-      WHERE id=(SELECT id FROM candidate) RETURNING *`,[runId]);
+      WHERE id=(SELECT id FROM candidate) RETURNING *`,[runId,preferredCourse]);
     return result.rows[0] || null;
 }
 

@@ -73,7 +73,7 @@ function createScraperHttpClient(options = {}) {
             }
         }
 
-        if (options.onError && lastError.code !== 'SOURCE_STORAGE_ERROR') {try{await options.onError(url,lastError);}catch(cause){throw Object.assign(new Error('Kaynak hata kaydı saklanamadı.'),{code:'SOURCE_STORAGE_ERROR',cause});}}
+        if (options.onError && lastError.code !== 'SOURCE_STORAGE_ERROR' && !options.signal?.aborted) {try{await options.onError(url,lastError);}catch(cause){throw Object.assign(new Error('Kaynak hata kaydı saklanamadı.'),{code:'SOURCE_STORAGE_ERROR',cause});}}
         throw lastError;
     }
 

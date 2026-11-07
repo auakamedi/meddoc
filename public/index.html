@@ -1144,6 +1144,7 @@
         <div class="page" id="page-exams">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
                 <div class="section-title">S&#305;nav <span>Modu</span></div>
+                <button class="btn-ghost" onclick="loadExams(true).catch(()=>showToast('Sınav listesi yenilenemedi.','warning'))"><i class="bi bi-arrow-clockwise"></i> Yenile</button>
                 <div class="d-flex gap-2 flex-wrap" id="examTypeFilters">
                     <button class="cat-pill active" onclick="filterExams('all',this)">T&uuml;m&uuml;</button>
                     <button class="cat-pill" onclick="filterExams('Vize',this)">Vize</button>
@@ -1547,7 +1548,7 @@
         let quizSessionStartedAt = 0, quizQuestionStartedAt = 0, quizTimerInterval = null;
         let quizTimings = [], quizReviewStates = {};
         let allExams = [], activeTypeFilter = 'all', activeCourseFilter = '';
-        let examsLoaded = false, examsLoadPromise = null;
+        let examsLoaded = false, examsLoadPromise = null, examsFetchedAt = 0;
         let favoriteItems = [];
         let favoriteCourses = new Set();
         let favoriteExams = new Set();
@@ -2507,8 +2508,8 @@
             document.querySelectorAll('.nav-link-custom').forEach(l => {
                 l.classList.toggle('active', l.dataset.page === name);
             });
-            if (name === 'exams' && !allExams.length) {
-                loadExams().catch((err) => console.error('showPage exams reload error:', err));
+            if (name === 'exams') {
+                loadExams(true).catch((err) => console.error('showPage exams reload error:', err));
             }
             if (name === 'favorites') {
                 if (!allExams.length) {
@@ -2655,8 +2656,8 @@
         }
 
         async function loadExams(forceReload = false) {
-            if (examsLoaded && !forceReload) return allExams;
-            if (examsLoadPromise && !forceReload) return examsLoadPromise;
+            if (examsLoaded && !forceReload && Date.now()-examsFetchedAt<15000) return allExams;
+            if (examsLoadPromise) return examsLoadPromise;
             const departmentId = myDepartment?.id || userData?.user?.department_id || '';
             const examsUrl = departmentId ? `/api/data/exams?department_id=${encodeURIComponent(departmentId)}` : '/api/data/exams';
             if (!forceReload && !allExams.length) {
@@ -2681,7 +2682,7 @@
                 const courses = [...new Set(allExams.map(e => e.course_name))].sort();
                 const sel = document.getElementById('examCourseFilter');
                 sel.innerHTML = '<option value="">T\u00fcm Dersleri G\u00f6ster</option>' + courses.map(c => `<option value="${c}">${c}</option>`).join('');
-                examsLoaded = true;
+                examsLoaded = true; examsFetchedAt = Date.now();
                 writeCachedExams(departmentId, allExams);
                 renderExamCards();
                 return allExams;
@@ -2774,7 +2775,7 @@
                             <div style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:16px">${title}</div>
                             <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                 <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:${tc.bg};color:${tc.color};box-shadow:0 2px 8px ${tc.bg}">${typeLabel}</span>
-                                <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.08);color:var(--text-muted);border:1px solid rgba(255,255,255,0.05)">${e.question_count} Soru</span>
+                                <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.08);color:var(--text-muted);border:1px solid rgba(255,255,255,0.05)">${Number(e.question_count)>0 ? e.question_count+' Soru' : 'Sorular hazırlanıyor'}</span>
                             </div>
                         </div>
                     </div>
@@ -3064,6 +3065,9 @@
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ QUIZ Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         async function startExamQuiz(examId) {
+            const pending=allExams.find(exam=>String(exam.id)===String(examId));
+            if(pending && Number(pending.question_count)===0){showToast('Bu sınavın soruları henüz hazır değil. Listeyi yenileyerek takip edebilirsin.','warning');return;}
+
             quizQuestions = await API(`/api/quiz/exam/${examId}`);
             if (!quizQuestions.length) { showToast('Bu s\u0131navda soru bulunamad\u0131.', 'warning'); return; }
             quizIdx = 0; quizCorrect = 0; quizWrong = 0;

@@ -195,3 +195,12 @@ test('unlinked courses use only a unique sitemap URL within their university',()
  assert(!courseTitleMatches('Türk Dili I','Türk Dili II'));
  assert.equal(findCourseCandidate('Python',root,[root+'python/',root+'auzef-python/']),null);
 });
+test('course fallback search is bounded and never takes another course with a similar name',async()=>{
+ const url='https://lolonolo.com/auzef/psikoloji/';let searches=0;
+ const result=await crawlCourseComplete({course_url:url,course_name:'Psikoloji',course_slug:'psikoloji'},{http:{fetchHtml:async u=>{if(u===url)return wrap('<p>No links yet</p>');searches++;return wrap('<a href="/2026/11/01/sosyal-psikoloji-2025-2026-vize/">Sosyal Psikoloji 2025-2026 Vize</a>')}}});
+ assert.equal(result.exams.length,0);assert(searches<=2);
+});
+test('a user pause is not reported as a source access failure',async()=>{
+ const controller=new AbortController();let errors=0;const server=http.createServer((req,res)=>setTimeout(()=>res.end('ok'),100));await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{const client=createScraperHttpClient({signal:controller.signal,onError:()=>errors++});const waiting=client.fetch('http://127.0.0.1:'+server.address().port);setTimeout(()=>controller.abort(),10);await assert.rejects(waiting);assert.equal(errors,0);}finally{await new Promise(resolve=>server.close(resolve));}
+});

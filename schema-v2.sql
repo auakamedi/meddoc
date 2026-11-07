@@ -377,3 +377,4 @@ CREATE INDEX IF NOT EXISTS idx_scrape_issues_active ON scrape_issues(run_id,task
 UPDATE questions SET source_content=jsonb_set(source_content,'{source_question_id}',to_jsonb(substring(source_content->>'html' from 'data-id="([0-9]+)"')))
 WHERE source_content->>'source_question_id' IS NULL AND substring(source_content->>'html' from 'data-id="([0-9]+)"') IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_scrape_documents_hash ON scrape_documents(content_hash) WHERE content_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_scrape_tasks_active_course ON scrape_tasks(run_id,(COALESCE(payload->>'parent_id','__unbound')),id) WHERE status IN ('pending','running') AND kind IN ('course','exam','question');

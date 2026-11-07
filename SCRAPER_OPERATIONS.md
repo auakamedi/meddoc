@@ -16,3 +16,5 @@ Testler: `node --test tests/scraper.test.js tests/question-display.test.cjs`
 PostgreSQL testleri sadece `meddoc_scraper_test_*` isimli geçici veritabanında çalışır. Canlı veriye düzeltme uygulamadan önce tam yedek ve test kopyası kullanılmalıdır.
 
 Bu kontroller kaynakla teknik tutarlılık sağlar. Kaynağın kendisinin eksikliği, erişim reddi ve soruların bağımsız akademik doğruluğu yazılımla garanti edilemez.
+
+Güncel akış: Üniversite/bölüm keşfinden sonra her ders için Ders -> Sınav -> Soru tamamlanır, sonra diğer derse geçilir. Önceki global tüm-dersler bariyeri kaldırılmıştır. Kaynak kanıtı ve cevap eksikliği yayımlama filtresi değildir. Sınav listesi sıfır sorulu kayıtları da içerir; soru bulunmadan çözüm başlatılmaz. Liste açıldığında sunucudan güncellenir. Ders sayfasında sınav yoksa en fazla iki dar kapsamlı arama yapılır; başka dersin benzer adlı sınavları alınmaz.

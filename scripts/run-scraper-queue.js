@@ -46,7 +46,7 @@ async function runScraperQueue(overrides = {}) {
     }
     async function cached(kind, url, load) {
         const cachedResult = await store.cacheGet(runId, kind, url);
-        if (cachedResult && cachedResult.parser_version === PARSER_VERSION) { summary.cache_hits = (summary.cache_hits || 0) + 1; return cachedResult; }
+        if (cachedResult && cachedResult.parser_version === PARSER_VERSION && (!['course','course_candidate'].includes(kind) || cachedResult.discovery_policy==='exact-search-v1')) { summary.cache_hits = (summary.cache_hits || 0) + 1; return cachedResult; }
         const result = {...await load(),parser_version:PARSER_VERSION};
         await store.cachePut(runId,kind,url,result);
         return result;
@@ -159,7 +159,7 @@ async function runScraperQueue(overrides = {}) {
         heartbeat = setInterval(()=>checkpoint(true).catch(error=>console.error('[heartbeat]',error.message)),10000);
         while (!stopped) {
             if (getStopRequest()) { stop(); break; }
-            currentTask = await store.claim(runId);
+            currentTask = await store.claim(runId,summary.active_course_id || null);
             if (!currentTask) {
                 const counts = await store.taskCounts(runId);
                 if (!counts.pending && !counts.running) {
@@ -177,6 +177,7 @@ async function runScraperQueue(overrides = {}) {
                 await sleep(1000);
                 continue;
             }
+            if(['course','exam','question'].includes(currentTask.kind))summary.active_course_id=currentTask.payload.parent_id || '__unbound';
             summary.current = { kind: currentTask.kind, url: currentTask.source_url, label: currentTask.payload.course_name || currentTask.payload.department_name || currentTask.payload.title || currentTask.payload.name || currentTask.source_url };
             console.log(`[${currentTask.kind}] ${summary.current.label || 'Kaynak bağlantısı yok'}`);
             await checkpoint(true);

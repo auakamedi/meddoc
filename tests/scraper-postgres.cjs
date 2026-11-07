@@ -31,7 +31,7 @@ const http = {
 
 async function main() {
     await query(fs.readFileSync(path.join(__dirname,'..','schema-v2.sql'),'utf8'));
-    const first=await runScraperQueue({ http, taskLimit:8 });
+    const first=await runScraperQueue({ http, taskLimit:7 });
     assert.equal(first.status,'cancelled');
     assert.equal((await query('SELECT COUNT(*)::int count FROM questions')).rows[0].count,0);
     assert.equal((await query('SELECT COUNT(*)::int count FROM exams')).rows[0].count,1);
@@ -90,6 +90,12 @@ async function main() {
     assert.equal(await store.claim(schedulingRun),null,'Earlier-stage retry backoff blocks later stages');
     await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[departmentTask.id]);
     for(const kind of ['course','exam','question']){const next=await store.claim(schedulingRun);assert.equal(next.kind,kind);await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[next.id]);}
+    await store.enqueue(schedulingRun,'course','https://lolonolo.com/a/',{parent_id:'branch-A'},99);
+    await store.enqueue(schedulingRun,'course','https://lolonolo.com/b/',{parent_id:'branch-B'},0);
+    await store.enqueue(schedulingRun,'exam','https://lolonolo.com/a/exam/',{parent_id:'branch-A'},99);
+    await store.enqueue(schedulingRun,'question','https://lolonolo.com/a/exam/',{parent_id:'branch-A'},99);
+    for(const kind of ['course','exam','question']){const next=await store.claim(schedulingRun);assert.equal(next.payload.parent_id,'branch-A');assert.equal(next.kind,kind);await query("UPDATE scrape_tasks SET status='done' WHERE id=$1",[next.id]);}
+    assert.equal((await store.claim(schedulingRun)).payload.parent_id,'branch-B');
     const {saveSourceDocument,saveSourceFailure}=require('../scraper/source-evidence');
     const source='https://lolonolo.com/fixture/';
     await saveSourceDocument(query,first.runId,source,{data:'<html>Original evidence</html>',status:200});
