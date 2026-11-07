@@ -124,6 +124,9 @@ async function saveExam(courseId, exam, result) {
             for(const old of remaining){let number=old.question_no;if(!number||used.has(number))number=++tail;used.add(number);
                 await client.query(`UPDATE questions SET question_no=$2,source_content=COALESCE(source_content,'{}'::jsonb)||'{"retained_from_previous_source":true}'::jsonb WHERE id=$1`,[old.id,number]);}
         }
+        if(!planned.length && !result.metadata_only && previous.length){
+            await client.query(`UPDATE questions SET source_content=COALESCE(source_content,'{}'::jsonb)||'{"retained_from_previous_source":true}'::jsonb WHERE exam_id=$1`,[examId]);
+        }
         await client.query('UPDATE exams SET question_count=(SELECT COUNT(*) FROM questions WHERE exam_id=$1),updated_at=NOW() WHERE id=$1', [examId]);
         await client.query('COMMIT');
         return examId;
