@@ -1,0 +1,97 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { sourceUrl, discoverUniversities, discoverDepartments, discoverCourses, sitemapEntries, examStem } = require('../scraper/live-discovery');
+const { parseExamDocument, pageLinks, crawlCourseComplete, crawlExamComplete } = require('../scraper/coverage-crawler');
+const { createScraperHttpClient, sleep } = require('../scraper/http-client');
+
+const wrap = content => `<html><body><main><article>${content}</article></main></body></html>`;
+const seed = { department_url: 'https://lolonolo.com/ankuzef/web/', department_name: 'Web' };
+function question(n, valid = true) {
+    return `<div class="hdq_question"><h3 class="hdq_question_heading">${n}. Test question ${n}?</h3>${['A','B','C','D'].map((letter,i)=>`<label class="hdq_label_answer"><input title="${letter}) Option ${letter}" value="${valid && i===0?1:0}"></label>`).join('')}</div>`;
+}
+
+test('only canonical public source URLs enter the frontier', () => {
+    assert.equal(sourceUrl('/auzef/web#questions'), 'https://lolonolo.com/auzef/web/');
+    assert.equal(sourceUrl('https://www.lolonolo.com/auzef/web/?utm_source=test'), 'https://lolonolo.com/auzef/web/');
+    for (const url of ['http://127.0.0.1/private','https://lolonolo.com.evil.test/x','javascript:alert(1)','https://user:pass@lolonolo.com/','/wp-admin/tools.php']) assert.equal(sourceUrl(url),null);
+});
+
+test('university discovery includes ANKUZEF and new educational directories', () => {
+    const universities = discoverUniversities('<nav><a href="/ankuzef/">Ankuzef</a><a href="/yeni-auzem/">Yeni Üniversitesi AUZEM</a><a href="/auzef-akademik-takvim/">Takvim</a></nav>');
+    assert.equal(universities.filter(u=>u.key==='ANKUZEF').length,1);
+    assert(universities.some(u=>u.key==='YENI_AUZEM'));
+    assert(!universities.some(u=>u.baseUrl.includes('takvim')));
+});
+
+test('live catalog includes formerly excluded departments without importing common courses', () => {
+    const entries = discoverDepartments(wrap('<table><tr><td><a href="/anadolu-aof/aof-emlak-yonetimi-onlisans/">Emlak Yönetimi</a></td></tr><tr><td><a href="/anadolu-aof/aof-yapay-zeka-destekli-kodlama/">Yapay Zekâ</a></td></tr></table><table><tr><td>Ortak Dersler</td></tr><tr><td><a href="/anadolu-aof/turk-dili-1/">Türk Dili I</a></td></tr></table>'), { key:'ANADOLU_AOF',name:'Anadolu',baseUrl:'https://lolonolo.com/anadolu-aof/' });
+    assert.equal(entries.length,2);
+    assert(entries.some(e=>e.department_name==='Emlak Yönetimi'));
+});
+
+test('course parser inherits nested-table year and records unlinked courses, not descriptions', () => {
+    const html = wrap('<table><tr><td>2. Sınıf<table><tr><td>Güz Dönemi</td></tr><tr><td><a href="/ankuzef/python/">Python</a></td></tr><tr><td>Yazılım Testi</td></tr><tr><td>Bahar Dönemi</td></tr><tr><td>Veritabanı Yönetimi</td></tr></table></td></tr></table><table><tr><td>2. Sınıf Ders İçerikleri</td></tr><tr><td>Python</td><td>Yazılım geliştirme hakkında açıklama.</td></tr></table>');
+    const courses = discoverCourses(html,seed);
+    assert.equal(courses.length,3);
+    assert(courses.every(c=>c.year_number===2));
+    assert.equal(courses[1].course_url,null);
+    assert.equal(courses[1].semester,'guz');
+    assert.equal(courses[2].semester,'bahar');
+});
+
+test('all exam parsers are checked and missing answers prevent a complete result', () => {
+    const complete = parseExamDocument(wrap(question(1)+question(2)));
+    assert.equal(complete.questions.length,2);
+    assert.equal(complete.complete,true);
+    const partial = parseExamDocument(wrap(question(1)+question(2,false)));
+    assert.equal(partial.expected_count,2);
+    assert.equal(partial.complete,false);
+});
+
+test('pagination follows pages of the same resource, not the next article', () => {
+    const pages = pageLinks('<div class="page-links"><a href="/2026/11/01/python-vize/2/">2</a><a href="https://evil.test/2/">offsite</a></div><a rel="next" href="/2026/11/02/other-exam/">next article</a>', 'https://lolonolo.com/2026/11/01/python-vize/');
+    assert.deepEqual(pages,['https://lolonolo.com/2026/11/01/python-vize/2/']);
+});
+
+test('course discovery keeps unit quizzes even when year-labelled exams exist', async () => {
+    const html=wrap('<a href="/2026/11/01/python-2025-2026-vize-sorulari/">Python 2025-2026 Vize</a><a href="/2026/11/02/python-unite-1/">1 - Ünite</a>');
+    const result=await crawlCourseComplete({course_url:'https://lolonolo.com/auzef/python/',course_slug:'python',course_name:'Python',year_label:'1. Yil Guz'}, {http:{fetchHtml:async()=>html}});
+    assert.equal(result.exams.length,2);
+});
+
+test('sitemaps retain semester numbers in course identities', () => {
+    const result=sitemapEntries('<urlset><url><loc>https://lolonolo.com/2026/11/01/turk-dili-1-2025-2026-final/</loc><lastmod>2026-11-06</lastmod></url><url><loc>https://evil.test/exam</loc></url></urlset>');
+    assert.equal(result.pages.length,1);
+    assert.equal(examStem(result.pages[0].url),'turk-dili-1');
+});
+
+test('a redirect to a different exam cannot import unrelated questions', async () => {
+    const response={data:wrap(question(1)+question(2)),request:{res:{responseUrl:'https://lolonolo.com/2026/11/01/math-2025-2026-vize/'}}};
+    await assert.rejects(crawlExamComplete({exam_url:'https://lolonolo.com/2026/11/01/python-2025-2026-vize/',title:'Python Vize'},{http:{fetch:async()=>response}}),{code:'SOURCE_REDIRECT_MISMATCH'});
+});
+
+test('pause interrupts rate-limit/backoff waiting immediately', async () => {
+    const controller=new AbortController();
+    const waiting=sleep(60000,controller.signal);
+    controller.abort();
+    await assert.rejects(waiting,{code:'SCRAPER_CANCELLED'});
+});
+
+test('HTTP client serializes concurrent requests and does not retry permanent 404s', async () => {
+    let active=0,maxActive=0,missing=0;
+    const server=http.createServer((req,res)=>{
+        active++;maxActive=Math.max(active,maxActive);
+        setTimeout(()=>{active--;if(req.url==='/missing'){missing++;res.writeHead(404);}res.end('ok');},15);
+    });
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    try {
+        const root=`http://127.0.0.1:${server.address().port}`;
+        const client=createScraperHttpClient({minDelayMs:5,retries:2,retryDelayMs:2,allowedHosts:['127.0.0.1']});
+        await Promise.all([client.fetch(root+'/a'),client.fetch(root+'/b')]);
+        assert.equal(maxActive,1);
+        await assert.rejects(client.fetch(root+'/missing'));
+        assert.equal(missing,1);
+        await assert.rejects(client.fetch('https://example.com/'),/kapsamı/);
+    } finally { await new Promise(resolve=>server.close(resolve)); }
+});

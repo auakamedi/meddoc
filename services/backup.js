@@ -9,6 +9,9 @@ const { config } = require('../config');
 const BACKUP_KEEP_COUNT = 3;
 const TABLE_BATCH_SIZE = 1000;
 const BACKUP_EXCLUDED_TABLES = new Set([
+    'scrape_tasks',
+    'scrape_fetch_cache',
+    'scrape_source_index',
     'admin_audit_logs',
     'scrape_issues',
     'scrape_runs'

@@ -1,0 +1,102 @@
+const { query, pool } = require('../db-v2');
+const { hashText } = require('./lolonolo-crawler');
+const { slugify, normalizeAcademicYear } = require('./normalize');
+
+async function enqueue(runId, kind, url, payload = {}, priority = 10) {
+    const identity = `${payload.parent_id || ''}|${url || payload.course_name || ''}|${payload.year_number || ''}|${payload.semester || ''}`;
+    await query(`INSERT INTO scrape_tasks(run_id,kind,task_key,source_url,payload,priority)
+        VALUES($1,$2,$3,$4,$5::jsonb,$6) ON CONFLICT(run_id,kind,task_key) DO NOTHING`,
+    [runId, kind, hashText(identity), url, JSON.stringify(payload), priority]);
+}
+
+async function claim(runId) {
+    const result = await query(`UPDATE scrape_tasks SET status='running',attempts=attempts+1,updated_at=NOW()
+        WHERE id=(SELECT id FROM scrape_tasks WHERE run_id=$1 AND status='pending' AND available_at<=NOW()
+        ORDER BY priority,id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`, [runId]);
+    return result.rows[0] || null;
+}
+
+async function taskCounts(runId) {
+    const { rows } = await query(`SELECT kind,status,COUNT(*)::int count FROM scrape_tasks WHERE run_id=$1 GROUP BY kind,status`, [runId]);
+    const counts = { total: 0, done: 0, pending: 0, running: 0, failed: 0, unavailable: 0, by_kind: {} };
+    for (const row of rows) {
+        counts.total += row.count;
+        counts[row.status] = (counts[row.status] || 0) + row.count;
+        const type = counts.by_kind[row.kind] ||= { total: 0, done: 0, pending: 0, failed: 0, unavailable: 0, running: 0 };
+        type.total += row.count;
+        type[row.status] = row.count;
+    }
+    return counts;
+}
+
+async function cacheGet(runId, kind, url) {
+    const r = await query('SELECT result FROM scrape_fetch_cache WHERE run_id=$1 AND kind=$2 AND source_url=$3', [runId, kind, url]);
+    return r.rows[0]?.result || null;
+}
+
+async function cachePut(runId, kind, url, result) {
+    await query(`INSERT INTO scrape_fetch_cache(run_id,kind,source_url,result) VALUES($1,$2,$3,$4::jsonb)
+        ON CONFLICT(run_id,kind,source_url) DO UPDATE SET result=EXCLUDED.result`, [runId, kind, url, JSON.stringify(result)]);
+}
+
+async function saveUniversity(university) {
+    const r = await query(`INSERT INTO universities(key,name,source_base_url,is_active,updated_at) VALUES($1,$2,$3,true,NOW())
+        ON CONFLICT(key) DO UPDATE SET name=EXCLUDED.name,source_base_url=EXCLUDED.source_base_url,is_active=true,updated_at=NOW() RETURNING id`,
+    [university.key, university.name.slice(0,255), university.baseUrl]);
+    return r.rows[0].id;
+}
+
+async function saveDepartment(seed, universityId) {
+    const r = await query(`INSERT INTO departments(university_id,name,slug,source_url,source_hash,is_active,updated_at)
+        VALUES($1,$2,$3,$4,$5,true,NOW()) ON CONFLICT(university_id,source_url)
+        DO UPDATE SET name=EXCLUDED.name,slug=EXCLUDED.slug,is_active=true,updated_at=NOW() RETURNING id`,
+    [universityId, seed.department_name.slice(0,255), slugify(seed.department_name).slice(0,255), seed.department_url, hashText(seed.department_url)]);
+    return r.rows[0].id;
+}
+
+async function saveCourse(course, departmentId, order) {
+    const r = await query(`INSERT INTO courses(department_id,name,slug,source_url,source_hash,year_number,semester,year_label,display_order,is_active,updated_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,true,NOW()) ON CONFLICT(department_id,name,year_number,semester)
+        DO UPDATE SET source_url=EXCLUDED.source_url,slug=EXCLUDED.slug,is_active=true,updated_at=NOW() RETURNING id`,
+    [departmentId, course.course_name.slice(0,255), course.course_slug.slice(0,255), course.course_url, hashText(JSON.stringify(course)), course.year_number, course.semester, course.year_label, order]);
+    return r.rows[0].id;
+}
+
+async function saveExam(courseId, exam, result) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        // Use source URL before title so label edits do not duplicate exams.
+        const existing = await client.query('SELECT id,question_count FROM exams WHERE course_id=$1 AND (source_url=$2 OR title=$3) ORDER BY (source_url=$2) DESC LIMIT 1 FOR UPDATE', [courseId, exam.exam_url, exam.title.slice(0,255)]);
+        if (Number(existing.rows[0]?.question_count || 0) > result.questions.length) {
+            throw Object.assign(new Error('Kaynak, kayıtlı sınavdan daha az soru döndürdü; mevcut sınav korundu.'), { code: 'QUESTION_COUNT_REGRESSION' });
+        }
+        const year = normalizeAcademicYear(exam.exam_year_label) || normalizeAcademicYear(exam.title);
+        const values = [courseId, exam.title.slice(0,255), exam.exam_year_label.slice(0,50), year?.exam_year_start || null, year?.exam_year_end || null, exam.exam_type, exam.exam_url, hashText(JSON.stringify(result.questions))];
+        let examId = existing.rows[0]?.id;
+        if (examId) {
+            await client.query(`UPDATE exams SET course_id=$1,title=$2,exam_year_label=$3,exam_year_start=$4,exam_year_end=$5,exam_type=$6,source_url=$7,source_hash=$8,is_active=true,updated_at=NOW() WHERE id=$9`, [...values, examId]);
+        } else {
+            const inserted = await client.query(`INSERT INTO exams(course_id,title,exam_year_label,exam_year_start,exam_year_end,exam_type,source_url,source_hash,question_count,is_active)
+                VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,true) RETURNING id`, values);
+            examId = inserted.rows[0].id;
+        }
+        for (const q of result.questions) {
+            const options = [q.option_a,q.option_b,q.option_c,q.option_d,q.option_e].filter(v=>v!=null);
+            // Keep question IDs (and users' answers/reviews) when the source changes.
+            await client.query(`INSERT INTO questions(exam_id,question_no,question_text,options,option_a,option_b,option_c,option_d,option_e,correct_option,source_hash,updated_at)
+                VALUES($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,NOW()) ON CONFLICT(exam_id,question_no)
+                DO UPDATE SET question_text=EXCLUDED.question_text,options=EXCLUDED.options,option_a=EXCLUDED.option_a,option_b=EXCLUDED.option_b,
+                option_c=EXCLUDED.option_c,option_d=EXCLUDED.option_d,option_e=EXCLUDED.option_e,correct_option=EXCLUDED.correct_option,source_hash=EXCLUDED.source_hash,updated_at=NOW()`,
+            [examId,q.question_no,q.question_text,JSON.stringify(options),q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,hashText(JSON.stringify(q))]);
+        }
+        await client.query('UPDATE exams SET question_count=(SELECT COUNT(*) FROM questions WHERE exam_id=$1),updated_at=NOW() WHERE id=$1', [examId]);
+        await client.query('COMMIT');
+        return examId;
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally { client.release(); }
+}
+
+module.exports = { enqueue, claim, taskCounts, cacheGet, cachePut, saveUniversity, saveDepartment, saveCourse, saveExam };

@@ -45,3 +45,27 @@ Use `--env-file .env.production` with both Compose files for every command.
 Verify the home page, `/login.html`, `/register.html`, `/admin/`, `/healthz`, and
 `/readyz` after publishing. SMTP, payment, and content/data migration require
 separate functional verification.
+
+## Scraper control
+
+`/admin/scraper` manages the durable crawl engine. A full crawl discovers the live
+university menus, current department directories, and XML sitemaps, then queues
+departments, courses, and exams. It revalidates existing exams instead of comparing
+only URL/title hashes. Shared pages are parsed once per run and reused across
+departments. The default worker is serial, with at least 1.2 seconds between source
+requests and a 192 MB V8 heap limit for this 1 GB server.
+
+Progress and frontier tasks are stored in PostgreSQL; worker logs and PID state
+persist in `scraper_runtime`. Pause aborts active requests; Resume retains completed
+tasks and retries pending/failed/unavailable ones. New full crawls refresh directories
+and source pages. Failed parsing, missing answers, missing course links, and access
+errors are shown in Coverage. Such runs are not marked complete. Questions update
+in place inside an exam transaction, preserving answer/review references. A source
+that returns fewer questions than the stored exam is reported instead of overwriting
+the exam. The crawl never deletes empty catalog branches or user data.
+
+`npm run scraper:build-seeds` now refreshes the optional seed snapshot from live
+directories; no Windows-only PDF paths are needed by the production crawler.
+`npm run test:scraper` runs parser, scope, pagination, and HTTP behavior tests.
+`tests/scraper-postgres.cjs` is an integration test guarded to run only against a
+separately created disposable `meddoc_scraper_test_*` PostgreSQL database.

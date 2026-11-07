@@ -99,13 +99,7 @@ function loadCanonicalSeeds(filePath = path.join(__dirname, 'department-seeds.ge
 }
 
 function extractContentRoot($) {
-    return $('#cm-primary article').first().length
-        ? $('#cm-primary article').first()
-        : $('.entry-content').first().length
-            ? $('.entry-content').first()
-            : $('main').first().length
-                ? $('main').first()
-                : $('body');
+    return require('./live-discovery').contentRoot($);
 }
 
 function getResponseFinalUrl(response, fallbackUrl = '') {
@@ -688,7 +682,7 @@ function buildExamRecord(href, label) {
 
     return ExamSchema.parse({
         exam_name: cleanInlineQuestionText(label),
-        exam_url: href.endsWith('/') ? href : `${href}/`,
+        exam_url: require('./live-discovery').sourceUrl(href) || href,
         exam_year_label: year.exam_year_label,
         exam_type: type,
         title: buildExamTitle(label, year.exam_year_label)
@@ -711,7 +705,7 @@ function buildUnitQuizRecord(course, href, label) {
 
     return ExamSchema.parse({
         exam_name: cleanInlineQuestionText(label),
-        exam_url: href.endsWith('/') ? href : `${href}/`,
+        exam_url: require('./live-discovery').sourceUrl(href) || href,
         exam_year_label: year?.exam_year_label || course.year_label,
         exam_type: 'diger',
         title: cleanInlineQuestionText(label)
@@ -729,9 +723,9 @@ function isLikelyUnitQuizUrl(course, href, label) {
         if (candidate.hostname !== courseUrl.hostname) return false;
         if (candidate.pathname === courseUrl.pathname) return false;
         if (candidate.pathname.includes('/wp-')) return false;
-        if (!/^\/20\d{2}\/\d{2}\/\d{2}\//.test(candidate.pathname)) return false;
+        if (!/^\/20\d{2}\/\d{2}\/\d{2}\//.test(candidate.pathname) && !/\/(?:wp_quiz|quiz|sinav)\//.test(candidate.pathname) && !/(?:quiz|test|unite|deneme)/.test(candidate.pathname)) return false;
 
-        const isUnitLabel = /(^| )unite( |$)|(^| )unit( |$)|^\d+\s*-\s*/.test(labelText);
+        const isUnitLabel = /(^| )(?:unite|unit|quiz|test|deneme)( |$)|^\d+\s*[-.)]\s*/.test(labelText);
         if (!isUnitLabel) return false;
 
         const slugTokens = courseSlug.split('-').filter((token) => token.length >= 4);
@@ -887,11 +881,11 @@ function parseCoursePage(html, course) {
         fallbackExams.push(record);
     });
 
-    if (exams.length === 0 && fallbackExams.length > 0) {
+    if (fallbackExams.length > 0) {
         exams.push(...fallbackExams);
     }
 
-    if (exams.length === 0) {
+    {
         root.find('a').each((_, anchor) => {
             const href = $(anchor).attr('href');
             const label = textOf($(anchor));
@@ -906,7 +900,7 @@ function parseCoursePage(html, course) {
         });
     }
 
-    if (exams.length === 0 && unitQuizzes.length > 0) {
+    if (unitQuizzes.length > 0) {
         exams.push(...unitQuizzes);
     }
 
@@ -993,8 +987,8 @@ function parseExamPageDom(html) {
         const headingText = normalizeQuestionLikeText(extractReadableText($question.find('.hdq_question_heading').first())).trim();
         if (!headingText) return;
 
-        const headingMatch = headingText.match(/^#?\s*(\d+)\.\s*(.+)$/u);
-        const questionNo = headingMatch ? Number(headingMatch[1]) : null;
+        const headingMatch = headingText.match(/^(?:Soru\s*)?#?\s*(\d+)[.)-]\s*(.+)$/iu);
+        const questionNo = headingMatch ? Number(headingMatch[1]) : questions.length + 1;
         const questionText = normalizeQuestionLikeText(headingMatch ? headingMatch[2] : headingText);
         if (!questionNo || !questionText) return;
 
@@ -1253,6 +1247,11 @@ async function crawlExam(exam, options = {}) {
 }
 
 module.exports = {
+    parseExamPageDom,
+    parseExamPageStructuredEnhanced,
+    parseTableQuestionRows,
+    buildExamRecord,
+    buildUnitQuizRecord,
     loadCanonicalSeeds,
     parseDepartmentPage,
     parseCoursePage,
