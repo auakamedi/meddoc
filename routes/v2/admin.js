@@ -1457,7 +1457,7 @@ router.get('/scraper/coverage', async (req, res) => {
             taskCounts(runId),
             query(`SELECT COUNT(*)::int count FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])${warningFilter}`,[runId,statuses]),
             query(`SELECT id,kind,source_url,status,attempts,last_error,updated_at,payload->>'course_name' course_name,payload->>'department_name' department_name,payload->>'title' title
-                FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])${warningFilter} ORDER BY updated_at DESC,id DESC LIMIT 30 OFFSET $3`,[runId,statuses,(page-1)*30]),
+                FROM scrape_tasks WHERE run_id=$1 AND status=ANY($2::varchar[])${warningFilter} ORDER BY updated_at DESC,id DESC LIMIT 10 OFFSET $3`,[runId,statuses,(page-1)*10]),
             query('SELECT COUNT(*)::int count FROM scrape_source_index WHERE seen_run_id=$1',[runId])
         ]);
         res.json({ run_id: runId, queue, tasks: tasks.rows, total: count.rows[0].count, page, source_pages: source.rows[0].count });

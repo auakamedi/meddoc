@@ -19,7 +19,6 @@ export default function Scraper() {
     const [config, setConfig] = useState(null)
     const [coverage, setCoverage] = useState(null)
     const [jobs, setJobs] = useState([])
-    const [logs, setLogs] = useState({ stdout: [], stderr: [] })
     const [university, setUniversity] = useState('ALL')
     const [filter, setFilter] = useState('problems')
     const [page, setPage] = useState(1)
@@ -43,14 +42,14 @@ export default function Scraper() {
             if (loading) return
             loading = true
             try {
-                const [s, c, q, j, l] = await Promise.all([
+                const [s, c, q, j] = await Promise.all([
                     api.get('/scraper/summary'), api.get('/scraper/config'),
                     api.get('/scraper/coverage', { params: { status: filter, page } }),
-                    api.get('/scraper/jobs'), api.get('/scraper/logs', { params: { limit: 100 } })
+                    api.get('/scraper/jobs')
                 ])
                 if (cancelled) return
                 setSummary(s.data); setConfig(c.data); setCoverage(q.data)
-                setJobs(j.data.jobs || []); setLogs(l.data); setUpdatedAt(new Date())
+                setJobs(j.data.jobs || []); setUpdatedAt(new Date())
             } catch (err) {
                 if (!cancelled) setError(err.response?.data?.error || 'Tarama durumu alınamadı. Yenile düğmesiyle tekrar deneyin.')
             } finally { loading = false }
@@ -164,15 +163,14 @@ export default function Scraper() {
             </div>
             <div className="flex justify-between items-center text-sm text-gray-400">
                 <span>{number(coverage?.total)} kayıt · Sayfa {page}</span>
-                <div className="flex gap-2"><Button secondary disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Önceki</Button><Button secondary disabled={page * 30 >= (coverage?.total || 0)} onClick={() => setPage(p => p + 1)}>Sonraki</Button></div>
+                <div className="flex gap-2"><Button secondary disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Önceki</Button><Button secondary disabled={page * 10 >= (coverage?.total || 0)} onClick={() => setPage(p => p + 1)}>Sonraki</Button></div>
             </div>
         </section>
 
-        <details className="bg-dark-2 rounded-2xl border border-white/5 p-6"><summary className="cursor-pointer font-semibold">Tarama geçmişi ve günlükler</summary>
+        <details className="bg-dark-2 rounded-2xl border border-white/5 p-6"><summary className="cursor-pointer font-semibold">Tarama geçmişi</summary>
             <div className="overflow-x-auto mt-4"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Başlangıç</th><th className="p-2">Durum</th><th className="p-2">Üniversite</th><th className="p-2">Doğrulanan / toplam</th><th className="p-2">İşlem</th></tr></thead>
                 <tbody>{jobs.map(job => <tr key={job.id} className="border-t border-white/5"><td className="p-2">{date(job.started_at)}</td><td className="p-2">{statuses[job.status] || job.status}</td><td className="p-2">{job.summary?.university_key || 'ALL'}</td><td className="p-2">{number(job.summary?.queue?.done)} / {number(job.summary?.queue?.total)}</td><td className="p-2"><Button secondary disabled={busy || active || job.summary?.engine !== 'durable-v2' || job.summary?.complete} onClick={() => action('/scraper/resume', { run_id: job.id }, 'Seçilen tarama devam ettiriliyor.')}>Devam et</Button></td></tr>)}</tbody>
             </table></div>
-            <div className="grid lg:grid-cols-2 gap-4 mt-5">{[['İşlem günlüğü',logs.stdout],['Hata günlüğü',logs.stderr]].map(([label,lines]) => <div key={label}><h3 className="text-sm text-gray-400 mb-2">{label}</h3><pre className="rounded-xl bg-black/30 p-4 text-xs overflow-auto max-h-72 whitespace-pre-wrap">{(lines || []).join('\n') || 'Henüz kayıt yok.'}</pre></div>)}</div>
         </details>
     </div>
 }
