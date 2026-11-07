@@ -148,3 +148,5 @@ test('all source questions survive missing choices, unknown keys and images',()=
 });
 
 test('numbered text questions are retained without choices or an answer',()=>{const r=parseExamDocument(wrap('<p>1. Kaynakta yalnızca soru metni bulunan bir soru?</p>'));assert.equal(r.questions.length,1);assert.equal(r.questions[0].correct_option,null);assert.equal(r.questions[0].option_a,null)});
+
+test('course tables accept combined year/term headers and inherited nested headings',()=>{const html=wrap('<table><tr><td>1. Sınıf Güz</td></tr><tr><td><table><tr><td><a href="/auzef/law/">Anayasa Hukuku</a></td></tr><tr><td>1. Sınıf Bahar</td></tr><tr><td><a href="/auzef/admin/">İdare Hukuku</a></td></tr></table></td></tr><tr><td>Bölüm tanıtımı</td></tr></table>');const result=discoverCourses(html,seed);assert.equal(result.length,2);assert.equal(result[0].semester,'guz');assert.equal(result[1].semester,'bahar');assert(result.every(c=>c.year_number===1));});

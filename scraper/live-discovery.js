@@ -65,24 +65,28 @@ function discoverCourses(html, seed) {
     const root = contentRoot($);
     const found = new Map();
     root.find('table').each((_, table) => {
-        const termHeading = value => /^(?:guz|bahar|yaz)(?:\s|$)/.test(toAsciiSearchText(value));
+        const termHeading = value => /^(?:[1-8]\.\s*(?:sinif|yil)\s*)?(?:guz|bahar|yaz)(?:\s|$)/.test(toAsciiSearchText(value));
         const ownRows = $(table).find('tr').filter((__, row) => $(row).closest('table')[0] === table);
-        if (!ownRows.toArray().some(row => !$(row).find('a,table').length && termHeading($(row).text().trim()) && $(row).text().trim().length < 90)) return;
+        const precedingRows = $(table).closest('td,th').closest('tr').prevAll('tr').toArray();
+        const inheritedHeading = precedingRows.map(row => $(row).text().replace(/\s+/g,' ').trim()).find(label => label.length < 90 && termHeading(label));
+        if (!inheritedHeading && !ownRows.toArray().some(row => !$(row).find('a,table').length && termHeading($(row).text().trim()) && $(row).text().trim().length < 90)) return;
         const parentText = $(table).parents('table').first().text();
         const initialYear = `${$(table).text()} ${parentText}`.match(/(?:^|\s)([1-8])\.\s*(?:Sınıf|Sinif|Yıl|Yil)/i);
         let year = initialYear ? Number(initialYear[1]) : 1;
-        let semester = null;
+        let semester = inheritedHeading ? normalizeSemesterLabel(inheritedHeading) : null;
         $(table).find('tr').each((__, tr) => {
             if ($(tr).closest('table')[0] !== table) return;
             const row = $(tr);
             const label = row.text().replace(/\s+/g, ' ').trim();
             const yearMatch = toAsciiSearchText(label).match(/(?:^|\s)([1-8])\.\s*(?:sinif|yil)/);
-            if (yearMatch && !row.find('a').length) { year = Number(yearMatch[1]); semester = null; return; }
+            if (yearMatch && !row.find('a,table').length) { year = Number(yearMatch[1]); semester = termHeading(label) ? normalizeSemesterLabel(label) : null; return; }
             const term = normalizeSemesterLabel(label);
             if (term && termHeading(label) && !row.find('a,table').length && label.length < 90) { semester = term; return; }
             if (!semester) return;
+            if ($(table).find('table').length && !row.find('a').length) return;
             const cells = row.children('td, th');
             cells.each((___, cell) => {
+                if ($(cell).find('table').length) return;
                 const links = $(cell).find('a[href]');
                 const candidates = links.length ? links.toArray() : [cell];
                 for (const node of candidates) {

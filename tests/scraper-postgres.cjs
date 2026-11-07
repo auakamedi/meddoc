@@ -79,6 +79,9 @@ async function main() {
     await store.enqueue(schedulingRun,'exam','https://lolonolo.com/2026/11/01/fixture/',{},0);
     await store.enqueue(schedulingRun,'department','https://lolonolo.com/ankuzef/fixture/',{},99);
     assert.equal((await store.claim(schedulingRun)).kind,'department','All department course tables must precede exam work, including legacy priorities');
+    let blockedRequests=0;
+    const blocked=await runScraperQueue({http:{fetchHtml:async()=>{blockedRequests++;throw Object.assign(new Error('403'),{response:{status:403,data:'Checking your browser HASHCASH_CONFIG'}});}}});
+    assert.equal(blocked.status,'cancelled');assert.match(blocked.summary.pause_reason,/403/);assert.equal(blockedRequests,1,'Browser checks must pause the worker without draining the remaining queue');
     console.log('PASS: persistent resume, no duplicate fetch/import, unavailable source reporting, transactional rollback, and question/review ID preservation');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>closePool());

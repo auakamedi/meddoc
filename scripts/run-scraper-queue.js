@@ -116,7 +116,7 @@ async function runScraperQueue(overrides = {}) {
             const existing = await query('SELECT * FROM scrape_runs WHERE id=$1',[resumeId]);
             if (!existing.rows[0]) throw new Error('Devam edilecek tarama bulunamadı.');
             runId = resumeId;
-            summary = { ...existing.rows[0].summary, complete: false, resumed_at: new Date().toISOString() };
+            summary = { ...existing.rows[0].summary, pause_reason: null, complete: false, resumed_at: new Date().toISOString() };
             await query(`UPDATE scrape_tasks SET status='pending',attempts=0,available_at=NOW(),updated_at=NOW()
                 WHERE run_id=$1 AND status IN ('running','failed','unavailable')`,[runId]);
             await query("UPDATE scrape_runs SET status='running',finished_at=NULL,error_message=NULL WHERE id=$1",[runId]);
@@ -161,6 +161,13 @@ async function runScraperQueue(overrides = {}) {
                     break;
                 }
                 const statusCode = Number(error.response?.status || 0);
+                if (statusCode === 403 && /HASHCASH_CONFIG|Checking your browser|Javascript required/i.test(String(error.response?.data || ''))) {
+                    summary.pause_reason = 'Kaynak site tarayıcı doğrulaması istiyor (HTTP 403). Veriler korundu; kaynak erişimi sağlandıktan sonra devam edilebilir.';
+                    await query("UPDATE scrape_tasks SET status='pending',attempts=GREATEST(attempts-1,0),last_error=$2,updated_at=NOW() WHERE id=$1",[currentTask.id,summary.pause_reason]);
+                    await issue(currentTask,'SOURCE_BROWSER_CHECK',summary.pause_reason);
+                    stopped = true;
+                    break;
+                }
                 const unavailable = error.permanent || [401,403,404,410].includes(statusCode);
                 const retry = !unavailable && currentTask.attempts < 3;
                 const status = retry ? 'pending' : unavailable ? 'unavailable' : 'failed';
@@ -184,7 +191,7 @@ async function runScraperQueue(overrides = {}) {
         await checkpoint(true);
         const status = stopped ? 'cancelled' : summary.complete ? 'success' : 'error';
         await query('UPDATE scrape_runs SET status=$2,finished_at=NOW(),error_message=$3,summary=$4::jsonb WHERE id=$1',
-            [runId,status,stopped?'Tarama duraklatıldı; tamamlanan işler korunuyor.':summary.complete?null:`${counts.failed} hatalı, ${counts.unavailable} erişilemeyen/bağlantısız iş var.`,JSON.stringify(summary)]);
+            [runId,status,stopped?(summary.pause_reason || 'Tarama duraklatıldı; tamamlanan işler korunuyor.'):summary.complete?null:`${counts.failed} hatalı, ${counts.unavailable} erişilemeyen/bağlantısız iş var.`,JSON.stringify(summary)]);
         console.log(JSON.stringify({ runId,status,summary }));
         return { runId,status,summary };
     } catch (error) {
