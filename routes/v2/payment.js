@@ -9,124 +9,215 @@ const router = express.Router();
 const notifications = express.Router();
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const tokenPattern = /^[A-Za-z0-9_-]{1,255}$/;
+const subscriptions = '/v2/subscription/subscriptions/';
+const checkout = '/v2/subscription/checkoutform/';
+const terminal = ['CANCELED','CANCELLED','EXPIRED','UPGRADED'];
 
-router.get('/availability', authMiddleware, async (req, res) => {
+function configuration() {
     const config = iyzico.getConfig();
-    res.set('Cache-Control', 'no-store').json({enabled: config?.mode === 'live' || (config?.mode === 'sandbox' && req.user.role === 'admin')});
+    const pricingCode = process.env.IYZICO_MONTHLY_PLAN_CODE?.trim();
+    const merchant = process.env.IYZICO_MERCHANT_ID?.trim();
+    return config && uuid.test(pricingCode || '') && /^\d+$/.test(merchant || '') ? {...config, pricingCode, merchant} : null;
+}
+
+function enabled(config, req) {
+    return Boolean(config && (config.mode === 'live' || req.user.role === 'admin'));
+}
+
+router.get('/availability', authMiddleware, (req, res) => {
+    res.set('Cache-Control', 'no-store').json({enabled: enabled(configuration(), req)});
 });
 
-router.post('/initialize', authMiddleware, rateLimit({windowMs: 60000, limit: 5}), async (req, res) => {
-    const config = iyzico.getConfig();
-    if (!config || (config.mode === 'sandbox' && req.user.role !== 'admin')) {
-        return res.status(503).json({error: 'Premium satın alma şu anda kullanılamıyor.'});
-    }
-    const {identityNumber, gsmNumber, address, city} = req.body || {};
-    if (typeof identityNumber !== 'string' || !/^\d{11}$/.test(identityNumber)
-        || typeof gsmNumber !== 'string' || !/^\+90\d{10}$/.test(gsmNumber)
-        || typeof address !== 'string' || address.trim().length < 5 || address.length > 250
-        || typeof city !== 'string' || !city.trim() || city.length > 60) {
-        return res.status(400).json({error: 'Kimlik numarası, telefon, fatura adresi ve şehir bilgilerini kontrol edin.'});
-    }
-    try {
-        const user = (await query('SELECT id,email,first_name,last_name FROM users WHERE id=$1 AND is_active=true', [req.user.id])).rows[0];
-        if (!user) return res.sendStatus(401);
-        if (!user.first_name?.trim() || !user.last_name?.trim()) return res.status(422).json({error: 'Ödeme için profilinizde ad ve soyad bilgisi bulunmalıdır.'});
-        const settings = (await query("SELECT p.id, s.value FROM subscription_plans p JOIN settings s ON s.key='monthly_price' WHERE LOWER(p.name)='premium' AND p.is_active=true ORDER BY p.created_at,p.id LIMIT 1")).rows[0];
-        const price = iyzico.amount(settings?.value);
-        if (!price || Number(price) <= 0) return res.status(503).json({error: 'Premium fiyatı şu anda kullanılamıyor.'});
-        const id = randomUUID();
-        await query('INSERT INTO iyzico_checkout_orders(id,user_id,plan_id,amount,mode) VALUES($1,$2,$3,$4,$5)', [id, user.id, settings.id, price, config.mode]);
-        const country = 'Turkey';
-        const result = await iyzico.request(config, iyzico.INIT, {
-            locale: 'tr', conversationId: id, basketId: id, price, paidPrice: price, currency: 'TRY',
-            paymentGroup: 'PRODUCT', callbackUrl: config.callbackUrl, enabledInstallments: [1],
-            buyer: {id:user.id, name:user.first_name, surname:user.last_name, email:user.email,
-                identityNumber, gsmNumber, registrationAddress:address.trim(), city:city.trim(), country, ip:req.ip},
-            billingAddress: {contactName:user.first_name+' '+user.last_name, city:city.trim(), country, address:address.trim()},
-            basketItems: [{id:'premium-monthly', name:'Premium - 1 Ay', category1:'Eğitim', itemType:'VIRTUAL', price}]
-        });
-        const url = iyzico.checkoutUrl(result.paymentPageUrl, config.mode);
-        if (result.status !== 'success' || result.conversationId !== id || typeof result.token !== 'string'
-            || !tokenPattern.test(result.token) || !url || !iyzico.verifySignature(config.secret, result.signature, [id, result.token])) {
-            return res.status(502).json({error: 'iyzico ödeme formu başlatılamadı.'});
-        }
-        await query('UPDATE iyzico_checkout_orders SET token=$2 WHERE id=$1', [id, result.token]);
-        res.set('Cache-Control', 'no-store').json({url});
-    } catch {
-        res.status(502).json({error: 'Ödeme formu şu anda başlatılamadı.'});
-    }
-});
+async function providerDetail(config, reference) {
+    const response = await iyzico.request(config, subscriptions + reference);
+    if (response.status !== 'success' || response.data?.referenceCode !== reference) throw new Error('Invalid subscription detail');
+    return response.data;
+}
 
-async function settle(config, token, expectedId) {
-    if (!config || typeof token !== 'string' || !tokenPattern.test(token)) return null;
-    const order = (await query('SELECT * FROM iyzico_checkout_orders WHERE token=$1 AND mode=$2', [token, config.mode])).rows[0];
-    if (!order || (expectedId && order.id !== expectedId)) return null;
-    if (order.completed_at) return order;
-    const result = await iyzico.request(config, iyzico.RETRIEVE, {locale:'tr', conversationId:order.id, token});
-    if (!iyzico.validResult(result, order, config.secret)) return order;
+function successfulPeriods(detail, membership) {
+    return (Array.isArray(detail.orders) ? detail.orders : []).filter(order =>
+        uuid.test(order.referenceCode || '') && order.orderStatus === 'SUCCESS' && order.currencyCode === 'TRY'
+        && iyzico.amount(order.price) === iyzico.amount(membership.amount)
+        && Number.isSafeInteger(order.startPeriod) && Number.isSafeInteger(order.endPeriod)
+        && order.startPeriod > 0 && order.endPeriod > order.startPeriod && order.endPeriod < 8640000000000000);
+}
+
+async function sync(config, membership, detail) {
+    if (!uuid.test(detail.referenceCode || '') || !uuid.test(detail.customerReferenceCode || '')
+        || detail.pricingPlanReferenceCode !== membership.pricing_code
+        || (membership.reference_code && membership.reference_code !== detail.referenceCode)
+        || (membership.customer_code && membership.customer_code !== detail.customerReferenceCode)) throw new Error('Subscription mismatch');
+
+    const periods = successfulPeriods(detail, membership);
+    const latest = periods.reduce((best, item) => !best || item.endPeriod > best.endPeriod ? item : best, null);
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
-        const updated = (await client.query(`UPDATE iyzico_checkout_orders SET completed_at=NOW(),payment_id=$2
-            WHERE id=$1 AND completed_at IS NULL RETURNING *`, [order.id, result.paymentId])).rows[0];
-        if (updated && config.mode === 'live') {
-            await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [order.user_id]);
-            const period = (await client.query(`SELECT GREATEST(NOW(),
-                (SELECT MAX(end_date) FROM subscriptions WHERE user_id=$1 AND COALESCE(LOWER(status),'active') NOT IN ('expired','cancelled')),
-                (SELECT MAX(expires_at) FROM user_subscriptions WHERE user_id=$1 AND status='active')) AS starts_at`, [order.user_id])).rows[0];
-            await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id)
-                VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4)`, [order.user_id,result.paymentId,order.amount,order.id]);
-            await client.query(`INSERT INTO subscriptions(user_id,plan,status,start_date,end_date,auto_renew,provider,provider_order_id)
-                VALUES($1,'premium','active',NOW(),$2::timestamptz + INTERVAL '1 month',false,'iyzico',$3)`, [order.user_id,period.starts_at,order.id]);
-            await client.query(`INSERT INTO user_subscriptions(user_id,plan_id,status,starts_at,expires_at,payment_provider_id)
-                VALUES($1,$2,'active',NOW(),$3::timestamptz + INTERVAL '1 month',$4)`, [order.user_id,order.plan_id,period.starts_at,result.paymentId]);
+        const current = (await client.query('SELECT * FROM iyzico_memberships WHERE id=$1 FOR UPDATE',[membership.id])).rows[0];
+        if (!current || (current.reference_code && current.reference_code !== detail.referenceCode)) throw new Error('Subscription changed');
+        const closed = Boolean(current.closed_at) || terminal.includes(detail.subscriptionStatus);
+        const status = current.closed_at ? current.provider_status : detail.subscriptionStatus;
+        const expiry = latest ? new Date(latest.endPeriod) : null;
+        const row = (await client.query(`UPDATE iyzico_memberships SET reference_code=$2,customer_code=$3,provider_status=$4,
+            paid_until=GREATEST(paid_until,$5::timestamptz),closed_at=CASE WHEN $6 THEN COALESCE(closed_at,NOW()) ELSE closed_at END
+            WHERE id=$1 RETURNING *`, [membership.id,detail.referenceCode,detail.customerReferenceCode,status,expiry,closed])).rows[0];
+
+        if (config.mode === 'live') {
+            for (const order of periods) {
+                const inserted = await client.query('INSERT INTO iyzico_membership_orders(reference_code,membership_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING reference_code',[order.referenceCode,row.id]);
+                if (!inserted.rowCount) continue;
+                const paymentId = order.paymentAttempts?.find(attempt => attempt.paymentStatus === 'SUCCESS')?.paymentId ?? null;
+                await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id,provider_subscription_id)
+                    VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4,$5)`,[row.user_id,paymentId,row.amount,order.referenceCode,row.reference_code]);
+            }
+            if (row.paid_until && latest) {
+                const legacy = await client.query(`UPDATE subscriptions SET end_date=GREATEST(end_date,$3),status=CASE WHEN $3>NOW() THEN 'active' ELSE status END,
+                    auto_renew=$4,cancelled_at=CASE WHEN $4 THEN NULL ELSE COALESCE(cancelled_at,NOW()) END
+                    WHERE user_id=$1 AND provider='iyzico' AND provider_subscription_id=$2`,[row.user_id,row.reference_code,row.paid_until,!closed]);
+                if (!legacy.rowCount) await client.query(`INSERT INTO subscriptions(user_id,plan,status,start_date,end_date,auto_renew,provider,provider_subscription_id)
+                    VALUES($1,'premium','active',$2,$3,$4,'iyzico',$5)`,[row.user_id,new Date(latest.startPeriod),row.paid_until,!closed,row.reference_code]);
+                const v2 = await client.query(`UPDATE user_subscriptions SET expires_at=GREATEST(expires_at,$3),status=CASE WHEN $3>NOW() THEN 'active' ELSE status END
+                    WHERE user_id=$1 AND payment_provider_id=$2`,[row.user_id,row.reference_code,row.paid_until]);
+                if (!v2.rowCount) await client.query(`INSERT INTO user_subscriptions(user_id,plan_id,status,starts_at,expires_at,payment_provider_id)
+                    VALUES($1,$2,'active',$3,$4,$5)`,[row.user_id,row.plan_id,new Date(latest.startPeriod),row.paid_until,row.reference_code]);
+            }
         }
         await client.query('COMMIT');
-        return updated || (await client.query('SELECT * FROM iyzico_checkout_orders WHERE id=$1',[order.id])).rows[0];
+        return row;
     } catch (error) {
         await client.query('ROLLBACK');
         throw error;
-    } finally {
-        client.release();
-    }
+    } finally { client.release(); }
 }
 
-router.get('/orders/:id', authMiddleware, async (req, res) => {
-    if (!uuid.test(req.params.id)) return res.sendStatus(404);
+async function settle(config, membership) {
+    if (membership.reference_code) return sync(config,membership,await providerDetail(config,membership.reference_code));
+    if (!membership.token) return membership;
+    const result = await iyzico.request(config, checkout + membership.token);
+    if (result.status !== 'success' || result.token !== membership.token || !uuid.test(result.data?.referenceCode || '')) return membership;
+    if (result.data.pricingPlanReferenceCode !== membership.pricing_code) throw new Error('Checkout plan mismatch');
+    return sync(config,membership,await providerDetail(config,result.data.referenceCode));
+}
+
+router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), async (req,res) => {
+    const config = configuration();
+    if (!enabled(config,req)) return res.status(503).json({error:'Premium aboneliği şu anda kullanılamıyor.'});
+    const {identityNumber,gsmNumber,address,city} = req.body || {};
+    if (typeof identityNumber !== 'string' || !/^\d{11}$/.test(identityNumber)
+        || typeof gsmNumber !== 'string' || !/^\+90\d{10}$/.test(gsmNumber)
+        || typeof address !== 'string' || address.trim().length < 5 || address.length > 250
+        || typeof city !== 'string' || !city.trim() || city.length > 60) return res.status(400).json({error:'Fatura bilgilerini kontrol edin.'});
+
+    let reserved;
     try {
-        const order = (await query('SELECT completed_at,mode FROM iyzico_checkout_orders WHERE id=$1 AND user_id=$2', [req.params.id,req.user.id])).rows[0];
-        if (!order) return res.sendStatus(404);
-        res.set('Cache-Control', 'no-store').json({completed: Boolean(order.completed_at), sandbox: order.mode === 'sandbox'});
+        const user = (await query('SELECT id,email,first_name,last_name FROM users WHERE id=$1 AND is_active=true',[req.user.id])).rows[0];
+        if (!user) return res.sendStatus(401);
+        if (!user.first_name?.trim() || !user.last_name?.trim()) return res.status(422).json({error:'Profilinize ad ve soyad bilgisi ekleyin.'});
+        const existing = (await query('SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL',[user.id,config.mode])).rows[0];
+        if (existing) {
+            const current = await settle(config,existing);
+            if (!current.closed_at && (current.reference_code || new Date(current.checkout_expires_at) > new Date())) {
+                return res.status(409).json({error:'Devam eden bir aboneliğiniz veya ödeme oturumunuz var.'});
+            }
+            if (!current.reference_code) await query('UPDATE iyzico_memberships SET closed_at=NOW() WHERE id=$1 AND reference_code IS NULL AND checkout_expires_at<=NOW()',[current.id]);
+        }
+        const settings = (await query("SELECT p.id,s.value FROM subscription_plans p JOIN settings s ON s.key='monthly_price' WHERE LOWER(p.name)='premium' AND p.is_active=true ORDER BY p.created_at,p.id LIMIT 1")).rows[0];
+        const price = iyzico.amount(settings?.value);
+        const plan = await iyzico.request(config,'/v2/subscription/pricing-plans/'+config.pricingCode);
+        if (!price || Number(price)<=0 || plan.status!=='success' || !validPlan(plan.data,config.pricingCode,price)) {
+            return res.status(503).json({error:'iyzico aylık planı Premium fiyatıyla eşleşmiyor.'});
+        }
+        const id = randomUUID();
+        const inserted = await query(`INSERT INTO iyzico_memberships(id,user_id,plan_id,pricing_code,amount,mode,checkout_expires_at)
+            VALUES($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '1 hour') ON CONFLICT DO NOTHING RETURNING id`,[id,user.id,settings.id,config.pricingCode,price,config.mode]);
+        if (!inserted.rowCount) return res.status(409).json({error:'Devam eden bir ödeme oturumunuz var.'});
+        reserved = id;
+        const billingAddress={contactName:user.first_name+' '+user.last_name,city:city.trim(),country:'Turkey',address:address.trim()};
+        const result=await iyzico.request(config,checkout+'initialize',{
+            locale:'tr',conversationId:id,callbackUrl:config.callbackUrl,pricingPlanReferenceCode:config.pricingCode,
+            subscriptionInitialStatus:'ACTIVE',customer:{name:user.first_name,surname:user.last_name,email:user.email,
+                identityNumber,gsmNumber,billingAddress,shippingAddress:billingAddress}
+        });
+        if(result.status!=='success'||result.conversationId!==id||typeof result.token!=='string'||!tokenPattern.test(result.token)
+            ||typeof result.checkoutFormContent!=='string'||!result.checkoutFormContent) throw new Error('Checkout initialization failed');
+        const duration=Number(result.tokenExpireTime);
+        await query('UPDATE iyzico_memberships SET token=$2,checkout_expires_at=NOW()+make_interval(secs=>$3) WHERE id=$1',
+            [id,result.token,Number.isFinite(duration)&&duration>0?duration:3600]);
+        reserved = null;
+        return res.set('Cache-Control','no-store').json({html:result.checkoutFormContent,orderId:id});
     } catch {
-        res.sendStatus(503);
+        if(reserved) await query('UPDATE iyzico_memberships SET closed_at=NOW() WHERE id=$1 AND token IS NULL',[reserved]).catch(()=>{});
+        return res.status(502).json({error:'iyzico abonelik formu şu anda başlatılamadı.'});
     }
 });
 
-const notificationMiddleware = [rateLimit({windowMs: 60000, limit: 90}), express.json({limit:'8kb'}), express.urlencoded({extended:false, limit:'8kb'})];
-notifications.post('/callback', notificationMiddleware, async (req, res) => {
+function validPlan(plan, code, price) {
+    return plan?.referenceCode===code && plan.currencyCode==='TRY' && plan.paymentInterval==='MONTHLY'
+        && plan.paymentIntervalCount===1 && plan.planPaymentType==='RECURRING' && plan.status==='ACTIVE'
+        && Number(plan.trialPeriodDays || 0)===0 && Number(plan.recurrenceCount || 0)===0 && iyzico.amount(plan.price)===price;
+}
+
+router.get('/orders/:id',authMiddleware,async(req,res)=>{
+    if(!uuid.test(req.params.id))return res.sendStatus(404);
+    try {
+        const row=(await query('SELECT mode,paid_until FROM iyzico_memberships WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id])).rows[0];
+        if(!row)return res.sendStatus(404);
+        return res.set('Cache-Control','no-store').json({completed:Boolean(row.paid_until),sandbox:row.mode==='sandbox'});
+    } catch {return res.sendStatus(503);}
+});
+
+async function cancelMembership(userId, reference) {
+    const config=iyzico.getConfig();
+    if(config?.mode!=='live')throw new Error('iyzico live mode not configured');
+    const row=(await query(`SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND reference_code IS NOT NULL
+        AND ($3::uuid IS NULL OR reference_code=$3) ORDER BY closed_at NULLS FIRST,checkout_expires_at DESC LIMIT 1`,[userId,config.mode,reference||null])).rows[0];
+    if(!row)return false;
+    if(row.closed_at)return true;
+    const response=await iyzico.request(config,subscriptions+row.reference_code+'/cancel',{});
+    if(response.status!=='success'){
+        const detail=await providerDetail(config,row.reference_code);
+        if(!terminal.includes(detail.subscriptionStatus))throw new Error('Cancellation not confirmed');
+    }
+    const client=await pool.connect();
+    try {
+        await client.query('BEGIN');
+        await client.query("UPDATE iyzico_memberships SET provider_status='CANCELED',closed_at=COALESCE(closed_at,NOW()) WHERE id=$1",[row.id]);
+        if(config.mode==='live')await client.query("UPDATE subscriptions SET auto_renew=false,cancelled_at=COALESCE(cancelled_at,NOW()) WHERE user_id=$1 AND provider='iyzico' AND provider_subscription_id=$2",[userId,row.reference_code]);
+        await client.query('COMMIT');
+    } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
+    return true;
+}
+
+const parseNotification=[rateLimit({windowMs:60000,limit:90}),express.json({limit:'8kb'}),express.urlencoded({extended:false,limit:'8kb'})];
+notifications.post('/callback',parseNotification,async(req,res)=>{
     res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
+    const config=configuration();
+    const token=req.body?.token;
+    if(!config||typeof token!=='string'||!tokenPattern.test(token))return res.sendStatus(404);
     try {
-        const order = await settle(iyzico.getConfig(), req.body?.token);
-        if (!order) return res.sendStatus(404);
-        return res.redirect(303, '/?paymentOrder=' + order.id);
-    } catch {
-        return res.status(503).send('Ödeme sonucu şu anda doğrulanamadı. Lütfen bu sayfayı daha sonra tekrar deneyin.');
-    }
+        const row=(await query('SELECT * FROM iyzico_memberships WHERE token=$1 AND mode=$2',[token,config.mode])).rows[0];
+        if(!row)return res.sendStatus(404);
+        await settle(config,row);
+        const destination=new URL(config.callbackUrl).origin;
+        return res.type('html').send('<!doctype html><meta charset="utf-8"><p>Ödeme sonucu kaydedildi.</p><script>if(parent!==window)parent.postMessage({iyzicoOrder:'+JSON.stringify(row.id)+'},'+JSON.stringify(destination)+');else location.replace("/?paymentOrder='+row.id+'");</script>');
+    } catch{return res.status(503).send('Abonelik sonucu şu anda doğrulanamadı.');}
 });
 
-notifications.post('/webhook', notificationMiddleware, async (req, res) => {
-    const config = iyzico.getConfig();
-    if (!config) return res.sendStatus(503);
-    const {iyziEventType,iyziPaymentId,token,paymentConversationId,status} = req.body || {};
-    if (!iyzico.verifyWebhook(config.secret, req.get('X-IYZ-SIGNATURE-V3'), [iyziEventType,iyziPaymentId,token,paymentConversationId,status])) return res.sendStatus(401);
-    if (!['CHECKOUT_FORM_AUTH','CHECKOUTFORM_AUTH'].includes(iyziEventType) || status !== 'SUCCESS') return res.sendStatus(204);
-    if (typeof paymentConversationId !== 'string' || !uuid.test(paymentConversationId)) return res.sendStatus(400);
+notifications.post('/webhook',parseNotification,async(req,res)=>{
+    const config=configuration();
+    if(!config)return res.sendStatus(503);
+    const {iyziEventType,orderReferenceCode,subscriptionReferenceCode,customerReferenceCode}=req.body||{};
+    if(!iyzico.verifyWebhook(config.secret,req.get('X-IYZ-SIGNATURE-V3'),[config.merchant,iyziEventType,subscriptionReferenceCode,orderReferenceCode,customerReferenceCode]))return res.sendStatus(401);
+    if(!['subscription.order.success','subscription.order.failure'].includes(iyziEventType))return res.sendStatus(204);
+    if(![subscriptionReferenceCode,customerReferenceCode,orderReferenceCode].every(value=>uuid.test(value||'')))return res.sendStatus(400);
     try {
-        const order = await settle(config, token, paymentConversationId);
-        return res.sendStatus(!order ? 404 : order.completed_at ? 204 : 503);
-    } catch {
-        return res.sendStatus(503);
-    }
+        const row=(await query('SELECT * FROM iyzico_memberships WHERE reference_code=$1 AND customer_code=$2 AND mode=$3',[subscriptionReferenceCode,customerReferenceCode,config.mode])).rows[0];
+        if(!row)return res.sendStatus(503);
+        const detail=await providerDetail(config,row.reference_code);
+        if(iyziEventType==='subscription.order.success'&&!successfulPeriods(detail,row).some(item=>item.referenceCode===orderReferenceCode))return res.sendStatus(503);
+        await sync(config,row,detail);
+        return res.sendStatus(204);
+    } catch{return res.sendStatus(503);}
 });
 
-module.exports = {router, notifications};
+module.exports={router,notifications,cancelMembership,validPlan,successfulPeriods};

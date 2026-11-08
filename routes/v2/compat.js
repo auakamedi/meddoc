@@ -1098,6 +1098,7 @@ router.get('/me', async (req, res) => {
         `, [user.id]);
         const hasActiveSubscription = subCheck.rows.length > 0;
         const activeSub = subCheck.rows[0] || null;
+        const recurring = await query("SELECT 1 FROM iyzico_memberships WHERE user_id=$1 AND mode='live' AND reference_code IS NOT NULL AND closed_at IS NULL", [user.id]);
 
         // Subscription details for frontend
         let subscription_started_at = null;
@@ -1127,7 +1128,7 @@ router.get('/me', async (req, res) => {
         const settingsResult = await query("SELECT value FROM settings WHERE key = 'trial_seconds'").catch(() => ({ rows: [] }));
         const trialSeconds = parseInt(settingsResult.rows[0]?.value || 600);
 
-        res.json({ user, hasActiveSubscription, trialSeconds, todayUsage, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
+        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, trialSeconds, todayUsage, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
         res.status(401).json({ error: 'Ge\u00e7ersiz token' });
@@ -1141,6 +1142,13 @@ router.post('/subscription/cancel', async (req, res) => {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
+
+        const recurring = await query("SELECT reference_code FROM iyzico_memberships WHERE user_id=$1 AND mode='live' AND reference_code IS NOT NULL AND closed_at IS NULL", [decoded.id]);
+        if (recurring.rows.length) {
+            const {cancelMembership} = require('./payment');
+            await cancelMembership(decoded.id, recurring.rows[0].reference_code);
+            return res.json({success:true,message:'Otomatik yenileme durduruldu. Premium erişiminiz ödenen dönemin sonuna kadar devam edecek.'});
+        }
 
         const subResult = await query(`
             SELECT id, provider, auto_renew

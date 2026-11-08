@@ -1421,7 +1421,7 @@
     </div>
     <div class="modal-overlay" id="upgradeModal">
         <div class="glass-modal"
-            style="background:rgba(20,25,40,0.95);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:32px;width:90%;max-width:480px;box-shadow:0 20px 40px rgba(0,0,0,0.5);position:relative;text-align:center">
+            style="background:rgba(20,25,40,0.95);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:32px;width:90%;max-width:480px;max-height:92vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,0.5);position:relative;text-align:center">
             <div style="font-size:48px;margin-bottom:16px;line-height:1">
                 <i class="bi bi-hourglass-split" aria-hidden="true"></i>
             </div>
@@ -1448,7 +1448,7 @@
 
             <p id="premiumPaymentNotice" role="status" style="color:var(--text-muted);margin:0 0 12px">Premium satın alma geçici olarak kullanılamıyor.</p>
             <form id="premiumPaymentForm" hidden style="text-align:left">
-                <p style="color:var(--text-muted);font-size:13px">1 aylık Premium erişimi. Otomatik yenileme yoktur. Aşağıdaki fatura bilgileri ödeme için iyzico'ya gönderilir. Kart bilgilerinizi iyzico'nun güvenli ödeme sayfasına girersiniz.</p>
+                <p style="color:var(--text-muted);font-size:13px">Premium aboneliği aylık olarak otomatik yenilenir. Hesabınızdan otomatik yenilemeyi istediğiniz zaman durdurabilirsiniz. Aşağıdaki fatura bilgileri ödeme için iyzico'ya gönderilir. Kart bilgilerinizi iyzico'nun ödeme formuna girersiniz.</p>
                 <label style="display:block;margin-bottom:8px">T.C. kimlik numarası
                     <input class="form-control" name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required>
                 </label>
@@ -1463,6 +1463,7 @@
                 </label>
                 <button type="submit" class="btn-primary-custom" style="width:100%">iyzico ile öde</button>
             </form>
+            <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" hidden style="width:100%;height:65vh;border:0;background:#fff"></iframe>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
             </button>
@@ -1608,7 +1609,8 @@
             if (!(me.hasActiveSubscription && me.subscription_end_date)) {
                 premiumDaysRow.style.display = 'none';
                 premiumStartRow.style.display = 'none';
-                premiumCancelRow.style.display = 'none';
+                premiumCancelRow.style.display = me.subscription_auto_renews ? 'block' : 'none';
+                if (me.subscription_auto_renews) cancelInfo.innerHTML = '<button class="btn-ghost" onclick="cancelSubscription()">Otomatik yenilemeyi durdur</button>';
                 return;
             }
 
@@ -1633,15 +1635,15 @@
                    </button>`
                 : '';
 
-            if (me.subscription_user_cancelled) {
+            if (!me.subscription_auto_renews && (me.subscription_user_cancelled || me.subscription_cancelled)) {
                 cancelInfo.innerHTML = `<div style="background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.3);border-radius:12px;padding:12px 16px;font-size:13px">
                     <i class="bi bi-info-circle" style="color:var(--warning);margin-right:6px"></i>
                     Aboneli\u011finiz iptal edildi. Eri\u015fiminiz <strong>${endDate.toLocaleDateString('tr-TR')}</strong> tarihine kadar devam edecek; sonras\u0131nda yenilenmeyecek ve tekrar \u00fccret al\u0131nmayacak.
-                    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+                    ${me.subscription_provider === 'iyzico' ? '' : `<div style="display:flex;justify-content:flex-end;margin-top:12px">
                         <button class="btn-ghost" onclick="resumeSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--success);border-color:rgba(6,214,160,0.35)">
                             <i class="bi bi-arrow-counterclockwise" style="margin-right:4px"></i>\u0130ptali Geri Al
                         </button>
-                    </div>
+                    </div>`}
                 </div>`;
             } else {
                 cancelInfo.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between">
@@ -3586,6 +3588,12 @@
         function setupPremiumPayment() {
             const form = document.getElementById('premiumPaymentForm');
             const notice = document.getElementById('premiumPaymentNotice');
+            const frame = document.getElementById('premiumCheckoutFrame');
+            let expectedOrder;
+            window.addEventListener('message', event => {
+                if (event.source !== frame.contentWindow || !expectedOrder || event.data?.iyzicoOrder !== expectedOrder) return;
+                window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
+            });
             API('/api/payment/iyzico/availability').then(({enabled}) => {
                 form.hidden = !enabled;
                 notice.hidden = enabled;
@@ -3597,9 +3605,12 @@
                 try {
                     const payload = Object.fromEntries(new FormData(form));
                     const result = await API('/api/payment/iyzico/initialize', {method:'POST', body:JSON.stringify(payload)});
-                    if (!result.url) throw new Error('Ödeme formu açılamadı.');
+                    if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
+                    expectedOrder = result.orderId;
                     form.reset();
-                    window.location.assign(result.url);
+                    form.hidden = true;
+                    frame.srcdoc = '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="iyzipay-checkout-form" class="responsive"></div>' + result.html + '</body></html>';
+                    frame.hidden = false;
                 } catch (error) {
                     showToast(error.message, 'warning');
                 } finally {

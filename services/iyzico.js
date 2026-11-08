@@ -27,10 +27,10 @@ function authorization(config, path, body, nonce) {
 }
 
 async function request(config, path, data) {
-    const body = JSON.stringify(data);
+    const body = data === undefined ? '' : JSON.stringify(data);
     const nonce = Date.now() + randomBytes(16).toString('hex');
     const response = await fetch(config.origin + path, {
-        method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(15000),
+        method: body ? 'POST' : 'GET', body: body || undefined, redirect: 'error', signal: AbortSignal.timeout(15000),
         headers: {'Content-Type': 'application/json', Authorization: authorization(config, path, body, nonce), 'x-iyzi-rnd': nonce}
     });
     if (!response.ok) throw new Error('iyzico HTTP ' + response.status);

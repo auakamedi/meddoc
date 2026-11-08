@@ -391,3 +391,26 @@ CREATE TABLE IF NOT EXISTS iyzico_checkout_orders (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at TIMESTAMPTZ
 );
+
+CREATE TABLE IF NOT EXISTS iyzico_memberships (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id UUID NOT NULL REFERENCES subscription_plans(id),
+    pricing_code UUID NOT NULL,
+    amount DECIMAL(10,2) NOT NULL CHECK (amount > 0),
+    mode VARCHAR(10) NOT NULL CHECK (mode IN ('sandbox','live')),
+    token VARCHAR(255) UNIQUE,
+    reference_code UUID UNIQUE,
+    customer_code UUID,
+    provider_status TEXT,
+    paid_until TIMESTAMPTZ,
+    checkout_expires_at TIMESTAMPTZ NOT NULL,
+    closed_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS iyzico_memberships_one_open
+    ON iyzico_memberships(user_id,mode) WHERE closed_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS iyzico_membership_orders (
+    reference_code UUID PRIMARY KEY,
+    membership_id UUID NOT NULL REFERENCES iyzico_memberships(id) ON DELETE CASCADE
+);

@@ -37,3 +37,15 @@ test('checkout redirects are restricted to the matching iyzico HTTPS origin', ()
     assert.equal(iyzico.checkoutUrl('https://cpp.iyzipay.com.evil.invalid/','live'),null);
     assert.equal(iyzico.checkoutUrl('http://cpp.iyzipay.com/','live'),null);
 });
+
+test('recurring plan and paid periods reject wrong intervals, prices and failed orders', () => {
+    const {validPlan,successfulPeriods}=require('../routes/v2/payment');
+    const plan={referenceCode:order.id,currencyCode:'TRY',price:49.9,paymentInterval:'MONTHLY',paymentIntervalCount:1,
+        planPaymentType:'RECURRING',status:'ACTIVE',trialPeriodDays:0,recurrenceCount:null};
+    assert.equal(validPlan(plan,order.id,'49.90'),true);
+    for(const patch of [{paymentInterval:'WEEKLY'},{price:50},{recurrenceCount:12},{trialPeriodDays:7}])
+        assert.equal(validPlan({...plan,...patch},order.id,'49.90'),false);
+    const paid={referenceCode:order.id,orderStatus:'SUCCESS',currencyCode:'TRY',price:49.9,startPeriod:1700000000000,endPeriod:1702600000000};
+    const orders=[paid,{...paid,orderStatus:'FAILED',endPeriod:1705300000000},{...paid,price:1},{...paid,currencyCode:'USD'}];
+    assert.deepEqual(successfulPeriods({orders},order),[paid]);
+});
