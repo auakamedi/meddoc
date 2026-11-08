@@ -2762,6 +2762,34 @@
             }
         }
 
+        function formatExamCardHeading(exam, typeLabel) {
+            const sourceTitle = String(exam.title || '').trim();
+            const yearLabel = String(exam.exam_year_label || exam.year || '').trim();
+            const rangePattern = /\b(20\d{2})(?:\s*[-–—/]\s*(20\d{2}|\d{2})|\s+(20\d{2}))\b/g;
+            const ranges = [...yearLabel.matchAll(rangePattern), ...sourceTitle.matchAll(rangePattern)];
+            const range = ranges.find(match => {
+                const end = match[2] || match[3];
+                return Number(end.length === 2 ? '20' + end : end) === Number(match[1]) + 1;
+            });
+            const year = range
+                ? range[1] + '–' + (range[2] || range[3]).padStart(4, '20')
+                : (yearLabel.match(/^20\d{2}$/) || sourceTitle.match(/^20\d{2}\b/) || [])[0];
+            let title = sourceTitle;
+            if (range) {
+                title = title.replace(rangePattern, (text, start, separatedEnd, spacedEnd) => {
+                    const end = (separatedEnd || spacedEnd).padStart(4, '20');
+                    return start + '–' + end === year ? ' ' : text;
+                });
+            }
+            if (year) {
+                const startYear = year.slice(0, 4);
+                title = title.replace(new RegExp('^' + startYear + '\\b[\\s:–—-]*'), '');
+            }
+            title = title.replace(/\s+/g, ' ').trim() || typeLabel + ' Sınavı';
+            title = title.replace(/\p{L}/u, letter => letter.toLocaleUpperCase('tr-TR'));
+            return { title, year };
+        }
+
         function renderExamCards() {
             let filtered = allExams;
             if (activeTypeFilter !== 'all') {
@@ -2785,30 +2813,18 @@
                 const typeLabel = displayExamType(typeName);
                 const tc = typeColors[typeName] || typeColors[typeLabel] || { bg: 'rgba(67,97,238,0.15)', color: '#4361ee' };
 
-                let y = e.exam_year_label || e.year || '';
-                if (y.toLowerCase() === 'bilinmiyor') y = '';
-                else if (y.includes('-')) {
-                    const parts = y.split('-').map(s => s.trim());
-                    if (parts.length === 2 && /^\d{4}$/.test(parts[0]) && /^\d{4}$/.test(parts[1])) {
-                        const y1 = parseInt(parts[0], 10);
-                        const y2 = parseInt(parts[1], 10);
-                        y = Math.min(y1, y2) + '-' + Math.max(y1, y2);
-                    }
-                }
-
-                let t = e.course_year_label || e.term || ''; if (t.toLowerCase() === 'bilinmiyor') t = '';
-                // Format: "YYYY-YYYY Tur Sinavi"
-                const title = e.title || (y ? `${y}${t ? ' ' + t : ''} ${typeLabel} Sinavi` : `${t ? t + ' ' : ''}${typeLabel} Sinavi`);
+                const { title, year } = formatExamCardHeading(e, typeLabel);
 
                 return `<div class="col-6 col-md-3" style="display:flex">
                     <div class="card-custom" data-exam-id="${e.id}" role="button" tabindex="0" onclick="startExamQuiz('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();startExamQuiz('${e.id}')}" style="animation-delay:${i * 0.03}s;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;touch-action:pan-y;">
                         <div class="card-body-custom" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;">
-                            <div style="display:flex;justify-content:flex-end;width:100%;margin-bottom:8px">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;width:100%;margin-bottom:8px">
+                                <span style="font-size:10px;font-weight:700;color:var(--text-muted);text-align:left;overflow-wrap:anywhere">${year ? escapeHtml(year) : 'Yıl belirtilmemiş'}</span>
                                 ${getFavoriteButtonMarkup({ active: isExamFavorite(e.id), compact: true, onclick: `event.stopPropagation();toggleExamFavorite('${e.id}')` })}
                             </div>
                             <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg, ${bc}44, ${bc}11);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;box-shadow:inset 0 0 0 1px ${bc}33">${icon}</div>
                             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${e.course_name}</div>
-                            <div style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:16px">${title}</div>
+                            <div title="${escapeHtml(title)}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:16px;overflow-wrap:anywhere">${escapeHtml(title)}</div>
                             <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                 <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:${tc.bg};color:${tc.color};box-shadow:0 2px 8px ${tc.bg}">${typeLabel}</span>
                                 <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.08);color:var(--text-muted);border:1px solid rgba(255,255,255,0.05)">${Number(e.question_count)>0 ? e.question_count+' Soru' : 'Sorular hazırlanıyor'}</span>
