@@ -48,17 +48,11 @@ function sameOriginMatchesRequest(req, candidate) {
 app.use(compression());
 
 app.use(express.json({
-    limit: '200mb',
-    verify: (req, res, buf) => {
-        req.rawBody = buf.toString('utf8');
-    }
+    limit: '200mb'
 }));
 app.use(express.urlencoded({
     extended: true,
-    limit: '200mb',
-    verify: (req, res, buf) => {
-        req.rawBody = buf.toString('utf8');
-    }
+    limit: '200mb'
 }));
 
 app.use(helmet({
@@ -69,13 +63,13 @@ app.use(helmet({
             objectSrc: ["'none'"],
             frameAncestors: ["'none'"],
             formAction: ["'self'"],
-            scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://app.lemonsqueezy.com', 'https://www.googletagmanager.com'],
+            scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://www.googletagmanager.com'],
             scriptSrcAttr: ["'unsafe-inline'"],
             styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'],
             fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com'],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https://api.lemonsqueezy.com', 'https://app.lemonsqueezy.com', 'https://*.google-analytics.com', 'https://analytics.google.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
-            frameSrc: ["'self'", 'https://app.lemonsqueezy.com'],
+            connectSrc: ["'self'", 'https://*.google-analytics.com', 'https://analytics.google.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
+            frameSrc: ["'self'"],
             manifestSrc: ["'self'"],
             workerSrc: ["'self'", 'blob:'],
             upgradeInsecureRequests: config.isProduction ? [] : undefined
@@ -131,8 +125,7 @@ app.use((req, res, next) => {
 
 app.use((req, res, next) => {
     const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
-    const isWebhook = req.path === '/api/payment/webhook';
-    if (!isMutation || isWebhook || !req.path.startsWith('/api/')) {
+    if (!isMutation || !req.path.startsWith('/api/')) {
         return next();
     }
 

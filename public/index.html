@@ -1446,10 +1446,7 @@
                 <div style="font-size:32px;font-weight:900;color:#fff;margin:4px 0" id="pwPrice">&#8378;49.99</div>
             </div>
 
-            <button class="btn-primary-custom" id="upgradePayBtn"
-                style="width:100%;padding:14px;font-size:16px;background:linear-gradient(135deg,#00c6ff,#0072ff);box-shadow:0 6px 16px rgba(0,198,255,0.4);border:none;color:#fff;font-weight:800;border-radius:12px;transition:all 0.3s ease;">
-                <i class="bi bi-stars"></i> Premium'a Ge&ccedil;
-            </button>
+            <p role="status" style="color:var(--text-muted);margin:0 0 12px">Premium sat&#305;n alma ge&ccedil;ici olarak kullan&#305;lam&#305;yor.</p>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
             </button>
@@ -1462,7 +1459,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="https://app.lemonsqueezy.com/js/lemon.js" defer></script>
     <script>
         function revealPage() {
             document.documentElement.removeAttribute('data-preboot');
@@ -2403,20 +2399,6 @@
                 document.getElementById('settingsEmail').textContent = me.user.email;
                 document.getElementById('settingsDate').textContent = new Date(me.user.created_at).toLocaleDateString('tr-TR');
 
-                // Check URL for payment callback
-                const currentUrl = new URL(window.location.href);
-                if (currentUrl.searchParams.get('checkout') === 'success' || window.location.hash.includes('status=success')) {
-                    showToast('\u00d6deme al\u0131nd\u0131. Premium aktivasyonu birka\u00e7 saniye i\u00e7inde tamamlanacak.', 'success');
-                    currentUrl.searchParams.delete('checkout');
-                    history.replaceState({}, '', currentUrl.pathname + (currentUrl.searchParams.toString() ? '?' + currentUrl.searchParams.toString() : '') + (window.location.hash.includes('status=success') ? '' : window.location.hash));
-                    await waitForPremiumActivation();
-                    if (window.location.hash.includes('status=success')) window.location.hash = '';
-                } else if (window.location.hash.includes('status=error')) {
-                    showToast('\u00d6deme ba\u015far\u0131s\u0131z oldu.', 'danger');
-                    window.location.hash = '';
-                }
-
-                document.getElementById('upgradePayBtn')?.addEventListener('click', initPremiumCheckout);
                 document.getElementById('closeModalBtn')?.addEventListener('click', closeUpgradeModal);
                 document.getElementById('changePwdBtn')?.addEventListener('click', changePassword);
                 document.getElementById('submitFeedbackBtn')?.addEventListener('click', submitFeedback);
@@ -3581,95 +3563,6 @@
                 }
             } catch (e) {
                 console.error('Feedback threads error:', e);
-            }
-        }
-
-        async function waitForPremiumActivation(maxAttempts = 10, delayMs = 2500) {
-            for (let attempt = 0; attempt < maxAttempts; attempt++) {
-                try {
-                    const me = await API('/api/me', { noModal: true });
-                    if (me.hasActiveSubscription) {
-                        showToast('Premium hesab\u0131n\u0131z aktif edildi.', 'success');
-                        setTimeout(() => window.location.reload(), 800);
-                        return true;
-                    }
-                } catch (e) {
-                    // Ignore transient polling errors and keep waiting for webhook sync.
-                }
-                await new Promise(resolve => setTimeout(resolve, delayMs));
-            }
-            showToast('\u00d6deme al\u0131nd\u0131. Premium aktivasyonu hala bekleniyor, sayfay\u0131 biraz sonra yenileyin.', 'warning');
-            return false;
-        }
-
-        // ---- LEMON SQUEEZY CHECKOUT ----
-
-        async function initPremiumCheckout() {
-            const btn = document.getElementById('upgradePayBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Y\u00fckleniyor...';
-            try {
-                const res = await API('/api/payment/initialize', { method: 'POST' });
-                if (!res.checkoutUrl) throw new Error(res.details || 'Checkout URL al\u0131namad\u0131.');
-
-                if (window.LemonSqueezy?.Url?.Open) {
-                    window.LemonSqueezy.Url.Open(res.checkoutUrl);
-                } else {
-                    window.location.href = res.checkoutUrl;
-                    return;
-                }
-            } catch (e) {
-                showToast('\u00d6deme ba\u015flat\u0131lamad\u0131: ' + e.message, 'danger');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Ge&ccedil;';
-            }
-        }
-
-        // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ QUIZ: Block on expired Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-        async function initPremiumCheckout() {
-            const btn = document.getElementById('upgradePayBtn');
-            const authToken = localStorage.getItem('token');
-
-            if (!authToken) {
-                showToast('Premium satin almak icin once giris yapmalisiniz.', 'warning');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Y\u00fckleniyor...';
-            try {
-                // Keep the user on the page if checkout auth fails instead of forcing a login redirect.
-                const response = await fetch('/api/payment/initialize', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + authToken,
-                        'Content-Type': 'application/json'
-                    }
-                });
-                const res = await response.json().catch(() => ({}));
-
-                if (response.status === 401) {
-                    throw new Error('Oturum dogrulanamadi. Sayfayi yenileyip tekrar deneyin.');
-                }
-
-                if (!response.ok) {
-                    throw new Error(res.details || res.error || 'Checkout URL alinamadi.');
-                }
-
-                if (!res.checkoutUrl) throw new Error(res.details || 'Checkout URL alinamadi.');
-
-                if (window.LemonSqueezy?.Url?.Open) {
-                    window.LemonSqueezy.Url.Open(res.checkoutUrl);
-                } else {
-                    window.location.href = res.checkoutUrl;
-                    return;
-                }
-            } catch (e) {
-                showToast('Odeme baslatilamadi: ' + e.message, 'danger');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-stars"></i> Premium\'a Ge&ccedil;';
             }
         }
 
