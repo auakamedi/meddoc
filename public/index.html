@@ -2629,7 +2629,11 @@
             'Vize': 'Vize',
             'Final': 'Final',
             'Butunleme': 'B\u00fct\u00fcnleme',
-            'Deneme': 'Deneme'
+            'Deneme': 'Deneme',
+            'Mezuniyet': 'Mezuniyet',
+            'TekDers': 'Tek / Üç Ders',
+            'YazOkulu': 'Yaz Okulu',
+            'Diger': 'Diğer'
         };
         const examIcons = ['\ud83d\udcc4', '\ud83d\udccb', '\ud83d\udd2c', '\ud83d\udccf', '\ud83d\udcca', '\ud83e\uddea', '\ud83d\udcda', '\ud83d\udd16', '\ud83c\udfaf', '\ud83d\udca1'];
         const EXAMS_CACHE_KEY = 'meddoc_exams_cache_v1';
@@ -2670,6 +2674,7 @@
                     if (cachedSelect) {
                         cachedSelect.innerHTML = '<option value="">T\u00fcm Dersleri G\u00f6ster</option>' + cachedCourses.map(c => `<option value="${c}">${c}</option>`).join('');
                     }
+                    updateExamTypeFilters();
                     renderExamCards();
                 }
             }
@@ -2682,6 +2687,9 @@
                 const courses = [...new Set(allExams.map(e => e.course_name))].sort();
                 const sel = document.getElementById('examCourseFilter');
                 sel.innerHTML = '<option value="">T\u00fcm Dersleri G\u00f6ster</option>' + courses.map(c => `<option value="${c}">${c}</option>`).join('');
+                sel.value = activeCourseFilter;
+                activeCourseFilter = sel.value;
+                updateExamTypeFilters();
                 examsLoaded = true; examsFetchedAt = Date.now();
                 writeCachedExams(departmentId, allExams);
                 renderExamCards();
@@ -2711,19 +2719,47 @@
             renderExamCards();
         }
         function detectExamType(exam) {
-            const rawType = (exam.exam_type || exam.type || '').trim();
-            const rawYear = (exam.exam_year_label || exam.year || '').trim();
-            const rawTerm = (exam.course_year_label || exam.term || '').trim();
-            const c = normalizeExamText(`${rawType} ${rawYear} ${rawTerm} ${exam.title || ''}`);
-            if (c.includes('vize') && !c.includes('vizyon')) return 'Vize';
-            if (c.includes('final')) return 'Final';
-            if (c.includes('butunleme') || c.includes('but')) return 'Butunleme';
-            if (c.includes('deneme')) return 'Deneme';
-            return rawType || 'Deneme';
+            const rawType = normalizeExamText(exam.exam_type || exam.type || '').replace(/_/g, ' ');
+            const title = normalizeExamText(exam.title || '').replace(/\u0131/g, 'i');
+            if (rawType === 'tek ders' || rawType === 'mezuniyet') {
+                return rawType === 'mezuniyet' || /\bmezuniyet\b/.test(title) ? 'Mezuniyet' : 'TekDers';
+            }
+            const types = { vize: 'Vize', final: 'Final', butunleme: 'Butunleme', 'yaz okulu': 'YazOkulu', deneme: 'Deneme' };
+            if (types[rawType]) return types[rawType];
+            if (/\bmezuniyet\b/.test(title)) return 'Mezuniyet';
+            if (/\b(?:tek|uc) ders\b/.test(title)) return 'TekDers';
+            if (/\byaz okulu\b/.test(title)) return 'YazOkulu';
+            if (/\b(?:vize|ara sinav)\b/.test(title)) return 'Vize';
+            if (/\bfinal\b/.test(title)) return 'Final';
+            if (/\b(?:butunleme|but)\b/.test(title)) return 'Butunleme';
+            if (/\b(?:deneme|quiz)\b/.test(title)) return 'Deneme';
+            return 'Diger';
         }
 
         function displayExamType(type) {
             return examTypeLabels[type] || type;
+        }
+
+        function updateExamTypeFilters() {
+            const container = document.getElementById('examTypeFilters');
+            const available = new Set(allExams.map(detectExamType));
+            const extraTypes = Object.keys(examTypeLabels).slice(3).filter(type => available.has(type));
+            container.querySelectorAll('[data-extra-exam-type]').forEach(button => button.remove());
+            for (const type of extraTypes) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'cat-pill';
+                button.dataset.extraExamType = type;
+                button.textContent = displayExamType(type);
+                button.classList.toggle('active', normalizeExamText(type) === activeTypeFilter);
+                button.onclick = () => filterExams(type, button);
+                container.append(button);
+            }
+            if (activeTypeFilter !== 'all' && ![...available].some(type => normalizeExamText(type) === activeTypeFilter)
+                && !['vize', 'final', 'butunleme'].includes(activeTypeFilter)) {
+                activeTypeFilter = 'all';
+                container.querySelector('button').classList.add('active');
+            }
         }
 
         function renderExamCards() {
