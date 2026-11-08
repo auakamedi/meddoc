@@ -582,23 +582,21 @@ router.get('/data/exams', async (req, res) => {
                 c.year_number AS course_year_number,
                 c.semester AS course_semester,
                 c.year_label AS course_year_label,
-                COUNT(q.id) AS question_count
+                e.question_count
             FROM exams e
             JOIN courses c ON c.id = e.course_id
             JOIN departments d ON d.id = c.department_id
-            LEFT JOIN questions q ON q.exam_id = e.id
         `;
-        const groupOrder = `
-            GROUP BY e.id, e.title, e.exam_year_label, e.exam_type, c.name, c.year_number, c.semester, c.year_label
+        const examOrder = `
             ORDER BY c.year_number NULLS LAST, c.semester NULLS LAST, c.name, e.exam_year_start DESC NULLS LAST, e.exam_year_label DESC NULLS LAST, e.exam_type
         `;
 
         if (deptId) {
-            exams = await query(`${baseSelect} WHERE d.id = $1 ${groupOrder}`, [deptId]);
+            exams = await query(`${baseSelect} WHERE d.id = $1 ${examOrder}`, [deptId]);
         } else if (uniId) {
-            exams = await query(`${baseSelect} WHERE d.university_id = $1 ${groupOrder}`, [uniId]);
+            exams = await query(`${baseSelect} WHERE d.university_id = $1 ${examOrder}`, [uniId]);
         } else {
-            exams = await query(`${baseSelect} ${groupOrder}`);
+            exams = await query(`${baseSelect} ${examOrder}`);
         }
 
         res.json(exams.rows.map(buildExamCompatRow));

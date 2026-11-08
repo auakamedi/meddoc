@@ -20,16 +20,26 @@ async function claim(runId, preferredCourse = null) {
         SELECT $2::text branch WHERE $2::text IS NOT NULL AND EXISTS (
             SELECT 1 FROM scrape_tasks t WHERE t.run_id=$1 AND t.status IN ('pending','running') AND t.kind IN ('course','exam','question') AND COALESCE(t.payload->>'parent_id','__unbound')=$2
         )
+    ), active_branches AS (
+        SELECT COALESCE(payload->>'parent_id','__unbound') branch,
+            BOOL_OR(kind='exam' AND status='pending') has_pending_exam
+        FROM scrape_tasks
+        WHERE run_id=$1 AND status IN ('pending','running') AND kind IN ('course','exam','question')
+          AND (SELECT stage FROM phase)=4 AND NOT EXISTS(SELECT 1 FROM preferred)
+        GROUP BY 1
     ), selected_branch AS (
         SELECT branch FROM preferred
         UNION ALL
-        (SELECT COALESCE(c.payload->>'parent_id','__unbound') branch FROM scrape_tasks c
-         WHERE c.run_id=$1 AND c.kind='course' AND NOT EXISTS(SELECT 1 FROM preferred)
-         AND EXISTS(SELECT 1 FROM scrape_tasks t WHERE t.run_id=c.run_id AND t.status IN ('pending','running') AND t.kind IN ('course','exam','question') AND COALESCE(t.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound'))
+        (SELECT a.branch FROM active_branches a
+         JOIN scrape_tasks c ON c.run_id=$1 AND c.kind='course'
+           AND COALESCE(c.payload->>'parent_id','__unbound')=a.branch
          ORDER BY CASE
-             WHEN EXISTS(SELECT 1 FROM scrape_tasks n WHERE n.run_id=c.run_id AND n.kind='exam' AND n.status='pending' AND COALESCE(n.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound'))
-             AND NOT EXISTS(SELECT 1 FROM exams e WHERE e.course_id::text=c.payload->>'parent_id' AND e.question_count>0) THEN 0
-             WHEN EXISTS(SELECT 1 FROM scrape_tasks n WHERE n.run_id=c.run_id AND n.kind='exam' AND n.status='pending' AND COALESCE(n.payload->>'parent_id','__unbound')=COALESCE(c.payload->>'parent_id','__unbound')) THEN 1
+             WHEN a.has_pending_exam AND NOT EXISTS(
+                 SELECT 1 FROM exams e WHERE e.course_id=CASE
+                     WHEN a.branch ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN a.branch::uuid END
+                     AND e.question_count>0
+             ) THEN 0
+             WHEN a.has_pending_exam THEN 1
              WHEN c.status='pending' THEN 2 ELSE 3 END,c.id LIMIT 1)
     ), leaf_stage AS (
         SELECT MIN(CASE z.kind WHEN 'course' THEN 0 WHEN 'exam' THEN 1 WHEN 'question' THEN 2 ELSE 3 END) rank
