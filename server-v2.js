@@ -28,6 +28,8 @@ const corsOptions = config.allowedOrigins.length === 0
         }
     };
 
+const payment = require('./routes/v2/payment');
+app.use('/api/payment/iyzico', payment.notifications);
 app.use(cors(corsOptions));
 
 function isHttpsRequest(req) {
@@ -331,6 +333,7 @@ app.use('/api/v1/auth', require('./routes/v2/auth'));
 app.use('/api/v1/subscription', require('./routes/v2/subscription'));
 app.use('/api/v1/study', require('./routes/v2/study'));
 app.use('/api/v1/admin', require('./routes/v2/admin'));
+app.use('/api/payment/iyzico', payment.router);
 app.use('/api', require('./routes/v2/compat'));
 
 app.use('/admin', (req, res, next) => {

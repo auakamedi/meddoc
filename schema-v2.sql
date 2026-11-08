@@ -378,3 +378,16 @@ UPDATE questions SET source_content=jsonb_set(source_content,'{source_question_i
 WHERE source_content->>'source_question_id' IS NULL AND substring(source_content->>'html' from 'data-id="([0-9]+)"') IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_scrape_documents_hash ON scrape_documents(content_hash) WHERE content_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_scrape_tasks_active_course ON scrape_tasks(run_id,(COALESCE(payload->>'parent_id','__unbound')),id) WHERE status IN ('pending','running') AND kind IN ('course','exam','question');
+
+-- iyzico hosted checkout attempts. Billing identity is sent to iyzico and is not stored here.
+CREATE TABLE IF NOT EXISTS iyzico_checkout_orders (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id UUID NOT NULL REFERENCES subscription_plans(id),
+    amount DECIMAL(10,2) NOT NULL CHECK (amount > 0),
+    mode VARCHAR(10) NOT NULL CHECK (mode IN ('sandbox', 'live')),
+    token VARCHAR(255) UNIQUE,
+    payment_id VARCHAR(100) UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ
+);

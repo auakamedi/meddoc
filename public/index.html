@@ -1446,7 +1446,23 @@
                 <div style="font-size:32px;font-weight:900;color:#fff;margin:4px 0" id="pwPrice">&#8378;49.99</div>
             </div>
 
-            <p role="status" style="color:var(--text-muted);margin:0 0 12px">Premium sat&#305;n alma ge&ccedil;ici olarak kullan&#305;lam&#305;yor.</p>
+            <p id="premiumPaymentNotice" role="status" style="color:var(--text-muted);margin:0 0 12px">Premium satın alma geçici olarak kullanılamıyor.</p>
+            <form id="premiumPaymentForm" hidden style="text-align:left">
+                <p style="color:var(--text-muted);font-size:13px">1 aylık Premium erişimi. Otomatik yenileme yoktur. Aşağıdaki fatura bilgileri ödeme için iyzico'ya gönderilir. Kart bilgilerinizi iyzico'nun güvenli ödeme sayfasına girersiniz.</p>
+                <label style="display:block;margin-bottom:8px">T.C. kimlik numarası
+                    <input class="form-control" name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required>
+                </label>
+                <label style="display:block;margin-bottom:8px">Telefon (+905XXXXXXXXX)
+                    <input class="form-control" name="gsmNumber" type="tel" autocomplete="tel" maxlength="13" placeholder="+905XXXXXXXXX" required>
+                </label>
+                <label style="display:block;margin-bottom:8px">Fatura adresi
+                    <input class="form-control" name="address" autocomplete="street-address" minlength="5" maxlength="250" required>
+                </label>
+                <label style="display:block;margin-bottom:8px">Şehir
+                    <input class="form-control" name="city" autocomplete="address-level2" maxlength="60" required>
+                </label>
+                <button type="submit" class="btn-primary-custom" style="width:100%">iyzico ile öde</button>
+            </form>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
             </button>
@@ -2399,6 +2415,7 @@
                 document.getElementById('settingsEmail').textContent = me.user.email;
                 document.getElementById('settingsDate').textContent = new Date(me.user.created_at).toLocaleDateString('tr-TR');
 
+                setupPremiumPayment();
                 document.getElementById('closeModalBtn')?.addEventListener('click', closeUpgradeModal);
                 document.getElementById('changePwdBtn')?.addEventListener('click', changePassword);
                 document.getElementById('submitFeedbackBtn')?.addEventListener('click', submitFeedback);
@@ -3563,6 +3580,43 @@
                 }
             } catch (e) {
                 console.error('Feedback threads error:', e);
+            }
+        }
+
+        function setupPremiumPayment() {
+            const form = document.getElementById('premiumPaymentForm');
+            const notice = document.getElementById('premiumPaymentNotice');
+            API('/api/payment/iyzico/availability').then(({enabled}) => {
+                form.hidden = !enabled;
+                notice.hidden = enabled;
+            }).catch(() => {});
+            form.onsubmit = async event => {
+                event.preventDefault();
+                const button = form.querySelector('button');
+                button.disabled = true;
+                try {
+                    const payload = Object.fromEntries(new FormData(form));
+                    const result = await API('/api/payment/iyzico/initialize', {method:'POST', body:JSON.stringify(payload)});
+                    if (!result.url) throw new Error('Ödeme formu açılamadı.');
+                    form.reset();
+                    window.location.assign(result.url);
+                } catch (error) {
+                    showToast(error.message, 'warning');
+                } finally {
+                    button.disabled = false;
+                }
+            };
+            const url = new URL(window.location.href);
+            const orderId = url.searchParams.get('paymentOrder');
+            if (orderId) {
+                url.searchParams.delete('paymentOrder');
+                history.replaceState({}, '', url);
+                API('/api/payment/iyzico/orders/' + encodeURIComponent(orderId)).then(order => {
+                    const message = order.completed
+                        ? (order.sandbox ? 'iyzico test ödemesi doğrulandı.' : 'Ödemeniz doğrulandı. Premium erişiminiz güncellendi.')
+                        : 'Ödeme henüz doğrulanmadı. Premium durumunuzu biraz sonra kontrol edin.';
+                    showToast(message, order.completed ? 'success' : 'warning');
+                }).catch(() => {});
             }
         }
 
