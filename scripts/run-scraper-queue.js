@@ -46,7 +46,7 @@ async function runScraperQueue(overrides = {}) {
     }
     async function cached(kind, url, load) {
         const cachedResult = await store.cacheGet(runId, kind, url);
-        if (cachedResult && cachedResult.parser_version === PARSER_VERSION && (!['course','course_candidate'].includes(kind) || cachedResult.discovery_policy==='exact-search-v2')) { summary.cache_hits = (summary.cache_hits || 0) + 1; return cachedResult; }
+        if (cachedResult && cachedResult.parser_version === PARSER_VERSION && (!['course','course_candidate'].includes(kind) || cachedResult.discovery_policy==='exact-search-v3')) { summary.cache_hits = (summary.cache_hits || 0) + 1; return cachedResult; }
         const result = {...await load(),parser_version:PARSER_VERSION};
         await store.cachePut(runId,kind,url,result);
         return result;

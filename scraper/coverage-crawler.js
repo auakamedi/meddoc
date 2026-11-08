@@ -119,7 +119,7 @@ async function crawlCourseComplete(course, { http, sitemapExams = [] }) {
             if(exams.size)break;
         }
     }
-    return { exams: [...exams.values()], pages: seen.size,discovery_policy:'exact-search-v2' };
+    return { exams: [...exams.values()], pages: seen.size,discovery_policy:'exact-search-v3' };
 }
 
 async function crawlExamComplete(exam, { http }) {

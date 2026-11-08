@@ -647,7 +647,7 @@ function isLikelyExamCandidate(course, href, label) {
         const year = normalizeAcademicYear(labelText);
 
         if (candidate.hostname !== courseUrl.hostname) return false;
-        if (!year || type === 'diger') return false;
+        if (type === 'diger' || (!year && !/^\/20\d{2}\/\d{2}\/\d{2}\//.test(candidate.pathname))) return false;
         if (candidate.pathname.includes('/wp-')) return false;
         if (candidate.pathname === courseUrl.pathname) return false;
         return true;
@@ -879,6 +879,7 @@ function parseCoursePage(html, course) {
     }
 
     {
+        const examUrls = new Set(exams.map(exam => exam.exam_url));
         root.find('a').each((_, anchor) => {
             const href = $(anchor).attr('href');
             const label = textOf($(anchor));
@@ -887,7 +888,7 @@ function parseCoursePage(html, course) {
 
             const record = buildUnitQuizRecord(course, href, `${course.course_name} ${label} Quiz`);
             const key = record.exam_url;
-            if (unitSeen.has(key) || seen.has(key)) return;
+            if (unitSeen.has(key) || examUrls.has(key)) return;
             unitSeen.add(key);
             unitQuizzes.push(record);
         });

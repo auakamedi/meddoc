@@ -209,3 +209,16 @@ test('course-page questions are included even when dated exam links also exist',
  const r=await crawlCourseComplete({course_url:url,course_name:'Python',course_slug:'python',year_label:'1. Yıl Güz'},{http:{fetchHtml:async()=>html}});
  assert.equal(r.exams.length,2);assert(r.exams.some(e=>e.exam_url===url));
 });
+
+test('discovers graduation, three-course and abbreviated make-up exam links', async () => {
+    const url = 'https://lolonolo.com/auzef/istatistik/';
+    const root = '/2026/09/11/istatistik-';
+    const html = wrap('<a href="' + root + '2026-mezuniyet-sorulari/">2026 Mezuniyet Sorulari</a>'
+        + '<a href="' + root + 'uc-ders-sorulari/">Uc Ders Sorulari</a>'
+        + '<a href="' + root + '2025-26-but-sorulari/">2025-26 But Sorulari</a>');
+    const result = await crawlCourseComplete({course_url:url, course_name:'Istatistik', course_slug:'istatistik'}, {
+        http:{fetchHtml:async()=>html}
+    });
+    assert.deepEqual(result.exams.map(exam=>exam.exam_type), ['tek_ders', 'tek_ders', 'butunleme']);
+    assert.equal(examStem(url.replace('/auzef/istatistik/', root + 'uc-ders-sorulari/')), 'istatistik');
+});

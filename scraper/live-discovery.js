@@ -128,8 +128,8 @@ function examStem(url) {
     const pathname = new URL(url).pathname;
     if (!/^\/20\d{2}\/\d{2}\/\d{2}\//.test(pathname) && !pathname.startsWith('/wp_quiz/')) return null;
     const slug = decodeURIComponent(pathname.split('/').filter(Boolean).pop());
-    if (!/(?:20\d{2}|vize|final|butunleme|deneme|quiz|unite)/i.test(slug)) return null;
-    return normalizeCourseStem(slug.replace(/-(?:20\d{2}|vize|final|butunleme|deneme|quiz|unite|tek-ders|yaz-okulu).*$/i, ''));
+    if (!/(?:20\d{2}|vize|final|butunleme|but|mezuniyet|uc-ders|tek-ders|yaz-okulu|deneme|quiz|unite)/i.test(slug)) return null;
+    return normalizeCourseStem(slug.replace(/-(?:20\d{2}|vize|final|butunleme|but|mezuniyet|uc-ders|deneme|quiz|unite|tek-ders|yaz-okulu).*$/i, ''));
 }
 
 function normalizeCourseStem(value) {

@@ -43,8 +43,8 @@ function normalizeExamType(value) {
     const text = toAsciiSearchText(value);
     if (text.includes('vize') || text.includes('ara sinav')) return 'vize';
     if (text.includes('final')) return 'final';
-    if (text.includes('butunleme')) return 'butunleme';
-    if (text.includes('tek ders')) return 'tek_ders';
+    if (/\b(?:butunleme|but)\b/.test(text)) return 'butunleme';
+    if (/\b(?:tek ders|uc ders|mezuniyet)\b/.test(text)) return 'tek_ders';
     if (text.includes('yaz okulu')) return 'yaz_okulu';
     return 'diger';
 }
