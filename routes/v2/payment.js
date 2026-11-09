@@ -50,6 +50,7 @@ async function sync(config, membership, detail) {
 
     const periods = successfulPeriods(detail, membership);
     const latest = periods.reduce((best, item) => !best || item.endPeriod > best.endPeriod ? item : best, null);
+    const first = periods.reduce((best, item) => !best || item.startPeriod < best.startPeriod ? item : best, null);
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -59,8 +60,9 @@ async function sync(config, membership, detail) {
         const status = current.closed_at ? current.provider_status : detail.subscriptionStatus;
         const expiry = latest ? new Date(latest.endPeriod) : null;
         const row = (await client.query(`UPDATE iyzico_memberships SET reference_code=$2,customer_code=$3,provider_status=$4,
-            paid_until=GREATEST(paid_until,$5::timestamptz),closed_at=CASE WHEN $6 THEN COALESCE(closed_at,NOW()) ELSE closed_at END
-            WHERE id=$1 RETURNING *`, [membership.id,detail.referenceCode,detail.customerReferenceCode,status,expiry,closed])).rows[0];
+            paid_until=GREATEST(paid_until,$5::timestamptz),closed_at=CASE WHEN $6 THEN COALESCE(closed_at,NOW()) ELSE closed_at END,
+            paid_since=LEAST(paid_since,$7::timestamptz)
+            WHERE id=$1 RETURNING *`, [membership.id,detail.referenceCode,detail.customerReferenceCode,status,expiry,closed,first ? new Date(first.startPeriod) : null])).rows[0];
 
         if (config.mode === 'live') {
             for (const order of periods) {

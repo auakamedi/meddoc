@@ -713,7 +713,7 @@ router.get('/subscriptions', async (req, res) => {
                 UNION ALL
                 SELECT m.id, m.user_id, p.name,
                        CASE WHEN m.paid_until IS NULL AND m.closed_at IS NULL THEN 'pending' ELSE LOWER(m.provider_status) END,
-                       mirror.start_date, m.paid_until,
+                       COALESCE(m.paid_since, mirror.start_date), m.paid_until,
                        m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL
                 FROM iyzico_memberships m JOIN subscription_plans p ON p.id = m.plan_id
                 LEFT JOIN LATERAL (

@@ -403,10 +403,12 @@ CREATE TABLE IF NOT EXISTS iyzico_memberships (
     reference_code UUID UNIQUE,
     customer_code UUID,
     provider_status TEXT,
+    paid_since TIMESTAMPTZ,
     paid_until TIMESTAMPTZ,
     checkout_expires_at TIMESTAMPTZ NOT NULL,
     closed_at TIMESTAMPTZ
 );
+ALTER TABLE iyzico_memberships ADD COLUMN IF NOT EXISTS paid_since TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS iyzico_memberships_one_open
     ON iyzico_memberships(user_id,mode) WHERE closed_at IS NULL;
 

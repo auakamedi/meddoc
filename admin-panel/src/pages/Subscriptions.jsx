@@ -229,8 +229,8 @@ export default function Subscriptions() {
                                         </span>
                                     </div>
                                     <div className="rounded-xl bg-black/20 border border-white/5 px-3 py-3">
-                                        <div className="text-gray-500 text-xs mb-1">BaÅŸlangÄ±Ã§</div>
-                                        <div>{subscription.start_date ? new Date(subscription.start_date).toLocaleDateString('tr-TR') : 'â€”'}</div>
+                                        <div className="text-gray-500 text-xs mb-1">Başlangıç</div>
+                                        <div>{subscription.start_date ? new Date(subscription.start_date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '—'}</div>
                                     </div>
                                     <div className="rounded-xl bg-black/20 border border-white/5 px-3 py-3">
                                         <div className="text-gray-500 text-xs mb-1">BitiÅŸ</div>
@@ -302,7 +302,7 @@ export default function Subscriptions() {
                                             {statusLabel(effectiveStatus)}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-sm text-gray-400">{subscription.start_date ? new Date(subscription.start_date).toLocaleDateString('tr-TR') : '—'}</td>
+                                    <td className="px-6 py-4 text-sm text-gray-400">{subscription.start_date ? new Date(subscription.start_date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '—'}</td>
                                     <td className="px-6 py-4 text-sm text-gray-400">{subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('tr-TR') : '—'}</td>
                                     <td className="px-6 py-4 text-right">
                                         {paymentActions(subscription)}
