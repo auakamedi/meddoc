@@ -33,7 +33,15 @@ async function request(config, path, data) {
         method: body ? 'POST' : 'GET', body: body || undefined, redirect: 'error', signal: AbortSignal.timeout(15000),
         headers: {'Content-Type': 'application/json', Authorization: authorization(config, path, body, nonce), 'x-iyzi-rnd': nonce}
     });
-    if (!response.ok) throw new Error('iyzico HTTP ' + response.status);
+    if (!response.ok) {
+        const error = new Error('iyzico HTTP ' + response.status);
+        error.httpStatus = response.status;
+        if (response.status === 422) {
+            const result = await response.json().catch(() => null);
+            if (result?.status === 'failure') error.providerCode = String(result.errorCode ?? '');
+        }
+        throw error;
+    }
     return response.json();
 }
 

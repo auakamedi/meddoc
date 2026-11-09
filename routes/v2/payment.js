@@ -93,7 +93,14 @@ async function sync(config, membership, detail) {
 async function settle(config, membership) {
     if (membership.reference_code) return sync(config,membership,await providerDetail(config,membership.reference_code));
     if (!membership.token) return membership;
-    const result = await iyzico.request(config, checkout + membership.token);
+    let result;
+    try {
+        result = await iyzico.request(config, checkout + membership.token);
+    } catch (error) {
+        // An unfinished checkout has no subscription to synchronize.
+        if (error.httpStatus === 422 && error.providerCode === '201601') return membership;
+        throw error;
+    }
     if (result.status !== 'success' || result.token !== membership.token || !uuid.test(result.data?.referenceCode || '')) return membership;
     if (result.data.pricingPlanReferenceCode !== membership.pricing_code) throw new Error('Checkout plan mismatch');
     return sync(config,membership,await providerDetail(config,result.data.referenceCode));
