@@ -3617,7 +3617,7 @@
                 if (event.source !== frame.contentWindow) return;
                 if (event.origin === checkoutOrigin && event.data?.iyzicoCheckoutLoaded === true) {
                     clearTimeout(checkoutTimer);
-                    notice.hidden = true;
+                    notice.textContent = 'Ödemeyi göndermek için iyzico formundaki abonelik onayını işaretleyin ve açılan cep telefonu alanını doldurun.';
                 }
                 if (event.origin === window.location.origin && expectedOrder && event.data?.iyzicoOrder === expectedOrder) {
                     window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
