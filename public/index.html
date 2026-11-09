@@ -1447,7 +1447,7 @@
                 <div style="font-size:32px;font-weight:900;color:#fff;margin:4px 0" id="pwPrice">&#8378;49.99</div>
             </div>
 
-            <p id="premiumPaymentNotice" role="status" style="color:var(--text-muted);margin:0 0 12px">Premium satın alma geçici olarak kullanılamıyor.</p>
+            <p id="premiumPaymentNotice" role="status" style="color:var(--text-muted);margin:0 0 12px">Ödeme durumu kontrol ediliyor…</p>
             <form id="premiumPaymentForm" hidden style="text-align:left">
                 <p style="color:var(--text-muted);font-size:13px">Premium aboneliği aylık olarak otomatik yenilenir. Hesabınızdan otomatik yenilemeyi istediğiniz zaman durdurabilirsiniz. Aşağıdaki fatura bilgileri ödeme için iyzico'ya gönderilir. Kart bilgilerinizi iyzico'nun ödeme formuna girersiniz.</p>
                 <label style="display:block;margin-bottom:8px">T.C. kimlik numarası
@@ -2418,7 +2418,6 @@
                 document.getElementById('settingsEmail').textContent = me.user.email;
                 document.getElementById('settingsDate').textContent = new Date(me.user.created_at).toLocaleDateString('tr-TR');
 
-                setupPremiumPayment();
                 document.getElementById('closeModalBtn')?.addEventListener('click', closeUpgradeModal);
                 document.getElementById('changePwdBtn')?.addEventListener('click', changePassword);
                 document.getElementById('submitFeedbackBtn')?.addEventListener('click', submitFeedback);
@@ -2571,7 +2570,10 @@
         }
 
         // UPGRADE MODAL
-        function openUpgradeModal() { document.getElementById('upgradeModal').style.display = 'flex'; }
+        function openUpgradeModal() {
+            document.getElementById('upgradeModal').style.display = 'flex';
+            refreshPremiumPayment();
+        }
         function closeUpgradeModal() { document.getElementById('upgradeModal').style.display = 'none'; }
 
         // TIMER
@@ -3586,19 +3588,32 @@
             }
         }
 
-        function setupPremiumPayment() {
+        async function refreshPremiumPayment() {
             const form = document.getElementById('premiumPaymentForm');
             const notice = document.getElementById('premiumPaymentNotice');
+            const frame = document.getElementById('premiumCheckoutFrame');
+            if (!frame.hidden) return;
+            form.hidden = true;
+            notice.hidden = false;
+            notice.textContent = 'Ödeme durumu kontrol ediliyor…';
+            try {
+                const { enabled } = await API('/api/payment/iyzico/availability', { noModal: true });
+                form.hidden = !enabled;
+                notice.hidden = enabled;
+                notice.textContent = 'Premium satış şu anda kapalı. Sandbox testi için yönetici hesabıyla giriş yapın.';
+            } catch {
+                notice.textContent = 'Ödeme durumu alınamadı. Pencereyi kapatıp yeniden açın.';
+            }
+        }
+
+        function setupPremiumPayment() {
+            const form = document.getElementById('premiumPaymentForm');
             const frame = document.getElementById('premiumCheckoutFrame');
             let expectedOrder;
             window.addEventListener('message', event => {
                 if (event.source !== frame.contentWindow || !expectedOrder || event.data?.iyzicoOrder !== expectedOrder) return;
                 window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
             });
-            API('/api/payment/iyzico/availability').then(({enabled}) => {
-                form.hidden = !enabled;
-                notice.hidden = enabled;
-            }).catch(() => {});
             form.onsubmit = async event => {
                 event.preventDefault();
                 const button = form.querySelector('button');
@@ -3654,6 +3669,7 @@
         function logout() { localStorage.clear(); window.location.href = '/login.html'; }
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ GO Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        setupPremiumPayment();
         init();
     </script>
 </body>
