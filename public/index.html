@@ -1625,7 +1625,7 @@
             premiumStartRow.style.display = 'flex';
             premiumCancelRow.style.display = 'block';
             premiumStartDate.textContent = startDate && !Number.isNaN(startDate.getTime())
-                ? startDate.toLocaleDateString('tr-TR')
+                ? startDate.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })
                 : '—';
             updatePremiumDays();
             premiumDaysTimer = setInterval(updatePremiumDays, 60 * 1000);

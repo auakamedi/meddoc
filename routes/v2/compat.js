@@ -1089,12 +1089,15 @@ router.get('/me', async (req, res) => {
         }
 // Subscription check (active and NOT expired)
         const subCheck = await query(`
-            SELECT id, provider, start_date, end_date, auto_renew, cancelled_at, customer_portal_url, update_payment_method_url
-            FROM subscriptions
-            WHERE user_id = $1
-              AND end_date > NOW()
-              AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
-            ORDER BY end_date DESC
+            SELECT s.id, s.provider, COALESCE(m.paid_since, s.start_date) AS start_date, s.end_date,
+                   s.auto_renew, s.cancelled_at, s.customer_portal_url, s.update_payment_method_url
+            FROM subscriptions s
+            LEFT JOIN iyzico_memberships m ON s.provider = 'iyzico' AND m.mode = 'live'
+                AND m.user_id = s.user_id AND m.reference_code::text = s.provider_subscription_id
+            WHERE s.user_id = $1
+              AND s.end_date > NOW()
+              AND COALESCE(LOWER(s.status), 'active') NOT IN ('expired', 'cancelled')
+            ORDER BY s.end_date DESC
             LIMIT 1
         `, [user.id]);
         const activeSub = subCheck.rows[0] || await getSandboxPremium(user.id);
