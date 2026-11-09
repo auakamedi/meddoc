@@ -24,6 +24,8 @@ async function runScraperQueue(overrides = {}) {
     let heartbeat;
     let lastCheckpoint = 0;
     let processed = 0;
+    const browserCheckDelays = overrides.browserCheckDelays ?? [5, 15, 30].map(minutes => minutes * 60_000);
+    let consecutiveBrowserChecks = 0;
     let summary = {};
     const http = overrides.http || createScraperHttpClient({
         minDelayMs: Number(process.env.SCRAPER_REQUEST_DELAY_MS) || 2500, retries: 2, timeoutMs: 25000,
@@ -235,6 +237,7 @@ async function runScraperQueue(overrides = {}) {
             await checkpoint(true);
             try {
                 await processTask(currentTask);
+                consecutiveBrowserChecks = 0;
                 await query("UPDATE scrape_tasks SET status='done',last_error=$2,updated_at=NOW() WHERE id=$1",[currentTask.id,currentTask.warning || null]);
                 if(currentTask.kind!=='exam') await query("UPDATE scrape_issues SET resolved_at=NOW() WHERE resolved_at IS NULL AND (task_id=$1 OR (run_id=$3 AND source_url=$4 AND source_type IN ('exam','question'))) AND (task_id IS DISTINCT FROM $1 OR issue_code<>ALL($2::text[]))",[currentTask.id,currentTask.warning?['IMPORTED_WITH_WARNINGS','SOURCE_NOT_LINKED','COURSE_WITHOUT_EXAMS']:[],runId,currentTask.source_url]);
             } catch (error) {
@@ -248,6 +251,24 @@ async function runScraperQueue(overrides = {}) {
                     summary.pause_reason = classified.message;
                     await query("UPDATE scrape_tasks SET status='pending',attempts=GREATEST(attempts-1,0),last_error=$2,updated_at=NOW() WHERE id=$1",[currentTask.id,summary.pause_reason]);
                     await issue(currentTask,classified.code,summary.pause_reason);
+                    if (classified.code === 'SOURCE_BROWSER_CHECK' && consecutiveBrowserChecks < browserCheckDelays.length) {
+                        const retryAfter = error.response?.headers?.['retry-after'];
+                        const retryAfterMs = /^\d+$/.test(retryAfter || '')
+                            ? Number(retryAfter) * 1000
+                            : Math.max(0, Date.parse(retryAfter) - Date.now()) || 0;
+                        const delay = Math.max(browserCheckDelays[consecutiveBrowserChecks++], retryAfterMs);
+                        summary.source_retry_at = new Date(Date.now() + delay).toISOString();
+                        summary.current.label = 'Kaynak doğrulaması nedeniyle bekleniyor';
+                        await checkpoint(true);
+                        await sleep(delay, controller.signal).catch(error => {
+                            if (!controller.signal.aborted) throw error;
+                        });
+                        delete summary.source_retry_at;
+                        if (stopped) break;
+                        summary.pause_reason = null;
+                        currentTask = null;
+                        continue;
+                    }
                     stopped = true;
                     break;
                 }

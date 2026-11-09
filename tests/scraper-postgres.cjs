@@ -116,8 +116,8 @@ async function main() {
     assert.equal((await query("SELECT id FROM questions WHERE exam_id=$1 AND question_no=2",[identityExamId])).rows[0].id,identityA);
     assert.equal((await query('SELECT COUNT(*)::int count FROM user_question_reviews WHERE question_id=$1',[identityA])).rows[0].count,1);
     let blockedRequests=0;
-    const blocked=await runScraperQueue({http:{fetchHtml:async()=>{blockedRequests++;throw Object.assign(new Error('403'),{response:{status:403,data:'Checking your browser HASHCASH_CONFIG'}});}}});
-    assert.equal(blocked.status,'cancelled');assert.match(blocked.summary.pause_reason,/403/);assert.equal(blockedRequests,1,'Browser checks must pause the worker without draining the remaining queue');
+    const blocked=await runScraperQueue({browserCheckDelays:[0],http:{fetchHtml:async()=>{blockedRequests++;throw Object.assign(new Error('403'),{response:{status:403,data:'Checking your browser HASHCASH_CONFIG'}});}}});
+    assert.equal(blocked.status,'cancelled');assert.match(blocked.summary.pause_reason,/403/);assert.equal(blockedRequests,2,'Browser checks must stop after the configured retries without draining the remaining queue');
     console.log('PASS: persistent resume, no duplicate fetch/import, unavailable source reporting, transactional rollback, and question/review ID preservation');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>closePool());
