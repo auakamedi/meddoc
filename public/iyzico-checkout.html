@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>iyzico ödeme formu</title>
+</head>
+<body>
+    <div id="iyzipay-checkout-form" class="responsive"></div>
+    <script>
+        const merchantOrigin = 'https://' + location.hostname.slice(4);
+        const checkout = document.getElementById('iyzipay-checkout-form');
+
+        function receiveCheckout(event) {
+            if (event.origin !== merchantOrigin || event.source !== parent
+                || typeof event.data?.iyzicoCheckout !== 'string') return;
+            window.removeEventListener('message', receiveCheckout);
+            const observer = new MutationObserver(() => {
+                if (!checkout.querySelector('input, iframe')) return;
+                observer.disconnect();
+                parent.postMessage({ iyzicoCheckoutLoaded: true }, merchantOrigin);
+            });
+            observer.observe(checkout, { childList: true, subtree: true });
+            document.body.append(document.createRange().createContextualFragment(event.data.iyzicoCheckout));
+        }
+
+        window.addEventListener('message', receiveCheckout);
+    </script>
+</body>
+</html>

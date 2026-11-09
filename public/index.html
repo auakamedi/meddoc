@@ -1464,7 +1464,7 @@
                 </label>
                 <button type="submit" class="btn-primary-custom" style="width:100%">iyzico ile öde</button>
             </form>
-            <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" hidden style="width:100%;height:65vh;border:0;background:#fff"></iframe>
+            <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden style="width:100%;height:65vh;border:0;background:#fff"></iframe>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
             </button>
@@ -3609,10 +3609,19 @@
         function setupPremiumPayment() {
             const form = document.getElementById('premiumPaymentForm');
             const frame = document.getElementById('premiumCheckoutFrame');
+            const notice = document.getElementById('premiumPaymentNotice');
+            const checkoutOrigin = 'https://www.' + window.location.hostname;
             let expectedOrder;
+            let checkoutTimer;
             window.addEventListener('message', event => {
-                if (event.source !== frame.contentWindow || !expectedOrder || event.data?.iyzicoOrder !== expectedOrder) return;
-                window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
+                if (event.source !== frame.contentWindow) return;
+                if (event.origin === checkoutOrigin && event.data?.iyzicoCheckoutLoaded === true) {
+                    clearTimeout(checkoutTimer);
+                    notice.hidden = true;
+                }
+                if (event.origin === window.location.origin && expectedOrder && event.data?.iyzicoOrder === expectedOrder) {
+                    window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
+                }
             });
             form.onsubmit = async event => {
                 event.preventDefault();
@@ -3638,7 +3647,16 @@
                     expectedOrder = result.orderId;
                     form.reset();
                     form.hidden = true;
-                    frame.srcdoc = '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="iyzipay-checkout-form" class="responsive"></div>' + result.html + '</body></html>';
+                    notice.hidden = false;
+                    notice.textContent = 'iyzico ödeme formu yükleniyor…';
+                    frame.onload = () => {
+                        frame.onload = null;
+                        frame.contentWindow.postMessage({ iyzicoCheckout: result.html }, checkoutOrigin);
+                    };
+                    checkoutTimer = setTimeout(() => {
+                        notice.textContent = 'Kart alanları yüklenemedi. Bağlantınızı kontrol edin. Devam eden ödeme oturumu 30 dakika içinde sona erer.';
+                    }, 15000);
+                    frame.src = checkoutOrigin + '/iyzico-checkout.html';
                     frame.hidden = false;
                 } catch (error) {
                     showToast(error.message, 'warning');
