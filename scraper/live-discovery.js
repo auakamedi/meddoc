@@ -25,8 +25,20 @@ function contentRoot($) {
     return $.root();
 }
 
-function discoverUniversities() {
- return UNIVERSITY_SEED_CONFIG.map(({key,name,baseUrl}) => ({key,name,baseUrl}));
+function discoverUniversities(html) {
+    const universities = new Map(UNIVERSITY_SEED_CONFIG.map(({key,name,baseUrl}) => [baseUrl, {key,name,baseUrl}]));
+    if (html) {
+        const $ = cheerio.load(html);
+        $('main a[href], nav a[href], .entry-content a[href]').each((_, link) => {
+            const baseUrl = sourceUrl($(link).attr('href'));
+            const name = $(link).text().replace(/\s+/g, ' ').trim();
+            if (!baseUrl || universities.has(baseUrl) || !/universitesi.*(?:aof|auzef|auzem|acikogretim|acik ve uzaktan egitim)/.test(toAsciiSearchText(name))) return;
+            const url = new URL(baseUrl);
+            if (url.search || !/^\/[a-z0-9-]+\/$/.test(url.pathname)) return;
+            universities.set(baseUrl, {key:slugify(url.pathname).replace(/-/g,'_').toUpperCase(),name,baseUrl});
+        });
+    }
+    return [...universities.values()];
 }
 
 function discoverDepartments(html, university) {

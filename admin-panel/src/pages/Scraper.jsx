@@ -78,7 +78,7 @@ export default function Scraper() {
         <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <h1 className="text-2xl font-bold">Scraper Kontrolü</h1>
-                <p className="text-gray-400 mt-2 max-w-3xl">Belirlenen dört kaynak sayfasını yeniden tara; yeni ve değişen sınavları kontrol ederek eşitle.</p>
+                <p className="text-gray-400 mt-2 max-w-3xl">Kaynak kataloğunu kontrol edin ve yeni veya değişen içerikleri aktarın.</p>
                 <div className="flex flex-wrap gap-3 mt-2">{['auzef','anadolu-aof','ataturk-aof','ankuzef'].map(root => <a key={root} href={'https://lolonolo.com/' + root + '/'} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary text-sm">{root.toUpperCase()} <ExternalLink size={13} /></a>)}</div>
             </div>
             <Button secondary icon={RefreshCw} onClick={() => setRefreshKey(value => value + 1)}>Yenile</Button>
@@ -101,7 +101,10 @@ export default function Scraper() {
                     {(config?.universities || [{ key: 'ALL', label: 'Tüm üniversiteler' }]).map(u => <option key={u.key} value={u.key}>{u.label}</option>)}
                 </select>
                 <div className="flex flex-col gap-3">
-                    <Button icon={Play} disabled={busy || active || !config} onClick={() => action('/scraper/start', { mode: 'full', university_key: university, force_exams: true }, 'Tam keşif ve doğrulama taraması başlatıldı.')}>
+                    <Button icon={Play} disabled={busy || active || !config} onClick={() => action('/scraper/start', { mode: 'incremental', university_key: university }, 'Hızlı güncelleme başlatıldı.')}>
+                        Hızlı güncelleme
+                    </Button>
+                    <Button secondary icon={Play} disabled={busy || active || !config} onClick={() => action('/scraper/start', { mode: 'full', university_key: university, force_exams: true }, 'Tam keşif ve doğrulama taraması başlatıldı.')}>
                         Yeni tam tarama
                     </Button>
                     <Button secondary icon={Pause} disabled={busy || !active || stopping} onClick={() => action('/scraper/stop', {}, 'Duraklatma istendi. Tamamlanan işler korunacak.')}>
@@ -111,7 +114,7 @@ export default function Scraper() {
                         Kaldığı yerden devam et / yeniden dene
                     </Button>
                 </div>
-                <p className="text-xs text-gray-400 leading-relaxed">Her yeni tarama canlı kaynağı yeniden kontrol eder. PDF ve sabit bölüm listesi kullanılmaz. Sınavlar uyarıyla da işlenir; eksik seçenekli ve cevabı belirsiz sorular da kaynak haliyle aktarılır. Mevcut soru kayıtları ve kullanıcıların cevap geçmişi korunur. Aynı kaynak sayfa, ortak dersler için tarama başına bir kez indirilir.</p>
+                <p className="text-xs text-gray-400 leading-relaxed">Hızlı güncelleme katalog ve site haritasını kontrol eder. Değişmediği doğrulanan dersleri ve sınavları atlar. Değişiklik tarihi bulunmayan veya aktarımı eksik kalan içerikler yeniden incelenir.</p>
             </section>
 
             <section aria-live="polite" className="xl:col-span-2 bg-dark-2 rounded-2xl border border-white/5 p-6 space-y-4">
@@ -140,6 +143,7 @@ export default function Scraper() {
                 <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-400">
                     <span>Site haritası: {number(coverage?.source_pages)} adres</span>
                     <span>Aktarılan sınav: {number(progress.imported_exams)}</span>
+                    {progress.fast_update && <span>Değişmeyen: {number(progress.unchanged_courses)} ders, {number(progress.unchanged_exams)} sınav</span>}
                     <span>Kaynak tekrar kullanımı: {number(progress.cache_hits)}</span>
                     <span>Son güncelleme: {date(updatedAt)}</span>
                 </div>

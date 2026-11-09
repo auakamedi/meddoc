@@ -51,10 +51,50 @@ async function runScraperQueue(overrides = {}) {
         await store.cachePut(runId,kind,url,result);
         return result;
     }
+    async function sourceIsCurrent(url, appliedAt) {
+        const result = await query(`SELECT 1 FROM scrape_source_index i
+            JOIN scrape_documents d ON d.source_url=i.source_url
+            WHERE i.source_url=$1 AND i.seen_run_id=$2 AND i.source_modified_at IS NOT NULL
+              AND i.source_modified_at<=LEAST(d.fetched_at,COALESCE($4::timestamptz,d.fetched_at))
+              AND d.parser_version=$3 AND d.last_error IS NULL AND d.content_hash IS NOT NULL`, [url,runId,PARSER_VERSION,appliedAt || null]);
+        return result.rowCount > 0;
+    }
+
+    async function courseIsCurrent(task, stem) {
+        if (!await sourceIsCurrent(task.source_url)) return false;
+        const result = await query(`SELECT 1 FROM courses c
+            JOIN scrape_documents d ON d.source_url=$3
+            JOIN scrape_fetch_cache previous ON previous.run_id=d.run_id AND previous.source_url=d.source_url AND previous.kind IN ('course','course_candidate')
+            WHERE c.id=$1 AND previous.result->>'parser_version'=$4
+              AND jsonb_array_length(previous.result->'exams')>0
+              AND NOT EXISTS (
+                SELECT 1 FROM scrape_source_index i
+                WHERE i.seen_run_id=$2 AND i.stem=$5 AND NOT EXISTS (
+                    SELECT 1 FROM exams e WHERE e.course_id=c.id AND e.source_url=i.source_url
+                )
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM exams e
+                LEFT JOIN scrape_source_index i ON i.source_url=e.source_url AND i.seen_run_id=$2
+                LEFT JOIN scrape_documents q ON q.source_url=e.source_url
+                WHERE e.course_id=c.id AND (
+                    COALESCE(e.question_count,0)=0 OR i.source_modified_at IS NULL
+                    OR q.fetched_at IS NULL OR q.last_error IS NOT NULL OR q.parser_version IS DISTINCT FROM $4
+                    OR i.source_modified_at>LEAST(q.fetched_at,e.updated_at)
+                )
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM jsonb_array_elements(previous.result->'exams') found
+                WHERE NOT EXISTS (SELECT 1 FROM exams e WHERE e.course_id=c.id AND e.source_url=found->>'exam_url')
+              ) LIMIT 1`, [task.payload.parent_id,runId,task.source_url,PARSER_VERSION,stem]);
+        return result.rowCount > 0;
+    }
+
     async function processTask(task) {
         const data = task.payload;
         if (task.kind === 'catalog') {
-            const universities = discoverUniversities();
+            const universities = discoverUniversities(summary.university_key === 'ALL' || !UNIVERSITY_SEED_CONFIG.some(u => u.key === summary.university_key)
+                ? await http.fetchHtml(task.source_url) : null);
             for (const university of universities) {
                 if (summary.university_key !== 'ALL' && summary.university_key !== university.key) continue;
                 const universityId = await store.saveUniversity(university);
@@ -92,11 +132,11 @@ async function runScraperQueue(overrides = {}) {
             for (let i=0; i<courses.length; i++) {
                 const course = courses[i];
                 const id = await store.saveCourse(course,data.parent_id,i+1);
-                await store.enqueue(runId,'course',course.course_url,{ ...course, parent_id: id, university_key: data.university_key },9);
+                await store.enqueue(runId,'course',course.course_url,{ ...course, parent_id: id, university_key: data.university_key, source_base_url: data.source_base_url },9);
             }
         } else if (task.kind === 'course') {
             if (!task.source_url) {
-                const root=UNIVERSITY_SEED_CONFIG.find(u=>u.key===data.university_key)?.baseUrl;
+                const root=data.source_base_url || UNIVERSITY_SEED_CONFIG.find(u=>u.key===data.university_key)?.baseUrl;
                 if(root){const pages=await query('SELECT source_url FROM scrape_source_index WHERE seen_run_id=$1 AND source_url LIKE $2',[runId,root+'%']);
                     const candidate=findCourseCandidate(data.course_name,root,pages.rows.map(r=>r.source_url));
                     if(candidate){task.source_url=candidate;data.course_url=candidate;data.require_title_identity=true;}
@@ -107,8 +147,12 @@ async function runScraperQueue(overrides = {}) {
                 await issue(task,'SOURCE_NOT_LINKED',task.warning);
                 return;
             }
+            const stem = normalizeCourseStem(decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop()));
+            if (summary.fast_update && !data.require_title_identity && await courseIsCurrent(task,stem)) {
+                summary.unchanged_courses = (summary.unchanged_courses || 0) + 1;
+                return;
+            }
             const result = await cached(data.require_title_identity?'course_candidate':'course',task.source_url,async () => {
-                const stem = normalizeCourseStem(decodeURIComponent(new URL(task.source_url).pathname.split('/').filter(Boolean).pop()));
                 const extra = await query('SELECT source_url FROM scrape_source_index WHERE stem=$1 AND seen_run_id=$2 ORDER BY source_modified_at DESC NULLS LAST',[stem,runId]);
                 const parsed = await crawlCourseComplete(data,{ http, sitemapExams: extra.rows });
                 return { ...parsed, index_version: summary.index_version || 0 };
@@ -123,6 +167,13 @@ async function runScraperQueue(overrides = {}) {
             }
             for (const exam of result.exams) await store.enqueue(runId,'exam',exam.exam_url,{ ...exam, parent_id: data.parent_id, course_name: data.course_name, university_key: data.university_key },8);
         } else if (task.kind === 'exam') {
+            if (summary.fast_update) {
+                const existing = (await query('SELECT title,question_count,updated_at FROM exams WHERE course_id=$1 AND source_url=$2 AND is_active=true LIMIT 1',[data.parent_id,task.source_url])).rows[0];
+                if (existing?.question_count > 0 && existing.title === data.title && await sourceIsCurrent(task.source_url,existing.updated_at)) {
+                    summary.unchanged_exams = (summary.unchanged_exams || 0) + 1;
+                    return;
+                }
+            }
             const examId = await store.saveExam(data.parent_id,data,{questions:[],complete:false,metadata_only:true});
             await store.enqueue(runId,'question',task.source_url,{...data,exam_id:examId},6);
             summary.imported_exams = (summary.imported_exams || 0) + 1;
@@ -149,6 +200,7 @@ async function runScraperQueue(overrides = {}) {
             await query("UPDATE scrape_runs SET status='running',finished_at=NULL,error_message=NULL WHERE id=$1",[runId]);
         } else {
             summary = { engine: 'durable-v2', mode: process.env.SCRAPER_MODE === 'full' ? 'full' : 'incremental', university_key: process.env.SCRAPER_UNIVERSITY_KEY || 'ALL', requests: 0, complete: false };
+            summary.fast_update = summary.mode === 'incremental';
             const run = await query("INSERT INTO scrape_runs(source_name,mode,status,summary) VALUES('lolonolo',$1,'running',$2::jsonb) RETURNING id",[summary.mode,JSON.stringify(summary)]);
             runId = run.rows[0].id;
             await store.enqueue(runId,'catalog',SOURCE_ORIGIN+'/',{},0);

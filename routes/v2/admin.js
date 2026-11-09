@@ -1389,7 +1389,7 @@ router.get('/scraper/jobs', async (req, res) => {
 
 router.post('/scraper/start', async (req, res) => {
     try {
-        const { mode = 'full', university_key = 'ALL', rebuild_seeds = false, force_exams = true } = req.body || {};
+        const { mode = 'incremental', university_key = 'ALL', rebuild_seeds = false, force_exams = true } = req.body || {};
         const normalizedMode = String(mode || 'incremental').toLowerCase() === 'full' ? 'full' : 'incremental';
         const normalizedUniversityKey = String(university_key || 'ALL').trim() || 'ALL';
         const normalizedForceExams = normalizedMode === 'full' && Boolean(force_exams);
