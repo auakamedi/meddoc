@@ -1453,11 +1453,11 @@
                 <label style="display:block;margin-bottom:8px">T.C. kimlik numarası
                     <input class="form-control" name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required>
                 </label>
-                <label style="display:block;margin-bottom:8px">Telefon (+905XXXXXXXXX)
-                    <input class="form-control" name="gsmNumber" type="tel" autocomplete="tel" maxlength="13" placeholder="+905XXXXXXXXX" required>
+                <label style="display:block;margin-bottom:8px">Cep telefonu
+                    <input class="form-control" name="gsmNumber" type="tel" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx" required>
                 </label>
                 <label style="display:block;margin-bottom:8px">Fatura adresi
-                    <input class="form-control" name="address" autocomplete="street-address" minlength="5" maxlength="250" required>
+                    <input class="form-control" name="address" autocomplete="street-address" placeholder="Mahalle, sokak, bina numarası" minlength="5" maxlength="250" required>
                 </label>
                 <label style="display:block;margin-bottom:8px">Şehir
                     <input class="form-control" name="city" autocomplete="address-level2" maxlength="60" required>
@@ -3620,6 +3620,19 @@
                 button.disabled = true;
                 try {
                     const payload = Object.fromEntries(new FormData(form));
+                    const mobile = payload.gsmNumber.trim().replace(/[\s()-]/g, '');
+                    const match = mobile.match(/^(?:\+90|0090|90|0)?(5\d{9})$/);
+                    if (!match) {
+                        form.elements.gsmNumber.focus();
+                        throw new Error('Cep telefonunuzu 05xx xxx xx xx veya +90 5xx xxx xx xx biçiminde girin.');
+                    }
+                    payload.gsmNumber = '+90' + match[1];
+                    payload.address = payload.address.trim();
+                    payload.city = payload.city.trim();
+                    if (payload.address.length < 5 || !payload.city) {
+                        form.elements[payload.address.length < 5 ? 'address' : 'city'].focus();
+                        throw new Error('Fatura adresinizi ve şehir bilgisini girin.');
+                    }
                     const result = await API('/api/payment/iyzico/initialize', {method:'POST', body:JSON.stringify(payload)});
                     if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
                     expectedOrder = result.orderId;
