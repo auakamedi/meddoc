@@ -872,6 +872,41 @@
                 justify-content: center;
             }
         }
+        .premium-payment-form {
+            text-align: left;
+            padding: clamp(16px, 4vw, 24px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .premium-payment-form h3 { margin: 4px 0 6px; font-size: 19px; font-weight: 800; }
+        .premium-payment-step { color: var(--secondary); font-size: 12px; font-weight: 800; }
+        .premium-payment-note { color: var(--text-muted); font-size: 13px; line-height: 1.5; margin: 0; }
+        .premium-payment-fields { display: grid; gap: 14px; margin: 18px 0; }
+        .premium-payment-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+        .premium-payment-fields input {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.24);
+            color: inherit;
+            font: inherit;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .premium-payment-fields input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+        .premium-payment-form button { width: 100%; margin-top: 14px; }
+        .premium-payment-form button:disabled { opacity: 0.65; cursor: wait; }
+        .premium-payment-error { color: #ff9aa9; font-size: 13px; margin: 12px 0 0; }
+        #premiumCheckoutFrame { width: 100%; height: 65vh; border: 0; border-radius: 16px; background: #fff; }
+        @media (min-width: 500px) {
+            .premium-payment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .premium-payment-address { grid-column: 1 / -1; }
+        }
     </style>
 </head>
 
@@ -1448,23 +1483,29 @@
             </div>
 
             <p id="premiumPaymentNotice" role="status" style="color:var(--text-muted);margin:0 0 12px">Ödeme durumu kontrol ediliyor…</p>
-            <form id="premiumPaymentForm" hidden style="text-align:left">
-                <p style="color:var(--text-muted);font-size:13px">Premium aboneliği aylık olarak otomatik yenilenir. Hesabınızdan otomatik yenilemeyi istediğiniz zaman durdurabilirsiniz. Aşağıdaki fatura bilgileri ödeme için iyzico'ya gönderilir. Kart bilgilerinizi iyzico'nun ödeme formuna girersiniz.</p>
-                <label style="display:block;margin-bottom:8px">T.C. kimlik numarası
-                    <input class="form-control" name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required>
-                </label>
-                <label style="display:block;margin-bottom:8px">Cep telefonu
-                    <input class="form-control" name="gsmNumber" type="tel" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx" required>
-                </label>
-                <label style="display:block;margin-bottom:8px">Fatura adresi
-                    <input class="form-control" name="address" autocomplete="street-address" placeholder="Mahalle, sokak, bina numarası" minlength="5" maxlength="250" required>
-                </label>
-                <label style="display:block;margin-bottom:8px">Şehir
-                    <input class="form-control" name="city" autocomplete="address-level2" maxlength="60" required>
-                </label>
-                <button type="submit" class="btn-primary-custom" style="width:100%">iyzico ile öde</button>
+            <form id="premiumPaymentForm" class="premium-payment-form" aria-labelledby="premiumBillingTitle" hidden>
+                <span class="premium-payment-step">1 / 2 · Fatura bilgileri</span>
+                <h3 id="premiumBillingTitle">Premium aboneliğini başlat</h3>
+                <p class="premium-payment-note">Fatura bilgileri iyzico’ya iletilir. Kart bilgilerinizi sonraki adımda iyzico’nun ödeme formuna girersiniz.</p>
+                <div class="premium-payment-fields">
+                    <label>T.C. kimlik numarası
+                        <input name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" placeholder="11 haneli numara" required>
+                    </label>
+                    <label>Cep telefonu
+                        <input name="gsmNumber" type="tel" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx" required>
+                    </label>
+                    <label class="premium-payment-address">Fatura adresi
+                        <input name="address" autocomplete="street-address" placeholder="Mahalle, sokak, bina numarası" minlength="5" maxlength="250" required>
+                    </label>
+                    <label>Şehir
+                        <input name="city" autocomplete="address-level2" placeholder="Örn. İstanbul" maxlength="60" required>
+                    </label>
+                </div>
+                <p class="premium-payment-note" id="premiumRenewalNote">Abonelik aylık olarak otomatik yenilenir. Yenilemeyi Profilim ekranından istediğiniz zaman durdurabilirsiniz.</p>
+                <p id="premiumPaymentError" class="premium-payment-error" role="alert" hidden></p>
+                <button type="submit" class="btn-primary-custom" aria-describedby="premiumRenewalNote"><i class="bi bi-lock" aria-hidden="true"></i> iyzico ödeme adımına geç</button>
             </form>
-            <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden style="width:100%;height:65vh;border:0;background:#fff"></iframe>
+            <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden></iframe>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
             </button>
@@ -3605,7 +3646,7 @@
                 const { enabled } = await API('/api/payment/iyzico/availability', { noModal: true });
                 form.hidden = !enabled;
                 notice.hidden = enabled;
-                notice.textContent = 'Premium satış şu anda kapalı. Sandbox testi için yönetici hesabıyla giriş yapın.';
+                notice.textContent = 'Premium aboneliği şu anda satın alınamıyor.';
             } catch {
                 notice.textContent = 'Ödeme durumu alınamadı. Pencereyi kapatıp yeniden açın.';
             }
@@ -3622,7 +3663,7 @@
                 if (event.source !== frame.contentWindow) return;
                 if (event.origin === checkoutOrigin && event.data?.iyzicoCheckoutLoaded === true) {
                     clearTimeout(checkoutTimer);
-                    notice.textContent = 'Ödemeyi göndermek için iyzico formundaki abonelik onayını işaretleyin ve açılan cep telefonu alanını doldurun.';
+                    notice.textContent = '2 / 2 · Kartla ödeme. iyzico formundaki abonelik onayını işaretleyin ve açılan cep telefonu alanını doldurun.';
                 }
                 if (event.origin === window.location.origin && expectedOrder && event.data?.iyzicoOrder === expectedOrder) {
                     window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
@@ -3631,7 +3672,11 @@
             form.onsubmit = async event => {
                 event.preventDefault();
                 const button = form.querySelector('button');
+                const errorMessage = document.getElementById('premiumPaymentError');
+                const buttonContent = button.innerHTML;
+                errorMessage.hidden = true;
                 button.disabled = true;
+                button.textContent = 'Ödeme formu hazırlanıyor…';
                 try {
                     const payload = Object.fromEntries(new FormData(form));
                     const mobile = payload.gsmNumber.trim().replace(/[\s()-]/g, '');
@@ -3668,9 +3713,11 @@
                     frame.src = checkoutOrigin + '/iyzico-checkout.html';
                     frame.hidden = false;
                 } catch (error) {
-                    showToast(error.message, 'warning');
+                    errorMessage.textContent = error.message;
+                    errorMessage.hidden = false;
                 } finally {
                     button.disabled = false;
+                    button.innerHTML = buttonContent;
                 }
             };
             const url = new URL(window.location.href);
