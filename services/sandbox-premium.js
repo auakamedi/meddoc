@@ -3,7 +3,8 @@ const { query } = require('../db-v2');
 async function getSandboxPremium(userId) {
     if (process.env.IYZICO_MODE !== 'sandbox') return null;
     const { rows } = await query(`
-        SELECT m.id, m.paid_since AS start_date, m.paid_until AS end_date, 'iyzico_sandbox' AS provider
+        SELECT m.id, m.paid_since AS start_date, m.paid_until AS end_date,
+               m.closed_at AS cancelled_at, 'iyzico_sandbox' AS provider
         FROM iyzico_memberships m
         JOIN users u ON u.id = m.user_id
         WHERE m.user_id = $1 AND u.role = 'admin' AND u.is_active

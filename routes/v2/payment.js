@@ -191,10 +191,12 @@ async function cancelMembership(userId, reference, mode = 'live') {
         AND ($3::uuid IS NULL OR reference_code=$3) ORDER BY closed_at NULLS FIRST,checkout_expires_at DESC LIMIT 1`,[userId,config.mode,reference||null])).rows[0];
     if(!row)return false;
     if(row.closed_at)return true;
-    const response=await iyzico.request(config,subscriptions+row.reference_code+'/cancel',{});
-    if(response.status!=='success'){
+    try {
+        const response = await iyzico.request(config, subscriptions + row.reference_code + '/cancel', {});
+        if (response.status !== 'success') throw new Error('Cancellation not confirmed');
+    } catch (error) {
         const detail=await providerDetail(config,row.reference_code);
-        if(!terminal.includes(detail.subscriptionStatus))throw new Error('Cancellation not confirmed');
+        if(!['CANCELED','CANCELLED','EXPIRED'].includes(detail.subscriptionStatus)) throw error;
     }
     const client=await pool.connect();
     try {

@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { query, pool } = require('../../db-v2');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { getSandboxPremium } = require('../../services/sandbox-premium');
+const { getConfig: getIyzicoConfig } = require('../../services/iyzico');
 const { config } = require('../../config');
 const {
     createAdminTwoFactorChallenge,
@@ -1102,7 +1103,11 @@ router.get('/me', async (req, res) => {
         `, [user.id]);
         const activeSub = subCheck.rows[0] || await getSandboxPremium(user.id);
         const hasActiveSubscription = Boolean(activeSub);
-        const recurring = await query("SELECT 1 FROM iyzico_memberships WHERE user_id=$1 AND mode='live' AND reference_code IS NOT NULL AND closed_at IS NULL", [user.id]);
+        const recurring = await query(`
+            SELECT 1 FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.user_id = $1 AND m.reference_code IS NOT NULL AND m.closed_at IS NULL
+              AND (m.mode = 'live' OR ($2 = 'sandbox' AND m.mode = 'sandbox' AND u.role = 'admin' AND u.is_active))
+        `, [user.id, getIyzicoConfig()?.mode || null]);
 
         // Subscription details for frontend
         let subscription_started_at = null;
@@ -1147,10 +1152,21 @@ router.post('/subscription/cancel', async (req, res) => {
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
 
-        const recurring = await query("SELECT reference_code FROM iyzico_memberships WHERE user_id=$1 AND mode='live' AND reference_code IS NOT NULL AND closed_at IS NULL", [decoded.id]);
-        if (recurring.rows.length) {
+        const mode = getIyzicoConfig()?.mode;
+        const { rows: [membership] } = await query(`
+            SELECT m.reference_code, m.mode FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.user_id = $1 AND u.is_active AND m.reference_code IS NOT NULL
+              AND (m.closed_at IS NULL OR m.paid_until > NOW())
+              AND (m.mode = 'live' OR ($2 = 'sandbox' AND m.mode = 'sandbox' AND u.role = 'admin'))
+            ORDER BY (m.closed_at IS NULL) DESC, (m.mode = 'live') DESC, m.paid_until DESC NULLS LAST
+            LIMIT 1
+        `, [decoded.id, mode || null]);
+        if (membership) {
             const {cancelMembership} = require('./payment');
-            await cancelMembership(decoded.id, recurring.rows[0].reference_code);
+            if (membership.mode !== mode) return res.status(503).json({error:'iyzico yenilemesi şu anda durdurulamıyor.'});
+            if (!await cancelMembership(decoded.id, membership.reference_code, membership.mode)) {
+                return res.status(404).json({error:'iyzico aboneliği bulunamadı.'});
+            }
             return res.json({success:true,message:'Otomatik yenileme durduruldu. Premium erişiminiz ödenen dönemin sonuna kadar devam edecek.'});
         }
 
