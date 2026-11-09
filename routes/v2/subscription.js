@@ -3,6 +3,7 @@ const router = express.Router();
 const { authMiddleware } = require('../../middleware/v2/auth');
 const { subscriptionMiddleware, getRedisClient } = require('../../middleware/v2/subscription');
 const { query } = require('../../db-v2');
+const { getSandboxPremium } = require('../../services/sandbox-premium');
 
 router.get('/status', authMiddleware, async (req, res) => {
     try {
@@ -39,6 +40,14 @@ router.get('/status', authMiddleware, async (req, res) => {
 
             hasActiveSubscription = legacyResult.rows.length > 0;
             subscriptionContent = hasActiveSubscription ? legacyResult.rows[0] : null;
+        }
+
+        if (!hasActiveSubscription) {
+            const sandbox = await getSandboxPremium(userId);
+            if (sandbox) {
+                hasActiveSubscription = true;
+                subscriptionContent = { id: sandbox.id, plan_name: 'Premium (Sandbox)', expires_at: sandbox.end_date };
+            }
         }
 
         const today = new Date().toISOString().split('T')[0];
@@ -81,7 +90,7 @@ router.post('/tick', authMiddleware, async (req, res) => {
             LIMIT 1
         `, [userId]);
 
-        const isPremium = subResult.rows.length > 0;
+        const isPremium = subResult.rows.length > 0 || Boolean(await getSandboxPremium(userId));
 
         if (isPremium) {
             return res.json({ allowed: true, unlimited: true });

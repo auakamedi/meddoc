@@ -3643,6 +3643,10 @@
                         throw new Error('Fatura adresinizi ve şehir bilgisini girin.');
                     }
                     const result = await API('/api/payment/iyzico/initialize', {method:'POST', body:JSON.stringify(payload)});
+                    if (result.completed && result.orderId) {
+                        window.location.assign('/?paymentOrder=' + encodeURIComponent(result.orderId));
+                        return;
+                    }
                     if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
                     expectedOrder = result.orderId;
                     form.reset();
@@ -3671,7 +3675,7 @@
                 history.replaceState({}, '', url);
                 API('/api/payment/iyzico/orders/' + encodeURIComponent(orderId)).then(order => {
                     const message = order.completed
-                        ? (order.sandbox ? 'iyzico test ödemesi doğrulandı.' : 'Ödemeniz doğrulandı. Premium erişiminiz güncellendi.')
+                        ? (order.sandbox ? 'iyzico test ödemesi doğrulandı. Sandbox Premium erişiminiz aktif.' : 'Ödemeniz doğrulandı. Premium erişiminiz güncellendi.')
                         : 'Ödeme henüz doğrulanmadı. Premium durumunuzu biraz sonra kontrol edin.';
                     showToast(message, order.completed ? 'success' : 'warning');
                 }).catch(() => {});

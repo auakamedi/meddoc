@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { query, pool } = require('../../db-v2');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
+const { getSandboxPremium } = require('../../services/sandbox-premium');
 const { config } = require('../../config');
 const {
     createAdminTwoFactorChallenge,
@@ -1096,8 +1097,8 @@ router.get('/me', async (req, res) => {
             ORDER BY end_date DESC
             LIMIT 1
         `, [user.id]);
-        const hasActiveSubscription = subCheck.rows.length > 0;
-        const activeSub = subCheck.rows[0] || null;
+        const activeSub = subCheck.rows[0] || await getSandboxPremium(user.id);
+        const hasActiveSubscription = Boolean(activeSub);
         const recurring = await query("SELECT 1 FROM iyzico_memberships WHERE user_id=$1 AND mode='live' AND reference_code IS NOT NULL AND closed_at IS NULL", [user.id]);
 
         // Subscription details for frontend
@@ -1111,7 +1112,7 @@ router.get('/me', async (req, res) => {
         if (activeSub) {
             subscription_started_at = activeSub.start_date;
             subscription_end_date = activeSub.end_date;
-            subscription_cancelled = activeSub.cancelled_at !== null || activeSub.auto_renew === false;
+            subscription_cancelled = activeSub.cancelled_at != null || activeSub.auto_renew === false;
             subscription_provider = activeSub.provider || null;
             subscription_manage_url = activeSub.customer_portal_url || null;
             subscription_update_payment_url = activeSub.update_payment_method_url || null;
@@ -1379,7 +1380,9 @@ router.post('/usage/tick', async (req, res) => {
               AND end_date > NOW()
               AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
         `, [decoded.id]);
-        if (subCheck.rows.length > 0) return res.json({ unlimited: true });
+        if (subCheck.rows.length > 0 || await getSandboxPremium(decoded.id)) {
+            return res.json({ unlimited: true });
+        }
 
         // Log usage (30 seconds per tick)
         await query(`INSERT INTO usage_log (user_id, seconds_used) VALUES ($1, 30)`, [decoded.id]).catch(() => { });

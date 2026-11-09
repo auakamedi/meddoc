@@ -1,6 +1,7 @@
 const { query } = require('../../db-v2');
 const redis = require('redis');
 const { config } = require('../../config');
+const { getSandboxPremium } = require('../../services/sandbox-premium');
 
 let redisClient;
 let redisConnectPromise;
@@ -49,7 +50,7 @@ async function subscriptionMiddleware(req, res, next) {
             LIMIT 1
         `, [userId]);
 
-        if (subResult.rows.length > 0) {
+        if (subResult.rows.length > 0 || await getSandboxPremium(userId)) {
             req.isPremium = true;
             return next();
         }

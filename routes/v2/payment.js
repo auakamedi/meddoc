@@ -101,9 +101,13 @@ async function settle(config, membership) {
         if (error.httpStatus === 422 && error.providerCode === '201601') return membership;
         throw error;
     }
-    if (result.status !== 'success' || result.token !== membership.token || !uuid.test(result.data?.referenceCode || '')) return membership;
+    // The authenticated lookup is scoped to the saved token. Sandbox can omit its echo.
+    if (result.status !== 'success' || (result.token != null && result.token !== membership.token)
+        || !uuid.test(result.data?.referenceCode || '')) return membership;
     if (result.data.pricingPlanReferenceCode !== membership.pricing_code) throw new Error('Checkout plan mismatch');
-    return sync(config,membership,await providerDetail(config,result.data.referenceCode));
+    const detail = await providerDetail(config,result.data.referenceCode);
+    if (result.data.customerReferenceCode !== detail.customerReferenceCode) throw new Error('Checkout customer mismatch');
+    return sync(config,membership,detail);
 }
 
 router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), async (req,res) => {
@@ -123,6 +127,9 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
         const existing = (await query('SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL',[user.id,config.mode])).rows[0];
         if (existing) {
             const current = await settle(config,existing);
+            if (current.paid_until && new Date(current.paid_until) > new Date()) {
+                return res.set('Cache-Control','no-store').json({orderId:current.id,completed:true});
+            }
             if (!current.closed_at && (current.reference_code || new Date(current.checkout_expires_at) > new Date())) {
                 return res.status(409).json({error:'Devam eden bir aboneliğiniz veya ödeme oturumunuz var.'});
             }
@@ -167,8 +174,10 @@ function validPlan(plan, code, price) {
 router.get('/orders/:id',authMiddleware,async(req,res)=>{
     if(!uuid.test(req.params.id))return res.sendStatus(404);
     try {
-        const row=(await query('SELECT mode,paid_until FROM iyzico_memberships WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id])).rows[0];
+        let row=(await query('SELECT * FROM iyzico_memberships WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id])).rows[0];
         if(!row)return res.sendStatus(404);
+        const config = configuration();
+        if (enabled(config,req) && config.mode === row.mode && !row.paid_until && row.token) row = await settle(config,row);
         return res.set('Cache-Control','no-store').json({completed:Boolean(row.paid_until),sandbox:row.mode==='sandbox'});
     } catch {return res.sendStatus(503);}
 });
