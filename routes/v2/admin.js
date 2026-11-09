@@ -7,6 +7,8 @@ const router = express.Router();
 const { config } = require('../../config');
 const { authMiddleware, adminMiddleware } = require('../../middleware/v2/auth');
 const { query, pool } = require('../../db-v2');
+const { cancelMembership } = require('./payment');
+const iyzico = require('../../services/iyzico');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
 const { taskCounts } = require('../../scraper/queue-store');
@@ -290,11 +292,16 @@ async function getEffectivePlan(client, userId) {
                 SELECT 1
                 FROM user_subscriptions
                 WHERE user_id = $1 AND status = 'active' AND expires_at > NOW()
-            ) AS has_v2
-    `, [userId]);
+            ) AS has_v2,
+            EXISTS(
+                SELECT 1 FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
+                WHERE m.user_id = $1 AND m.reference_code IS NOT NULL AND m.paid_until > NOW()
+                  AND (m.mode = 'live' OR ($2 AND u.role = 'admin' AND u.is_active))
+            ) AS has_iyzico
+    `, [userId, process.env.IYZICO_MODE === 'sandbox']);
 
     const row = result.rows[0] || {};
-    return (row.has_legacy || row.has_v2) ? 'premium' : 'free';
+    return (row.has_legacy || row.has_v2 || row.has_iyzico) ? 'premium' : 'free';
 }
 
 // DASHBOARD
@@ -353,25 +360,19 @@ router.get('/users', async (req, res) => {
         const offset = (page - 1) * limit;
         const search = String(req.query.search || '').trim();
 
-        let where = '';
-        const params = [];
+        const filters = [];
+        const params = [process.env.IYZICO_MODE === 'sandbox'];
         if (search) {
             params.push(`%${search}%`);
-            where = `WHERE (u.email ILIKE $${params.length} OR u.first_name ILIKE $${params.length} OR u.last_name ILIKE $${params.length})`;
+            filters.push(`(u.email ILIKE $${params.length} OR concat_ws(' ', u.first_name, u.last_name) ILIKE $${params.length})`);
         }
-        params.push(limit, offset);
+        const premium = "(s_legacy.id IS NOT NULL OR s_v2.id IS NOT NULL OR s_iyzico.premium)";
+        if (req.query.filter === 'premium') filters.push(premium);
+        if (req.query.filter === 'user') filters.push(`NOT ${premium}`);
+        if (req.query.filter === 'admin') filters.push("u.role = 'admin'");
+        const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
 
-        const usersSql = `
-            SELECT
-                u.id, u.email, u.first_name, u.last_name, u.role, u.is_active, u.created_at, u.last_login,
-                uni.name AS university_name,
-                dep.name AS department_name,
-                CASE
-                    WHEN s_legacy.id IS NOT NULL OR s_v2.id IS NOT NULL THEN 'premium'
-                    ELSE 'free'
-                END AS plan,
-                u.university_id,
-                u.department_id
+        const usersFrom = `
             FROM users u
             LEFT JOIN universities uni ON uni.id = u.university_id
             LEFT JOIN departments dep ON dep.id = u.department_id
@@ -390,15 +391,29 @@ router.get('/users', async (req, res) => {
                 ORDER BY expires_at DESC
                 LIMIT 1
             ) s_v2 ON true
+            CROSS JOIN LATERAL (
+                SELECT COALESCE(bool_or(m.paid_until > NOW()), false) AS premium,
+                       COUNT(*) > 0 AS managed
+                FROM iyzico_memberships m
+                WHERE m.user_id = u.id AND m.reference_code IS NOT NULL
+                  AND (m.closed_at IS NULL OR m.paid_until > NOW())
+                  AND (m.mode = 'live' OR ($1 AND u.role = 'admin' AND u.is_active))
+            ) s_iyzico
             ${where}
-            ORDER BY u.created_at DESC
-            LIMIT $${params.length - 1} OFFSET $${params.length}
         `;
-        const countSql = `SELECT COUNT(*)::int AS count FROM users u ${where}`;
+        const usersSql = `
+            SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.is_active, u.created_at, u.last_login,
+                   uni.name AS university_name, dep.name AS department_name,
+                   CASE WHEN ${premium} THEN 'premium' ELSE 'free' END AS plan,
+                   s_iyzico.managed AS payment_managed, u.university_id, u.department_id
+            ${usersFrom}
+            ORDER BY u.created_at DESC
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+        `;
 
         const [usersResult, countResult] = await Promise.all([
-            query(usersSql, params),
-            query(countSql, search ? [params[0]] : [])
+            query(usersSql, [...params, limit, offset]),
+            query(`SELECT COUNT(*)::int AS count ${usersFrom}`, params)
         ]);
 
         res.json({
@@ -508,6 +523,14 @@ router.put('/users/:id', async (req, res) => {
         `, [id, email || null, first_name || null, last_name || null, normalizedRole, university_id || null, department_id || null, is_active]);
 
         if (plan !== undefined) {
+            const managed = await client.query(`
+                SELECT 1 FROM iyzico_memberships WHERE user_id = $1 AND reference_code IS NOT NULL
+                  AND (closed_at IS NULL OR paid_until > NOW()) LIMIT 1
+            `, [id]);
+            if (managed.rowCount) {
+                await client.query('ROLLBACK');
+                return res.status(409).json({ error: 'Bu hesabın iyzico aboneliğini Abonelikler ekranından yönetin.' });
+            }
             await syncUserPlanWithClient(client, id, plan);
         }
 
@@ -668,23 +691,47 @@ router.get('/subscriptions', async (req, res) => {
         const limit = parsePage(req.query.limit, 50);
         const offset = (page - 1) * limit;
 
-        const [list, count] = await Promise.all([
-            query(`
-                SELECT
-                    s.id, s.user_id, s.plan,
-                    CASE
-                        WHEN s.end_date IS NOT NULL AND s.end_date <= NOW() THEN 'expired'
-                        WHEN s.end_date IS NOT NULL AND s.end_date > NOW() THEN 'active'
-                        ELSE s.status
-                    END AS status,
-                    s.start_date, s.end_date, s.created_at,
-                    u.first_name, u.last_name, u.email
+        const search = String(req.query.search || '').trim();
+        const subscriptions = `
+            WITH records AS (
+                SELECT s.id, s.user_id, s.plan, s.status, s.start_date, s.end_date, s.created_at,
+                       'legacy' AS source, NULL::text AS mode, false AS auto_renew
                 FROM subscriptions s
-                JOIN users u ON u.id = s.user_id
-                ORDER BY s.created_at DESC
-                LIMIT $1 OFFSET $2
-            `, [limit, offset]),
-            query('SELECT COUNT(*)::int AS count FROM subscriptions')
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM iyzico_memberships m WHERE m.reference_code::text = s.provider_subscription_id
+                )
+                UNION ALL
+                SELECT s.id, s.user_id, p.name, s.status, s.starts_at, s.expires_at, s.created_at,
+                       'v2', NULL, false
+                FROM user_subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM iyzico_memberships m WHERE m.reference_code::text = s.payment_provider_id
+                ) AND NOT EXISTS (
+                    SELECT 1 FROM subscriptions l WHERE l.user_id = s.user_id
+                      AND (l.provider_subscription_id = s.payment_provider_id OR l.start_date = s.starts_at)
+                )
+                UNION ALL
+                SELECT m.id, m.user_id, p.name,
+                       CASE WHEN m.paid_until IS NULL AND m.closed_at IS NULL THEN 'pending' ELSE LOWER(m.provider_status) END,
+                       mirror.start_date, m.paid_until,
+                       m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL
+                FROM iyzico_memberships m JOIN subscription_plans p ON p.id = m.plan_id
+                LEFT JOIN LATERAL (
+                    SELECT s.start_date FROM subscriptions s WHERE s.provider_subscription_id = m.reference_code::text
+                    ORDER BY s.created_at LIMIT 1
+                ) mirror ON true
+                WHERE m.reference_code IS NOT NULL
+            )
+        `;
+        const from = `FROM records r JOIN users u ON u.id = r.user_id
+            WHERE u.email ILIKE $1 OR concat_ws(' ', u.first_name, u.last_name) ILIKE $1`;
+        const [list, count] = await Promise.all([
+            query(`${subscriptions}
+                SELECT r.*, u.first_name, u.last_name, u.email,
+                       r.source = 'iyzico' AND r.auto_renew AND r.mode = $4 AS can_cancel
+                ${from} ORDER BY r.created_at DESC NULLS LAST, r.id LIMIT $2 OFFSET $3
+            `, [`%${search}%`, limit, offset, iyzico.getConfig()?.mode || null]),
+            query(`${subscriptions} SELECT COUNT(*)::int AS count ${from}`, [`%${search}%`])
         ]);
 
         res.json({
@@ -699,11 +746,30 @@ router.get('/subscriptions', async (req, res) => {
     }
 });
 
+router.post('/subscriptions/:id/cancel-renewal', async (req, res) => {
+    try {
+        const { rows: [membership] } = await query(`
+            SELECT user_id, reference_code, mode FROM iyzico_memberships
+            WHERE id = $1 AND reference_code IS NOT NULL
+        `, [req.params.id]);
+        if (!membership) return res.status(404).json({ error: 'iyzico aboneliği bulunamadı.' });
+        if (iyzico.getConfig()?.mode !== membership.mode) {
+            return res.status(409).json({ error: 'Bu aboneliğin iyzico ortamı şu anda yapılandırılmamış.' });
+        }
+        const cancelled = await cancelMembership(membership.user_id, membership.reference_code, membership.mode);
+        if (!cancelled) return res.status(404).json({ error: 'iyzico aboneliği bulunamadı.' });
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Admin subscription cancellation failed:', err.message);
+        res.status(502).json({ error: 'iyzico yenilemenin durdurulduğunu doğrulayamadı.' });
+    }
+});
+
 router.put('/subscriptions/:id', async (req, res) => {
     try {
         const id = req.params.id;
         const { status, end_date } = req.body || {};
-        await query(`
+        const updated = await query(`
             UPDATE subscriptions
             SET status = COALESCE($2, status),
                 start_date = CASE
@@ -726,8 +792,9 @@ router.put('/subscriptions/:id', async (req, res) => {
                     WHEN $2 = 'active' THEN NULL
                     ELSE cancelled_at
                 END
-            WHERE id = $1
+            WHERE id = $1 AND COALESCE(provider, '') <> 'iyzico'
         `, [id, status || null, end_date || null]);
+        if (!updated.rowCount) return res.status(404).json({ error: 'Düzenlenebilir abonelik bulunamadı.' });
         res.json({ success: true });
     } catch (err) {
         console.error('Update subscription error:', err);
@@ -739,9 +806,9 @@ router.delete('/subscriptions/:id', async (req, res) => {
     try {
         const id = req.params.id;
         const existing = await query(`
-            SELECT id, user_id, status, end_date
+            SELECT id, user_id, status, start_date, end_date
             FROM subscriptions
-            WHERE id = $1
+            WHERE id = $1 AND COALESCE(provider, '') <> 'iyzico'
             LIMIT 1
         `, [id]);
 
@@ -761,9 +828,11 @@ router.delete('/subscriptions/:id', async (req, res) => {
         await query(`
             DELETE FROM user_subscriptions
             WHERE user_id = $1
+              AND starts_at = $2
+              AND payment_provider_id IS NULL
               AND status = 'expired'
               AND expires_at <= NOW()
-        `, [subscription.user_id]).catch(() => { });
+        `, [subscription.user_id, subscription.start_date]).catch(() => { });
 
         res.json({ success: true });
     } catch (err) {

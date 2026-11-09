@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Clock, Edit, Plus, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react'
 import api from '../api'
+import { useSearchParams } from 'react-router-dom'
 
 export default function Subscriptions() {
     const [plans, setPlans] = useState([])
@@ -8,23 +9,57 @@ export default function Subscriptions() {
     const [loading, setLoading] = useState(true)
     const [editPlan, setEditPlan] = useState(null)
     const [planForm, setPlanForm] = useState({})
+    const [params, setParams] = useSearchParams()
+    const search = params.get('search') || ''
+    const page = Math.max(1, Number(params.get('page')) || 1)
+    const [searchInput, setSearchInput] = useState(search)
+    const [totalPages, setTotalPages] = useState(1)
+    const [error, setError] = useState('')
 
-    useEffect(() => { loadData() }, [])
+    useEffect(() => { loadData() }, [page, search])
+    useEffect(() => { setSearchInput(search) }, [search])
 
     async function loadData() {
         setLoading(true)
+        setError('')
         try {
             const [plansRes, subsRes] = await Promise.all([
                 api.get('/plans'),
-                api.get('/subscriptions')
+                api.get('/subscriptions', { params: { page, search } })
             ])
             setPlans(plansRes.data || [])
             setSubscriptions(subsRes.data?.data || [])
+            setTotalPages(subsRes.data?.totalPages || 1)
         } catch (err) {
             console.error(err)
+            setError('Abonelik listesi yüklenemedi.')
         } finally {
             setLoading(false)
         }
+    }
+
+    async function cancelRenewal(subscription) {
+        if (!window.confirm('iyzico otomatik yenilemesi durdurulsun mu? Premium erişim ödenen dönemin sonuna kadar devam eder.')) return
+        try {
+            await api.post(`/subscriptions/${subscription.id}/cancel-renewal`)
+            loadData()
+        } catch (err) {
+            alert(err.response?.data?.error || 'Yenileme durdurulamadı.')
+        }
+    }
+
+    function paymentLabel(subscription) {
+        if (subscription.source !== 'iyzico') return subscription.plan
+        const mode = subscription.mode === 'sandbox' ? 'iyzico Sandbox' : 'iyzico'
+        return `${subscription.plan} · ${mode}`
+    }
+
+    function paymentActions(subscription) {
+        if (subscription.source !== 'iyzico') return null
+        if (subscription.can_cancel) {
+            return <button onClick={() => cancelRenewal(subscription)} className="text-xs text-red-400 hover:text-red-300">Yenilemeyi Durdur</button>
+        }
+        return <span className="text-xs text-gray-400">{subscription.auto_renew ? 'Yenileme açık' : 'Yenileme kapalı'}</span>
     }
 
     async function togglePlan(id) {
@@ -110,6 +145,10 @@ export default function Subscriptions() {
         return subscription?.status || 'cancelled'
     }
 
+    function statusLabel(status) {
+        return { active: 'Aktif', expired: 'Süresi dolmuş', pending: 'Ödeme bekleniyor' }[status] || 'İptal'
+    }
+
     if (loading) {
         return <div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>
     }
@@ -153,6 +192,14 @@ export default function Subscriptions() {
             </div>
 
             <h2 className="text-lg font-bold mb-2">Abonelik Listesi</h2>
+            <form className="mb-4 flex gap-2" onSubmit={event => {
+                event.preventDefault()
+                setParams(searchInput.trim() ? { search: searchInput.trim() } : {})
+            }}>
+                <input aria-label="Abonelik ara" value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="İsim veya e-posta ile ara" className="min-w-0 flex-1 rounded-xl bg-dark-2 border border-white/10 px-4 py-2" />
+                <button className="rounded-xl bg-primary px-4 py-2">Ara</button>
+            </form>
+            {error && <p role="alert" className="mb-4 text-red-400">{error}</p>}
             <div className="bg-dark-2 rounded-2xl border border-white/5 overflow-hidden">
                 <div className="lg:hidden divide-y divide-white/5">
                     {subscriptions.map((subscription) => {
@@ -168,7 +215,7 @@ export default function Subscriptions() {
                                 <div className="grid grid-cols-2 gap-3 text-sm">
                                     <div className="rounded-xl bg-black/20 border border-white/5 px-3 py-3">
                                         <div className="text-gray-500 text-xs mb-1">Plan</div>
-                                        <div>{subscription.plan}</div>
+                                        <div>{paymentLabel(subscription)}</div>
                                     </div>
                                     <div className="rounded-xl bg-black/20 border border-white/5 px-3 py-3">
                                         <div className="text-gray-500 text-xs mb-1">Durum</div>
@@ -178,7 +225,7 @@ export default function Subscriptions() {
                                                 ? 'bg-gray-500/20 text-gray-400'
                                                 : 'bg-red-500/20 text-red-400'
                                             }`}>
-                                            {effectiveStatus === 'active' ? 'Aktif' : effectiveStatus === 'expired' ? 'SÃ¼resi DolmuÅŸ' : 'Ä°ptal'}
+                                            {statusLabel(effectiveStatus)}
                                         </span>
                                     </div>
                                     <div className="rounded-xl bg-black/20 border border-white/5 px-3 py-3">
@@ -191,17 +238,18 @@ export default function Subscriptions() {
                                     </div>
                                 </div>
                                 <div className="flex flex-wrap gap-3">
-                                    {effectiveStatus === 'active' && (
+                                    {paymentActions(subscription)}
+                                    {subscription.source === 'legacy' && effectiveStatus === 'active' && (
                                         <button onClick={() => updateSubscription(subscription.id, { status: 'cancelled' })} className="text-xs text-red-400 hover:text-red-300 transition-all">
                                             Ä°ptal Et
                                         </button>
                                     )}
-                                    {!isExpired && effectiveStatus !== 'active' && (
+                                    {subscription.source === 'legacy' && !isExpired && effectiveStatus !== 'active' && (
                                         <button onClick={() => updateSubscription(subscription.id, { status: 'active', end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() })} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
                                             Aktif Et
                                         </button>
                                     )}
-                                    {isExpired && (
+                                    {subscription.source === 'legacy' && isExpired && (
                                         <>
                                             <button onClick={() => continueSubscription(subscription.id)} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
                                                 Devam Ettir
@@ -243,7 +291,7 @@ export default function Subscriptions() {
                                         <div className="font-semibold">{subscription.first_name} {subscription.last_name}</div>
                                         <div className="text-sm text-gray-400">{subscription.email}</div>
                                     </td>
-                                    <td className="px-6 py-4 text-sm">{subscription.plan}</td>
+                                    <td className="px-6 py-4 text-sm">{paymentLabel(subscription)}</td>
                                     <td className="px-6 py-4">
                                         <span className={`text-xs font-bold px-3 py-1 rounded-full ${effectiveStatus === 'active'
                                             ? 'bg-emerald-500/20 text-emerald-400'
@@ -251,23 +299,24 @@ export default function Subscriptions() {
                                                 ? 'bg-gray-500/20 text-gray-400'
                                                 : 'bg-red-500/20 text-red-400'
                                             }`}>
-                                            {effectiveStatus === 'active' ? 'Aktif' : effectiveStatus === 'expired' ? 'Süresi Dolmuş' : 'İptal'}
+                                            {statusLabel(effectiveStatus)}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 text-sm text-gray-400">{subscription.start_date ? new Date(subscription.start_date).toLocaleDateString('tr-TR') : '—'}</td>
                                     <td className="px-6 py-4 text-sm text-gray-400">{subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('tr-TR') : '—'}</td>
                                     <td className="px-6 py-4 text-right">
-                                        {effectiveStatus === 'active' && (
+                                        {paymentActions(subscription)}
+                                        {subscription.source === 'legacy' && effectiveStatus === 'active' && (
                                             <button onClick={() => updateSubscription(subscription.id, { status: 'cancelled' })} className="text-xs text-red-400 hover:text-red-300 transition-all">
                                                 İptal Et
                                             </button>
                                         )}
-                                        {!isExpired && effectiveStatus !== 'active' && (
+                                        {subscription.source === 'legacy' && !isExpired && effectiveStatus !== 'active' && (
                                             <button onClick={() => updateSubscription(subscription.id, { status: 'active', end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() })} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
                                                 Aktif Et
                                             </button>
                                         )}
-                                        {isExpired && (
+                                        {subscription.source === 'legacy' && isExpired && (
                                             <div className="inline-flex items-center gap-3">
                                                 <button onClick={() => continueSubscription(subscription.id)} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
                                                     Devam Ettir
@@ -288,6 +337,13 @@ export default function Subscriptions() {
                 </table>
                 </div>
             </div>
+            {totalPages > 1 && (
+                <div className="mt-4 flex items-center justify-end gap-4 text-sm">
+                    <button disabled={page <= 1} onClick={() => setParams({ search, page: page - 1 })} className="disabled:opacity-40">Önceki</button>
+                    <span>{page} / {totalPages}</span>
+                    <button disabled={page >= totalPages} onClick={() => setParams({ search, page: page + 1 })} className="disabled:opacity-40">Sonraki</button>
+                </div>
+            )}
 
             {editPlan && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">

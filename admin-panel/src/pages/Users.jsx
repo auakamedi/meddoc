@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Search, Edit, Ban, CheckCircle, X, UserPlus, Trash2, Key, RefreshCw } from 'lucide-react'
 import api from '../api'
+import { Link } from 'react-router-dom'
 
 export default function UserManagement() {
     const [users, setUsers] = useState([])
@@ -16,12 +17,13 @@ export default function UserManagement() {
     const [resetSaved, setResetSaved] = useState(false)
     const [resetStatus, setResetStatus] = useState('')
 
-    useEffect(() => { loadUsers(); loadUniversities() }, [page])
+    useEffect(() => { loadUsers() }, [page, roleFilter])
+    useEffect(() => { loadUniversities() }, [])
 
     async function loadUsers() {
         setLoading(true)
         try {
-            const { data } = await api.get('/users', { params: { page, limit: 50, search } })
+            const { data } = await api.get('/users', { params: { page, limit: 50, search, filter: roleFilter } })
             setUsers(data.data || [])
             setTotal(data.total || 0)
         } catch (err) {
@@ -56,7 +58,7 @@ export default function UserManagement() {
 
     function openEdit(u) {
         const normalizedPlan = String(u.plan || '').toLowerCase().startsWith('premium') ? 'premium' : 'free'
-        setForm({ ...u, role: u.role || 'user', plan: normalizedPlan, university_id: u.university_id || '', department_id: u.department_id || '' })
+        setForm({ ...u, role: u.role || 'user', plan: normalizedPlan, originalPlan: normalizedPlan, university_id: u.university_id || '', department_id: u.department_id || '' })
         if (u.university_id) loadDepartments(u.university_id)
         setModal('edit')
     }
@@ -74,12 +76,12 @@ export default function UserManagement() {
             if (modal === 'add') {
                 response = await api.post('/users', form)
             } else if (modal === 'edit') {
-                response = await api.put(`/users/${form.id}`, form)
+                response = await api.put(`/users/${form.id}`, { ...form, plan: form.payment_managed || form.plan === form.originalPlan ? undefined : form.plan })
             }
 
             const requestedPlan = String(form.plan || 'free').toLowerCase()
             const effectivePlan = String(response?.data?.effective_plan || requestedPlan).toLowerCase()
-            if (effectivePlan !== requestedPlan) {
+            if (!form.payment_managed && effectivePlan !== requestedPlan) {
                 alert(`Plan güncellenemedi. Beklenen: ${requestedPlan}, oluşan: ${effectivePlan}`)
             }
             setModal(null)
@@ -128,17 +130,10 @@ export default function UserManagement() {
         return String(plan || '').toLowerCase().startsWith('premium')
     }
 
-    function isFreePlan(plan) {
-        return String(plan || 'free').toLowerCase() === 'free'
+    function changeFilter(filter) {
+        setPage(1)
+        setRoleFilter(filter)
     }
-
-    const filteredUsers = users.filter((user) => {
-        if (roleFilter === 'admin') return user.role === 'admin'
-        if (roleFilter === 'user') return isFreePlan(user.plan)
-        if (roleFilter === 'premium') return isPremiumPlan(user.plan)
-        return true
-    })
-
     return (
         <div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
@@ -167,16 +162,16 @@ export default function UserManagement() {
             </div>
 
             <div className="mb-6 flex flex-wrap gap-3">
-                <button onClick={() => setRoleFilter('all')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'all' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
+                <button onClick={() => changeFilter('all')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'all' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
                     Tüm Kullanıcılar
                 </button>
-                <button onClick={() => setRoleFilter('user')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'user' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
+                <button onClick={() => changeFilter('user')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'user' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
                     Free Kullanıcılar
                 </button>
-                <button onClick={() => setRoleFilter('admin')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'admin' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
+                <button onClick={() => changeFilter('admin')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'admin' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
                     Admin Kullanıcılar
                 </button>
-                <button onClick={() => setRoleFilter('premium')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'premium' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
+                <button onClick={() => changeFilter('premium')} className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${roleFilter === 'premium' ? 'bg-primary/20 text-primary border-primary/30' : 'bg-dark-2 border-white/10 text-gray-400 hover:text-white'}`}>
                     Premium Üyeler
                 </button>
             </div>
@@ -189,7 +184,7 @@ export default function UserManagement() {
                 ) : (
                     <>
                         <div className="lg:hidden divide-y divide-white/5">
-                            {filteredUsers.map((u) => {
+                            {users.map((u) => {
                                 const isPremium = isPremiumPlan(u.plan)
                                 return (
                                     <div key={u.id} className="p-4 space-y-4">
@@ -232,7 +227,7 @@ export default function UserManagement() {
                                     </div>
                                 )
                             })}
-                            {filteredUsers.length === 0 ? <div className="text-center py-12 text-gray-400">Kullanıcı bulunamadı.</div> : null}
+                            {users.length === 0 ? <div className="text-center py-12 text-gray-400">Kullanıcı bulunamadı.</div> : null}
                         </div>
 
                         <div className="hidden lg:block overflow-x-auto">
@@ -248,7 +243,7 @@ export default function UserManagement() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredUsers.map(u => (
+                                    {users.map(u => (
                                         (() => {
                                             const isPremium = isPremiumPlan(u.plan)
                                             return (
@@ -291,7 +286,7 @@ export default function UserManagement() {
                                             )
                                         })()
                                     ))}
-                                    {filteredUsers.length === 0 && (
+                                    {users.length === 0 && (
                                         <tr><td colSpan="6" className="text-center py-12 text-gray-400">Kullanıcı bulunamadı.</td></tr>
                                     )}
                                 </tbody>
@@ -321,10 +316,11 @@ export default function UserManagement() {
                                 <option value="user">Kullanıcı</option>
                                 <option value="admin">Admin</option>
                             </select>
-                            <select value={form.plan || 'free'} onChange={e => setForm(f => ({ ...f, plan: e.target.value }))} className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none">
+                            <select disabled={form.payment_managed} value={form.plan || 'free'} onChange={e => setForm(f => ({ ...f, plan: e.target.value }))} className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none">
                                 <option value="free">Free</option>
                                 <option value="premium">Premium</option>
                             </select>
+                            {form.payment_managed && <Link to={`/subscriptions?search=${encodeURIComponent(form.email)}`} className="block text-sm text-primary">iyzico aboneliğini görüntüle</Link>}
                             <select value={form.university_id || ''} onChange={e => handleUniChange(e.target.value)} className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none">
                                 <option value="">Üniversite Seçin</option>
                                 {universities.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}

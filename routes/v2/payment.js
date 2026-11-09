@@ -182,9 +182,9 @@ router.get('/orders/:id',authMiddleware,async(req,res)=>{
     } catch {return res.sendStatus(503);}
 });
 
-async function cancelMembership(userId, reference) {
+async function cancelMembership(userId, reference, mode = 'live') {
     const config=iyzico.getConfig();
-    if(config?.mode!=='live')throw new Error('iyzico live mode not configured');
+    if(config?.mode!==mode)throw new Error('iyzico mode not configured');
     const row=(await query(`SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND reference_code IS NOT NULL
         AND ($3::uuid IS NULL OR reference_code=$3) ORDER BY closed_at NULLS FIRST,checkout_expires_at DESC LIMIT 1`,[userId,config.mode,reference||null])).rows[0];
     if(!row)return false;
