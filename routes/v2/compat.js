@@ -7,6 +7,8 @@ const { query, pool } = require('../../db-v2');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { getSandboxPremium } = require('../../services/sandbox-premium');
 const { getConfig: getIyzicoConfig } = require('../../services/iyzico');
+const { authMiddleware } = require('../../middleware/v2/auth');
+const { buildQuestionCamp } = require('../../services/question-camp');
 const { config } = require('../../config');
 const {
     createAdminTwoFactorChallenge,
@@ -721,6 +723,66 @@ router.get('/quiz/exam/:examId', async (req, res) => {
     } catch (err) {
         console.error('Exam questions error:', err);
         res.status(500).json({ error: 'S\u0131nav sorular\u0131 y\u00fcklenemedi' });
+    }
+});
+
+router.get('/quiz/camp/courses', authMiddleware, async (req, res) => {
+    try {
+        const { rows } = await query(`
+            SELECT c.id, c.name, c.year_label, c.semester,
+                   array_agg(DISTINCT e.exam_type ORDER BY e.exam_type) AS categories
+            FROM users u
+            JOIN courses c ON c.department_id = u.department_id AND c.is_active
+            JOIN exams e ON e.course_id = c.id AND e.is_active
+            WHERE u.id = $1 AND u.is_active AND e.exam_type IN ('vize', 'butunleme')
+              AND e.question_count > 0
+            GROUP BY c.id
+            ORDER BY c.year_number, c.semester, c.name, c.id
+        `, [req.user.id]);
+        res.set('Cache-Control', 'no-store').json(rows);
+    } catch (err) {
+        console.error('Question camp courses error:', err);
+        res.status(500).json({ error: 'Soru Kampı dersleri yüklenemedi.' });
+    }
+});
+
+router.post('/quiz/camp', authMiddleware, async (req, res) => {
+    const { course_id, exam_type } = req.body || {};
+    if (typeof course_id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(course_id)
+        || !['vize', 'butunleme'].includes(exam_type)) {
+        return res.status(400).json({ error: 'Ders ve sınav türünü seçin.' });
+    }
+    try {
+        const course = await query(`
+            SELECT c.name FROM courses c JOIN users u ON u.department_id = c.department_id
+            WHERE c.id = $1 AND c.is_active AND u.id = $2 AND u.is_active
+        `, [course_id, req.user.id]);
+        if (!course.rowCount) return res.status(404).json({ error: 'Ders bölümünüzde bulunamadı.' });
+
+        const { rows } = await query(`
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option,
+                   COALESCE(NULLIF(e.source_url, ''), e.id::text) AS exam_key,
+                   jsonb_strip_nulls(jsonb_build_object(
+                       'choices', q.source_content->'choices', 'media', q.source_content->'media',
+                       'quality_issues', q.source_content->'quality_issues',
+                       'retained_from_previous_source', q.source_content->'retained_from_previous_source',
+                       'source_page', q.source_content->'source_page'
+                   )) AS source_content
+            FROM exams e JOIN questions q ON q.exam_id = e.id
+            WHERE e.course_id = $1 AND e.exam_type = $2 AND e.is_active AND q.correct_option IS NOT NULL
+            ORDER BY e.exam_year_start DESC NULLS LAST, e.id, q.question_no, q.id
+        `, [course_id, exam_type]);
+        const camp = buildQuestionCamp(rows.map(row => ({
+            question: formatQuestionForClient(row), examKey: row.exam_key
+        })));
+        if (!camp.questions.length) {
+            return res.status(422).json({ error: `Bu ders ve sınav türünde ${camp.available} doğrulanmış farklı soru var. Kamp için en az 20 soru gerekiyor.` });
+        }
+        const questions = camp.questions.map(({ correct_idx, ...question }) => question);
+        res.set('Cache-Control', 'no-store').json({ course_name: course.rows[0].name, questions });
+    } catch (err) {
+        console.error('Question camp error:', err);
+        res.status(500).json({ error: 'Soru Kampı hazırlanamadı.' });
     }
 });
 

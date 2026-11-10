@@ -932,6 +932,19 @@
             .premium-payment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .premium-payment-address { grid-column: 1 / -1; }
         }
+
+        .camp-form {
+            display: grid;
+            gap: 16px;
+            max-width: 560px;
+            padding: clamp(16px, 4vw, 28px);
+            background: var(--dark2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+        }
+        .camp-form label { display: grid; gap: 6px; min-width: 0; font-weight: 700; }
+        .camp-form select { width: 100%; }
+        .camp-form p { color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
     </style>
 </head>
 
@@ -957,6 +970,8 @@
                 class="bi bi-pencil-square icon"></i> S&#305;navlar</a>
         <a class="nav-link-custom" data-page="favorites" onclick="showPage('favorites');renderFavoritesPage()"><i
                 class="bi bi-heart icon"></i> Favoriler</a>
+        <a href="#soru-kampi" class="nav-link-custom" data-page="camp" onclick="event.preventDefault();showPage('camp')"><i
+                class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</a>
         <a class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
                 class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
                 style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></a>
@@ -1249,6 +1264,25 @@
         </div>
 
         <!-- QUIZ ACTIVE -->
+        <div class="page" id="page-camp">
+            <div class="section-title mb-3">Soru <span>Kampı</span></div>
+            <form class="camp-form" id="questionCampForm">
+                <p>Geçmiş sınavlarda sık çıkan sorular ve farklı örneklerle 20 soruluk bir deneme oluştur. Her başlatmada sorular yeniden seçilir.</p>
+                <label>Ders
+                    <select class="aesthetic-select" id="campCourse" required disabled>
+                        <option value="">Ders seçin</option>
+                    </select>
+                </label>
+                <label>Sınav türü
+                    <select class="aesthetic-select" id="campExamType" required disabled>
+                        <option value="">Önce ders seçin</option>
+                    </select>
+                </label>
+                <button class="btn-primary-custom" id="campStartBtn" type="submit" disabled>20 Soruluk Kampı Başlat</button>
+                <p id="campStatus" role="status" aria-live="polite" hidden></p>
+            </form>
+        </div>
+
         <div class="page" id="page-quiz">
             <div id="quizActive">
                 <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
@@ -2589,6 +2623,7 @@
             if (name === 'exams') {
                 loadExams(true).catch((err) => console.error('showPage exams reload error:', err));
             }
+            if (name === 'camp') loadCampCourses();
             if (name === 'favorites') {
                 if (!allExams.length) {
                     loadExams().then(() => renderFavoritesPage()).catch((err) => console.error('showPage favorites reload error:', err));
@@ -3235,6 +3270,82 @@
         }
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ QUIZ Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        const campExamLabels = { vize: 'Vize', butunleme: 'Bütünleme (Büt)' };
+        let campCourses = [], campLoading = false, campStarting = false;
+
+        function showCampStatus(message) {
+            const status = document.getElementById('campStatus');
+            status.textContent = message;
+            status.hidden = !message;
+        }
+
+        function updateCampSelection(preferredType = '') {
+            const courseSelect = document.getElementById('campCourse');
+            const typeSelect = document.getElementById('campExamType');
+            const course = campCourses.find(item => item.id === courseSelect.value);
+            typeSelect.replaceChildren(new Option(course ? 'Sınav türünü seçin' : 'Önce ders seçin', ''));
+            for (const [type, label] of Object.entries(campExamLabels)) {
+                if (course?.categories.includes(type)) typeSelect.add(new Option(label, type));
+            }
+            typeSelect.value = [...typeSelect.options].some(option => option.value === preferredType) ? preferredType : '';
+            courseSelect.disabled = campLoading || campStarting || !campCourses.length;
+            typeSelect.disabled = campLoading || campStarting || !course;
+            document.getElementById('campStartBtn').disabled = typeSelect.disabled || !typeSelect.value;
+        }
+
+        async function loadCampCourses() {
+            if (campLoading || campStarting) return;
+            const courseSelect = document.getElementById('campCourse');
+            const previousCourse = courseSelect.value;
+            const previousType = document.getElementById('campExamType').value;
+            campLoading = true;
+            updateCampSelection(previousType);
+            showCampStatus('Dersler yükleniyor…');
+            try {
+                campCourses = await API('/api/quiz/camp/courses');
+                courseSelect.replaceChildren(new Option('Ders seçin', ''));
+                for (const course of campCourses) {
+                    const context = [course.year_label, { guz: 'Güz', bahar: 'Bahar', yaz: 'Yaz' }[course.semester]].filter(Boolean);
+                    courseSelect.add(new Option(context.length ? `${course.name} · ${context.join(' / ')}` : course.name, course.id));
+                }
+                courseSelect.value = campCourses.some(course => course.id === previousCourse) ? previousCourse : '';
+                showCampStatus(campCourses.length ? '' : 'Bölümünüzde Vize veya Bütünleme sorusu bulunan ders yok. Bölüm seçiminizi Profilim ekranından kontrol edin.');
+            } catch (error) {
+                showCampStatus(error.message);
+            } finally {
+                campLoading = false;
+                updateCampSelection(previousType);
+            }
+        }
+
+        async function startQuestionCamp(event) {
+            event.preventDefault();
+            if (campStarting || blockExpiredQuiz()) return;
+            const course_id = document.getElementById('campCourse').value;
+            const exam_type = document.getElementById('campExamType').value;
+            if (!course_id || !exam_type) return;
+            campStarting = true;
+            updateCampSelection(exam_type);
+            showCampStatus('20 soruluk kamp hazırlanıyor…');
+            try {
+                const camp = await API('/api/quiz/camp', { method: 'POST', body: JSON.stringify({ course_id, exam_type }) });
+                if (!document.getElementById('page-camp').classList.contains('active') || blockExpiredQuiz()) return;
+                quizQuestions = camp.questions;
+                quizIdx = 0; quizCorrect = 0; quizWrong = 0;
+                showPage('quiz');
+                document.getElementById('quizActive').style.display = 'block';
+                document.getElementById('quizResult').style.display = 'none';
+                document.getElementById('qTotal').textContent = quizQuestions.length;
+                beginQuizSession({ mode: 'camp', returnPage: 'camp', label: `Soru Kampı · ${campExamLabels[exam_type]} · ${camp.course_name}` });
+                showQuestion();
+            } catch (error) {
+                showCampStatus(error.message);
+            } finally {
+                campStarting = false;
+                updateCampSelection(exam_type);
+            }
+        }
+
         async function startExamQuiz(examId) {
             if (blockExpiredQuiz()) return;
             const pending=allExams.find(exam=>String(exam.id)===String(examId));
@@ -3817,6 +3928,15 @@
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ GO Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         setupPremiumPayment();
+        document.getElementById('campCourse').addEventListener('change', () => {
+            showCampStatus('');
+            updateCampSelection();
+        });
+        document.getElementById('campExamType').addEventListener('change', event => {
+            showCampStatus('');
+            updateCampSelection(event.target.value);
+        });
+        document.getElementById('questionCampForm').addEventListener('submit', startQuestionCamp);
         init();
     </script>
 </body>
