@@ -428,8 +428,10 @@ router.post('/login/verify-2fa', async (req, res) => {
 // POST /api/register
 router.post('/register', async (req, res) => {
     try {
-        const { email, password, name, school_key, department_idx } = req.body;
+        const { email, password, password_confirmation, name, school_key, department_idx } = req.body || {};
         if (!email || !password) return res.status(400).json({ error: 'E-posta ve \u015fifre gereklidir.' });
+        if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'Şifre en az 6 karakter olmalıdır.' });
+        if (password_confirmation !== password) return res.status(400).json({ error: 'Şifreler eşleşmiyor. Aynı şifreyi tekrar girin.' });
 
         const regSetting = await query("SELECT value FROM settings WHERE key = 'registration_enabled'").catch(() => ({ rows: [] }));
         const isRegEnabled = String(regSetting.rows[0]?.value || 'true').toLowerCase() !== 'false';

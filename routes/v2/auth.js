@@ -15,8 +15,12 @@ const registerSchema = z.object({
     body: z.object({
         email: z.string().email('Geçerli bir e-posta adresi girin'),
         password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
+        password_confirmation: z.string({ required_error: 'Şifreyi tekrar girin.' }),
         first_name: z.string().min(2, 'Ad en az 2 karakter olmalıdır'),
         last_name: z.string().min(2, 'Soyad en az 2 karakter olmalıdır')
+    }).refine(data => data.password === data.password_confirmation, {
+        path: ['password_confirmation'],
+        message: 'Şifreler eşleşmiyor. Aynı şifreyi tekrar girin.'
     })
 });
 

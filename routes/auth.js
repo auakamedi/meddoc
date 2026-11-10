@@ -8,14 +8,17 @@ const router = express.Router();
 
 // POST /api/register
 router.post('/register', (req, res) => {
-    const { email, password, name, school_key, department_idx } = req.body;
+    const { email, password, password_confirmation, name, school_key, department_idx } = req.body || {};
 
     if (!email || !password || !school_key || department_idx === undefined) {
         return res.status(400).json({ error: 'Tüm alanlar gerekli' });
     }
 
-    if (password.length < 6) {
+    if (typeof password !== 'string' || password.length < 6) {
         return res.status(400).json({ error: 'Şifre en az 6 karakter olmalı' });
+    }
+    if (password_confirmation !== password) {
+        return res.status(400).json({ error: 'Şifreler eşleşmiyor. Aynı şifreyi tekrar girin.' });
     }
 
     const db = getDb();
