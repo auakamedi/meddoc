@@ -1339,7 +1339,7 @@ router.get('/data/stats', async (req, res) => {
 
 router.get('/scraper/quality',async(req,res)=>{
     try{
-        if(!qualityCache || Date.now()-qualityCacheAt>15000){
+        if(!qualityCache || Date.now()-qualityCacheAt>60000){
             if(!qualityPromise)qualityPromise=buildQualityReport(query).then(value=>{qualityCache=value;qualityCacheAt=Date.now();return value}).finally(()=>{qualityPromise=null});
             await qualityPromise;
         }
@@ -1350,22 +1350,10 @@ router.get('/scraper/quality',async(req,res)=>{
 router.get('/scraper/config', async (req, res) => {
     try {
         const scraperState = await reconcileScraperState();
-        const universities = await query(`
-            SELECT key, name
-            FROM universities
-            WHERE key IS NOT NULL AND key <> ''
-            ORDER BY name
-        `).catch(() => ({ rows: [] }));
         const configuredUniversities = UNIVERSITY_SEED_CONFIG.map((item) => ({
             key: item.key,
             label: item.name
         }));
-        const mergedUniversities = [...configuredUniversities];
-        for (const row of universities.rows) {
-            if (!mergedUniversities.some((item) => item.key === row.key)) {
-                mergedUniversities.push({ key: row.key, label: row.name });
-            }
-        }
         res.json({
             disabled: false,
             universities: [
@@ -1394,32 +1382,33 @@ router.get('/scraper/config', async (req, res) => {
 router.get('/scraper/summary', async (req, res) => {
     try {
         const scraperState = await reconcileScraperState();
-        const [u, d, c, e, q, runs, issues] = await Promise.all([
+        const runs = await query(`
+            SELECT id, mode, status, started_at, finished_at, summary, error_message
+            FROM scrape_runs ORDER BY started_at DESC LIMIT 1
+        `);
+        const status = {
+            has_running_job: Boolean(scraperState.active_job || scraperState.active_run),
+            active_job: scraperState.active_job,
+            active_run: scraperState.active_run,
+            latest_run: sanitizeScrapeRun(runs.rows[0] || null)
+        };
+        if (req.query.view === 'status') return res.json(status);
+        const [u, d, c, e, q, issues] = await Promise.all([
             query('SELECT COUNT(*)::int AS count FROM universities'),
             query('SELECT COUNT(*)::int AS count FROM departments'),
             query('SELECT COUNT(*)::int AS count FROM courses'),
             query('SELECT COUNT(*)::int AS count FROM exams'),
             query('SELECT COUNT(*)::int AS count FROM questions'),
-            query(`
-                SELECT id, mode, status, started_at, finished_at, summary, error_message
-                FROM scrape_runs
-                ORDER BY started_at DESC
-                LIMIT 1
-            `),
             query('SELECT COUNT(*)::int AS count FROM scrape_issues')
         ]);
-        const latestRun = sanitizeScrapeRun(runs.rows[0] || null);
         res.json({
+            ...status,
             tracked_universities: u.rows[0].count,
             tracked_departments: d.rows[0].count,
             tracked_courses: c.rows[0].count,
             tracked_exams: e.rows[0].count,
             tracked_questions: q.rows[0].count,
-            total_issues: issues.rows[0].count,
-            has_running_job: Boolean(scraperState.active_job || scraperState.active_run),
-            active_job: scraperState.active_job,
-            active_run: scraperState.active_run,
-            latest_run: latestRun
+            total_issues: issues.rows[0].count
         });
     } catch (err) {
         console.error('Scraper summary error:', err);

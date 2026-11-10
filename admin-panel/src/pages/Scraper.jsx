@@ -17,8 +17,14 @@ function Button({ children, onClick, disabled, icon: Icon, secondary = false }) 
 export default function Scraper() {
     const [summary, setSummary] = useState(null)
     const [config, setConfig] = useState(null)
+    const [stats, setStats] = useState(null)
     const [quality, setQuality] = useState(null)
-    const [jobs, setJobs] = useState([])
+    const [jobs, setJobs] = useState(null)
+    const [qualityOpen, setQualityOpen] = useState(false)
+    const [jobsOpen, setJobsOpen] = useState(false)
+    const [qualityError, setQualityError] = useState('')
+    const [jobsError, setJobsError] = useState('')
+    const [statusError, setStatusError] = useState('')
     const [university, setUniversity] = useState('ALL')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
@@ -40,15 +46,13 @@ export default function Scraper() {
             if (loading) return
             loading = true
             try {
-                const [s, c, j, health] = await Promise.all([
-                    api.get('/scraper/summary'), api.get('/scraper/config'),
-                    api.get('/scraper/jobs'), api.get('/scraper/quality')
-                ])
+                const { data } = await api.get('/scraper/summary', { params: { view: 'status' } })
                 if (cancelled) return
-                setSummary(s.data); setConfig(c.data)
-                setJobs(j.data.jobs || []); setQuality(health.data); setUpdatedAt(new Date())
+                setSummary(data)
+                setUpdatedAt(new Date())
+                setStatusError('')
             } catch (err) {
-                if (!cancelled) setError(err.response?.data?.error || 'Tarama durumu alınamadı. Yenile düğmesiyle tekrar deneyin.')
+                if (!cancelled) setStatusError(err.response?.data?.error || 'Tarama durumu alınamadı. Yenile düğmesiyle tekrar deneyin.')
             } finally { loading = false }
         }
         load()
@@ -56,20 +60,65 @@ export default function Scraper() {
         return () => { cancelled = true; clearInterval(timer) }
     }, [refreshKey])
 
+    useEffect(() => {
+        const controller = new AbortController()
+        api.get('/scraper/config', { signal: controller.signal }).then(({ data }) => setConfig(data)).catch(() => {
+            if (!controller.signal.aborted) setError('Tarama ayarları yüklenemedi. Yenile düğmesiyle tekrar deneyin.')
+        })
+        let loading = false
+        async function loadStats() {
+            if (loading) return
+            loading = true
+            try {
+                const { data } = await api.get('/data/stats', { signal: controller.signal })
+                setStats(data)
+            } catch {
+                if (!controller.signal.aborted) setStats(null)
+            } finally {
+                loading = false
+            }
+        }
+        loadStats()
+        const timer = setInterval(() => { if (!document.hidden) loadStats() }, 60000)
+        return () => { controller.abort(); clearInterval(timer) }
+    }, [refreshKey])
+
+    useEffect(() => {
+        if (!qualityOpen) return
+        const controller = new AbortController()
+        setQualityError('')
+        api.get('/scraper/quality', { signal: controller.signal }).then(({ data }) => setQuality(data)).catch(() => {
+            if (!controller.signal.aborted) setQualityError('Veri sağlığı raporu alınamadı. Yenile düğmesiyle tekrar deneyin.')
+        })
+        return () => controller.abort()
+    }, [qualityOpen, refreshKey])
+
+    useEffect(() => {
+        if (!jobsOpen) return
+        const controller = new AbortController()
+        setJobsError('')
+        api.get('/scraper/jobs', { signal: controller.signal }).then(({ data }) => setJobs(data.jobs || [])).catch(() => {
+            if (!controller.signal.aborted) setJobsError('Tarama geçmişi alınamadı. Yenile düğmesiyle tekrar deneyin.')
+        })
+        return () => controller.abort()
+    }, [jobsOpen, refreshKey, latest?.id, latest?.status])
+
     async function action(path, payload, success) {
         setBusy(true); setError(''); setMessage('')
         try {
             await api.post(path, payload)
             setMessage(success)
+            setSummary(null)
             setRefreshKey(value => value + 1)
         } catch (err) { setError(err.response?.data?.error || 'İşlem tamamlanamadı.') }
         finally { setBusy(false) }
     }
 
     const cards = [
-        ['Üniversite', summary?.tracked_universities, School], ['Bölüm', summary?.tracked_departments, Database],
-        ['Ders', summary?.tracked_courses, BookOpen], ['Sınav', summary?.tracked_exams, FileText], ['Soru', summary?.tracked_questions, CheckCircle2]
+        ['Üniversite', stats?.universities, School], ['Bölüm', stats?.departments, Database],
+        ['Ders', stats?.courses, BookOpen], ['Sınav', stats?.exams, FileText], ['Soru', stats?.questions, CheckCircle2]
     ]
+    const controlsReady = Boolean(config && summary && !statusError)
     return <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -77,15 +126,16 @@ export default function Scraper() {
                 <p className="text-gray-400 mt-2 max-w-3xl">Kaynak kataloğunu kontrol edin ve yeni veya değişen içerikleri aktarın.</p>
                 <div className="flex flex-wrap gap-3 mt-2">{['auzef','anadolu-aof','ataturk-aof','ankuzef'].map(root => <a key={root} href={'https://lolonolo.com/' + root + '/'} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary text-sm">{root.toUpperCase()} <ExternalLink size={13} /></a>)}</div>
             </div>
-            <Button secondary icon={RefreshCw} onClick={() => setRefreshKey(value => value + 1)}>Yenile</Button>
+            <Button secondary icon={RefreshCw} onClick={() => { setError(''); setRefreshKey(value => value + 1) }}>Yenile</Button>
         </div>
 
         {error && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-200 p-4">{error}</div>}
+        {statusError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-200 p-4">{statusError}</div>}
         {message && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 p-4">{message}</div>}
 
         <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
             {cards.map(([label, value, Icon]) => <div key={label} className="bg-dark-2 rounded-2xl border border-white/5 p-5">
-                <Icon size={20} className="text-primary mb-3" /><div className="text-3xl font-bold">{number(value)}</div><div className="text-gray-400 text-sm mt-1">{label}</div>
+                <Icon size={20} className="text-primary mb-3" /><div className="text-3xl font-bold">{value == null ? '—' : number(value)}</div><div className="text-gray-400 text-sm mt-1">{label}</div>
             </div>)}
         </div>
 
@@ -97,16 +147,16 @@ export default function Scraper() {
                     {(config?.universities || [{ key: 'ALL', label: 'Tüm üniversiteler' }]).map(u => <option key={u.key} value={u.key}>{u.label}</option>)}
                 </select>
                 <div className="flex flex-col gap-3">
-                    <Button icon={Play} disabled={busy || active || !config} onClick={() => action('/scraper/start', { mode: 'incremental', university_key: university }, 'Hızlı güncelleme başlatıldı.')}>
+                    <Button icon={Play} disabled={busy || active || !controlsReady} onClick={() => action('/scraper/start', { mode: 'incremental', university_key: university }, 'Hızlı güncelleme başlatıldı.')}>
                         Hızlı güncelleme
                     </Button>
-                    <Button secondary icon={Play} disabled={busy || active || !config} onClick={() => action('/scraper/start', { mode: 'full', university_key: university, force_exams: true }, 'Tam keşif ve doğrulama taraması başlatıldı.')}>
+                    <Button secondary icon={Play} disabled={busy || active || !controlsReady} onClick={() => action('/scraper/start', { mode: 'full', university_key: university, force_exams: true }, 'Tam keşif ve doğrulama taraması başlatıldı.')}>
                         Yeni tam tarama
                     </Button>
                     <Button secondary icon={Pause} disabled={busy || !active || stopping} onClick={() => action('/scraper/stop', {}, 'Duraklatma istendi. Tamamlanan işler korunacak.')}>
                         {stopping ? 'Duraklatılıyor…' : 'Duraklat'}
                     </Button>
-                    <Button secondary icon={RefreshCw} disabled={busy || active || latest?.summary?.engine !== 'durable-v2' || latest?.summary?.complete} onClick={() => action('/scraper/resume', { run_id: latest.id }, 'Kalan ve hatalı işler yeniden işleme alındı.')}>
+                    <Button secondary icon={RefreshCw} disabled={busy || active || !controlsReady || latest?.summary?.engine !== 'durable-v2' || latest?.summary?.complete} onClick={() => action('/scraper/resume', { run_id: latest.id }, 'Kalan ve hatalı işler yeniden işleme alındı.')}>
                         Kaldığı yerden devam et / yeniden dene
                     </Button>
                 </div>
@@ -147,19 +197,26 @@ export default function Scraper() {
             </section>
         </div>
 
-        {quality && <section className="bg-dark-2 rounded-2xl border border-white/5 p-6 space-y-4">
-            <h2 className="font-semibold text-lg">Veri sağlığı ve kaynak kapsamı</h2>
+        <details onToggle={event => setQualityOpen(event.currentTarget.open)} className="bg-dark-2 rounded-2xl border border-white/5 p-6">
+            <summary className="cursor-pointer font-semibold">Veri sağlığı ve kaynak kapsamı</summary>
+            {qualityError && <p role="alert" className="mt-4 text-sm text-amber-200">{qualityError}</p>}
+            {!quality && !qualityError && <p role="status" className="mt-4 text-sm text-gray-400">Veri sağlığı hesaplanıyor…</p>}
+            {quality && <div className="mt-4 space-y-4">
             <p className="text-sm text-gray-400">Sayılar sitedeki güncel verilerden hesaplanır. Cevabı belirsiz sorular da yayında gösterilir.</p>
             {quality.documents.access_errors > 0 && <p className="text-sm text-amber-200">{number(quality.documents.access_errors)} kaynak sayfasında son erişim denemesi başarısız. Kaynak açıldığında bekleyen taramayı kaldığı yerden devam ettirin.</p>}
             {quality.exams.count_mismatches > 0 && <p className="text-sm text-amber-200">Bazı sınavların kayıtlı soru sayısı, mevcut soru sayısıyla eşleşmiyor. Sorun devam ederse ilgili üniversitede tam tarama başlatın.</p>}
             <div className="grid md:grid-cols-4 gap-3 text-sm">{[['Cevabı belirsiz • gösterilir',quality.questions.ungraded],['Kaynak kanıtı yenilenecek',quality.questions.without_source_record],['Soru sayacı hatası',quality.exams.count_mismatches],['Kaynak arşivi (sayfa)',quality.documents.archived]].map(([label,value])=><div key={label} className="bg-black/20 rounded-xl p-3"><strong className="text-xl">{number(value)}</strong><div className="text-gray-400 mt-1">{label}</div></div>)}</div>
             <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Üniversite</th><th className="p-2">Dersi bulunan bölüm</th><th className="p-2">Ders</th><th className="p-2">Sınav</th><th className="p-2">Soru</th></tr></thead><tbody>{quality.coverage.map(row=><tr key={row.key} className="border-t border-white/5"><td className="p-2">{row.name}</td><td className="p-2">{number(row.departments_with_courses)} / {number(row.departments)}</td><td className="p-2">{number(row.courses)}</td><td className="p-2">{number(row.exams)}</td><td className="p-2">{number(row.questions)}</td></tr>)}</tbody></table></div>
 
-        </section>}
-        <details className="bg-dark-2 rounded-2xl border border-white/5 p-6"><summary className="cursor-pointer font-semibold">Tarama geçmişi</summary>
-            <div className="overflow-x-auto mt-4"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Başlangıç</th><th className="p-2">Durum</th><th className="p-2">Üniversite</th><th className="p-2">Tamamlanan / toplam</th><th className="p-2">Sonuç / sonraki adım</th><th className="p-2">İşlem</th></tr></thead>
-                <tbody>{jobs.map(job => <tr key={job.id} className="border-t border-white/5"><td className="p-2">{date(job.started_at)}</td><td className="p-2">{statuses[job.status] || job.status}</td><td className="p-2">{job.summary?.university_key || 'ALL'}</td><td className="p-2">{number(job.summary?.queue?.done)} / {number(job.summary?.queue?.total)}</td><td className="p-2 text-gray-300 min-w-56">{job.summary?.source_retry_at ? `Otomatik deneme: ${date(job.summary.source_retry_at)}` : job.error_message || (job.summary?.complete ? "Kuyruk tamamlandı." : `${number(job.summary?.queue?.pending)} bekleyen iş`)}</td><td className="p-2"><Button secondary disabled={busy || active || job.summary?.engine !== 'durable-v2' || job.summary?.complete} onClick={() => action('/scraper/resume', { run_id: job.id }, 'Seçilen tarama devam ettiriliyor.')}>Devam et</Button></td></tr>)}</tbody>
-            </table></div>
+            </div>}
+        </details>
+        <details onToggle={event => setJobsOpen(event.currentTarget.open)} className="bg-dark-2 rounded-2xl border border-white/5 p-6"><summary className="cursor-pointer font-semibold">Tarama geçmişi</summary>
+            {jobsError && <p role="alert" className="mt-4 text-sm text-amber-200">{jobsError}</p>}
+            {!jobs && !jobsError && <p role="status" className="mt-4 text-sm text-gray-400">Tarama geçmişi yükleniyor…</p>}
+            {jobs?.length === 0 && <p className="mt-4 text-sm text-gray-400">Henüz tarama kaydı yok.</p>}
+            {jobs?.length > 0 && <div className="overflow-x-auto mt-4"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Başlangıç</th><th className="p-2">Durum</th><th className="p-2">Üniversite</th><th className="p-2">Tamamlanan / toplam</th><th className="p-2">Sonuç / sonraki adım</th><th className="p-2">İşlem</th></tr></thead>
+                <tbody>{jobs.map(job => <tr key={job.id} className="border-t border-white/5"><td className="p-2">{date(job.started_at)}</td><td className="p-2">{statuses[job.status] || job.status}</td><td className="p-2">{job.summary?.university_key || 'ALL'}</td><td className="p-2">{number(job.summary?.queue?.done)} / {number(job.summary?.queue?.total)}</td><td className="p-2 text-gray-300 min-w-56">{job.summary?.source_retry_at ? `Otomatik deneme: ${date(job.summary.source_retry_at)}` : job.error_message || (job.summary?.complete ? "Kuyruk tamamlandı." : `${number(job.summary?.queue?.pending)} bekleyen iş`)}</td><td className="p-2"><Button secondary disabled={busy || active || !controlsReady || job.summary?.engine !== 'durable-v2' || job.summary?.complete} onClick={() => action('/scraper/resume', { run_id: job.id }, 'Seçilen tarama devam ettiriliyor.')}>Devam et</Button></td></tr>)}</tbody>
+            </table></div>}
         </details>
     </div>
 }
