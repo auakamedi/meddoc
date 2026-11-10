@@ -87,7 +87,7 @@ export default function Scraper() {
         if (!qualityOpen) return
         const controller = new AbortController()
         setQualityError('')
-        api.get('/scraper/quality', { signal: controller.signal }).then(({ data }) => setQuality(data)).catch(() => {
+        api.get('/scraper/quality', { signal: controller.signal, params: { view: 'overview' } }).then(({ data }) => setQuality(data)).catch(() => {
             if (!controller.signal.aborted) setQualityError('Veri sağlığı raporu alınamadı. Yenile düğmesiyle tekrar deneyin.')
         })
         return () => controller.abort()
@@ -205,7 +205,7 @@ export default function Scraper() {
             <p className="text-sm text-gray-400">Sayılar sitedeki güncel verilerden hesaplanır. Cevabı belirsiz sorular da yayında gösterilir.</p>
             {quality.documents.access_errors > 0 && <p className="text-sm text-amber-200">{number(quality.documents.access_errors)} kaynak sayfasında son erişim denemesi başarısız. Kaynak açıldığında bekleyen taramayı kaldığı yerden devam ettirin.</p>}
             {quality.exams.count_mismatches > 0 && <p className="text-sm text-amber-200">Bazı sınavların kayıtlı soru sayısı, mevcut soru sayısıyla eşleşmiyor. Sorun devam ederse ilgili üniversitede tam tarama başlatın.</p>}
-            <div className="grid md:grid-cols-4 gap-3 text-sm">{[['Cevabı belirsiz • gösterilir',quality.questions.ungraded],['Kaynak kanıtı yenilenecek',quality.questions.without_source_record],['Soru sayacı hatası',quality.exams.count_mismatches],['Kaynak arşivi (sayfa)',quality.documents.archived]].map(([label,value])=><div key={label} className="bg-black/20 rounded-xl p-3"><strong className="text-xl">{number(value)}</strong><div className="text-gray-400 mt-1">{label}</div></div>)}</div>
+            <div className="grid md:grid-cols-4 gap-3 text-sm">{[['Cevabı belirsiz • gösterilir',quality.questions.ungraded],['Sorusu olmayan sınav',quality.exams.empty],['Soru sayacı hatası',quality.exams.count_mismatches],['Kaynak arşivi (sayfa)',quality.documents.archived]].map(([label,value])=><div key={label} className="bg-black/20 rounded-xl p-3"><strong className="text-xl">{number(value)}</strong><div className="text-gray-400 mt-1">{label}</div></div>)}</div>
             <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-gray-400"><tr><th className="p-2">Üniversite</th><th className="p-2">Dersi bulunan bölüm</th><th className="p-2">Ders</th><th className="p-2">Sınav</th><th className="p-2">Soru</th></tr></thead><tbody>{quality.coverage.map(row=><tr key={row.key} className="border-t border-white/5"><td className="p-2">{row.name}</td><td className="p-2">{number(row.departments_with_courses)} / {number(row.departments)}</td><td className="p-2">{number(row.courses)}</td><td className="p-2">{number(row.exams)}</td><td className="p-2">{number(row.questions)}</td></tr>)}</tbody></table></div>
 
             </div>}

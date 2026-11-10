@@ -1339,6 +1339,7 @@ router.get('/data/stats', async (req, res) => {
 
 router.get('/scraper/quality',async(req,res)=>{
     try{
+        if (req.query.view === 'overview') return res.json(await buildQualityReport(query, { overview: true }));
         if(!qualityCache || Date.now()-qualityCacheAt>60000){
             if(!qualityPromise)qualityPromise=buildQualityReport(query).then(value=>{qualityCache=value;qualityCacheAt=Date.now();return value}).finally(()=>{qualityPromise=null});
             await qualityPromise;
