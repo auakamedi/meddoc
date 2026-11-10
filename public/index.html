@@ -197,12 +197,21 @@
             padding: 14px 18px;
             cursor: pointer;
             transition: all 0.2s;
-            display: flex;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
             align-items: center;
             gap: 12px;
             margin-bottom: 10px;
             font-size: 14px;
         }
+
+        #questionText, .quiz-option, #explanationArea { overflow-wrap: anywhere; }
+        #questionText img, .quiz-option img { max-width: 100%; height: auto; }
+        .quiz-option img { grid-column: 2; }
+        .topbar-left, .aesthetic-select, .premium-payment-fields label { min-width: 0; }
+        .topbar-title, #profileEmail, #profileName, #profileSchool, #profileDept { overflow-wrap: anywhere; }
+        .course-exam-table { overflow-x: auto; }
+        .course-exam-table td, .course-exam-table th { overflow-wrap: anywhere; }
 
         .quiz-option:hover:not(.disabled) {
             border-color: rgba(67, 97, 238, 0.4);
@@ -872,6 +881,22 @@
                 justify-content: center;
             }
         }
+        @media (max-width: 480px) {
+            .page { padding-inline: 12px; }
+            .topbar { padding-inline: 12px; gap: 8px; }
+            .topbar-left { gap: 8px; }
+            .topbar-actions { flex-shrink: 0; }
+            .timer-pill { gap: 5px; padding-inline: 8px; }
+            .course-detail-heading { flex-wrap: wrap; }
+            .course-exam-table .table-custom :is(td, th) { padding: 10px 8px !important; }
+            .course-exam-table button { padding: 8px !important; }
+            #questionCard { padding: 16px !important; }
+            .quiz-option { padding: 12px; gap: 8px; }
+            .quiz-stat-bar .qstat-item { min-width: 0; flex: 1 1 42px; }
+            .quiz-stat-bar .quiz-progress-stat { flex-basis: 100% !important; }
+            #upgradeModal .glass-modal { width: 100% !important; padding: 18px !important; }
+            #upgradeModal { padding: 12px; }
+        }
         .premium-payment-form {
             text-align: left;
             padding: clamp(16px, 4vw, 24px);
@@ -1147,13 +1172,13 @@
 
         <!-- COURSE DETAIL PAGE (EXAMS LIST) -->
         <div class="page" id="page-course-detail">
-            <div style="display:flex;align-items:center;margin-bottom:28px;gap:16px">
+            <div class="course-detail-heading" style="display:flex;align-items:center;margin-bottom:28px;gap:16px">
                 <button class="btn-ghost" onclick="showPage('courses')" style="padding:8px 16px;border-radius:10px"><i
                         class="bi bi-arrow-left"></i> Derslere D&ouml;n</button>
                 <h2 style="font-size:22px;font-weight:900;margin:0" id="detailCourseTitle">Ders Ad&#305;</h2>
             </div>
 
-            <div style="background:var(--dark2);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+            <div class="course-exam-table" tabindex="0" role="region" aria-label="Ders sınavları" style="background:var(--dark2);border:1px solid var(--border);border-radius:16px">
                 <table style="width:100%;text-align:left;border-collapse:collapse" class="table-custom">
                     <thead>
                         <tr style="background:rgba(255,255,255,0.02)">
@@ -1246,7 +1271,7 @@
                     <div class="qstat-item"><label>S&Uuml;RE</label>
                         <div class="val" id="quizTimerTag">00:00</div>
                     </div>
-                    <div class="qstat-item" style="flex:1;min-width:120px"><label>&#304;LERLEME</label>
+                    <div class="qstat-item quiz-progress-stat" style="flex:1;min-width:120px"><label>&#304;LERLEME</label>
                         <div class="prog-bar-wrap" style="margin-top:8px">
                             <div class="prog-bar-fill" id="quizProgressFill" style="width:0%"></div>
                         </div>
