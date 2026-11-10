@@ -726,6 +726,8 @@ router.get('/quiz/exam/:examId', async (req, res) => {
     }
 });
 
+const campExamTypes = ['vize', 'final', 'butunleme'];
+
 router.get('/quiz/camp/courses', authMiddleware, async (req, res) => {
     try {
         const { rows } = await query(`
@@ -734,11 +736,11 @@ router.get('/quiz/camp/courses', authMiddleware, async (req, res) => {
             FROM users u
             JOIN courses c ON c.department_id = u.department_id AND c.is_active
             JOIN exams e ON e.course_id = c.id AND e.is_active
-            WHERE u.id = $1 AND u.is_active AND e.exam_type IN ('vize', 'butunleme')
+            WHERE u.id = $1 AND u.is_active AND e.exam_type = ANY($2::text[])
               AND e.question_count > 0
             GROUP BY c.id
             ORDER BY c.year_number, c.semester, c.name, c.id
-        `, [req.user.id]);
+        `, [req.user.id, campExamTypes]);
         res.set('Cache-Control', 'no-store').json(rows);
     } catch (err) {
         console.error('Question camp courses error:', err);
@@ -749,7 +751,7 @@ router.get('/quiz/camp/courses', authMiddleware, async (req, res) => {
 router.post('/quiz/camp', authMiddleware, async (req, res) => {
     const { course_id, exam_type } = req.body || {};
     if (typeof course_id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(course_id)
-        || !['vize', 'butunleme'].includes(exam_type)) {
+        || !campExamTypes.includes(exam_type)) {
         return res.status(400).json({ error: 'Ders ve sınav türünü seçin.' });
     }
     try {

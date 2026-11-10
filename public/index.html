@@ -3270,7 +3270,7 @@
         }
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ QUIZ Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-        const campExamLabels = { vize: 'Vize', butunleme: 'Bütünleme (Büt)' };
+        const campExamLabels = { vize: 'Vize', final: 'Final', butunleme: 'Bütünleme (Büt)' };
         let campCourses = [], campLoading = false, campStarting = false;
 
         function showCampStatus(message) {
@@ -3309,7 +3309,7 @@
                     courseSelect.add(new Option(context.length ? `${course.name} · ${context.join(' / ')}` : course.name, course.id));
                 }
                 courseSelect.value = campCourses.some(course => course.id === previousCourse) ? previousCourse : '';
-                showCampStatus(campCourses.length ? '' : 'Bölümünüzde Vize veya Bütünleme sorusu bulunan ders yok. Bölüm seçiminizi Profilim ekranından kontrol edin.');
+                showCampStatus(campCourses.length ? '' : 'Bölümünüzde Vize, Final veya Bütünleme sorusu bulunan ders yok. Bölüm seçiminizi Profilim ekranından kontrol edin.');
             } catch (error) {
                 showCampStatus(error.message);
             } finally {
