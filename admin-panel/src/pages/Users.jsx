@@ -16,6 +16,7 @@ export default function UserManagement() {
     const [departments, setDepartments] = useState([])
     const [resetSaved, setResetSaved] = useState(false)
     const [resetStatus, setResetStatus] = useState('')
+    const [resetSending, setResetSending] = useState(false)
 
     useEffect(() => { loadUsers() }, [page, roleFilter])
     useEffect(() => { loadUniversities() }, [])
@@ -92,17 +93,20 @@ export default function UserManagement() {
     }
 
     async function resetPassword() {
+        if (resetSending || resetSaved) return
+        setResetSending(true)
+        setResetStatus('')
         try {
             const { data } = await api.put(`/users/${form.id}/reset-password`)
             if (!data?.emailed) {
                 throw new Error('Yeni sifre e-postasi gonderilemedi.')
             }
             setResetSaved(true)
-            setResetStatus('verified')
         } catch (err) {
             setResetSaved(false)
-            setResetStatus('failed')
-            alert(err.response?.data?.error || 'Hata oluştu')
+            setResetStatus(err.response?.data?.error || 'Yeni şifre e-postası gönderilemedi.')
+        } finally {
+            setResetSending(false)
         }
     }
 
@@ -350,11 +354,11 @@ export default function UserManagement() {
                             Bu işlem kullanıcı için yeni bir geçici şifre üretir ve doğrudan <strong>{form.email}</strong> adresine gönderir.
                             Panel içinde parola gösterilmez.
                         </div>
-                        {resetSaved && <div className="text-emerald-400 text-sm mt-2">✓ Yeni şifre e-posta adresine gönderildi.</div>}
-                        {resetStatus === 'failed' && <div className="text-red-400 text-sm mt-2">Şifre e-postası gönderilemedi. Tekrar deneyin.</div>}
+                        {resetSaved && <div role="status" className="text-emerald-400 text-sm mt-2">Yeni şifre e-posta adresine gönderildi.</div>}
+                        {resetStatus && <div role="alert" className="text-red-400 text-sm mt-2">{resetStatus}</div>}
                         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-8">
                             <button onClick={() => setModal(null)} className="px-5 py-2.5 rounded-xl border border-white/10 text-gray-400 hover:text-white transition-all">İptal</button>
-                            <button onClick={resetPassword} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-500/80 text-white font-semibold transition-all">{resetSaved ? 'E-posta Gonderildi' : 'Yeni Şifreyi E-postaya Gönder'}</button>
+                            <button onClick={resetPassword} disabled={resetSending || resetSaved} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-500/80 text-white font-semibold transition-all disabled:opacity-60">{resetSaved ? 'E-posta Gönderildi' : resetSending ? 'Gönderiliyor…' : 'Yeni Şifreyi E-postaya Gönder'}</button>
                         </div>
                     </div>
                 </div>

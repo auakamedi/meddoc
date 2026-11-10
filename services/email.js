@@ -6,6 +6,7 @@ let transporter = null;
 function hasMailConfig() {
     return Boolean(
         config.mail.host
+        && !/(^|\.)example\.(com|net|org)\.?$/i.test(config.mail.host)
         && config.mail.port
         && config.mail.user
         && config.mail.pass
@@ -23,6 +24,10 @@ function getTransporter() {
             host: config.mail.host,
             port: config.mail.port,
             secure: config.mail.secure,
+            requireTLS: !config.mail.secure,
+            connectionTimeout: 10000,
+            greetingTimeout: 10000,
+            socketTimeout: 20000,
             auth: {
                 user: config.mail.user,
                 pass: config.mail.pass
@@ -37,7 +42,7 @@ async function sendPasswordResetEmail({ to, temporaryPassword, appName = 'Acik v
     const mailer = getTransporter();
     const resolvedLoginUrl = loginUrl || `${config.baseUrl || 'http://localhost:3000'}/login.html`;
 
-    await mailer.sendMail({
+    const result = await mailer.sendMail({
         from: config.mail.from,
         to,
         replyTo: config.mail.replyTo || config.mail.from,
@@ -62,6 +67,9 @@ async function sendPasswordResetEmail({ to, temporaryPassword, appName = 'Acik v
             </div>
         `
     });
+    if (!result.accepted?.length) {
+        throw Object.assign(new Error('SMTP did not accept the recipient.'), { code: 'EENVELOPE' });
+    }
 }
 
 module.exports = {

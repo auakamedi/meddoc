@@ -559,23 +559,25 @@ router.put('/users/:id/toggle-status', async (req, res) => {
 });
 
 router.put('/users/:id/reset-password', async (req, res) => {
+    if (!hasMailConfig()) {
+        return res.status(503).json({ error: 'E-posta gönderimi için geçerli SMTP ayarları gerekiyor. Kullanıcının şifresi değişmedi.' });
+    }
     const client = await pool.connect();
     try {
-        if (!hasMailConfig()) {
-            return res.status(500).json({ error: 'SMTP ayarlari eksik. Sifre e-postasi gonderilemedi.' });
-        }
-
+        await client.query('BEGIN');
         const result = await client.query(`
             SELECT id, email, first_name, last_name, role, is_active
             FROM users
             WHERE id = $1
-            LIMIT 1
+            FOR UPDATE NOWAIT
         `, [req.params.id]);
         const user = result.rows[0];
         if (!user) {
+            await client.query('ROLLBACK');
             return res.status(404).json({ error: 'Kullanici bulunamadi.' });
         }
         if (!user.is_active) {
+            await client.query('ROLLBACK');
             return res.status(400).json({ error: 'Askidaki kullaniciya sifre e-postasi gonderilemez.' });
         }
 
@@ -588,7 +590,6 @@ router.put('/users/:id/reset-password', async (req, res) => {
             ? 'Acik ve Uzaktan Akademi Admin Paneli'
             : 'Acik ve Uzaktan Akademi';
 
-        await client.query('BEGIN');
         await client.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, passwordHash]);
         await sendPasswordResetEmail({
             to: user.email,
@@ -601,11 +602,14 @@ router.put('/users/:id/reset-password', async (req, res) => {
         res.json({ success: true, emailed: true, email: user.email });
     } catch (err) {
         await client.query('ROLLBACK').catch(() => { });
-        console.error('Reset password error:', err);
-        if (err && err.code === 'EAUTH') {
-            return res.status(500).json({ error: 'SMTP giris bilgileri gecersiz. Mail ayarlari duzeltilmeden sifre e-postasi gonderilemez.' });
+        console.error('Reset password error:', err.code || err.name);
+        if (err.code === '55P03') {
+            return res.status(409).json({ error: 'Bu hesap için başka bir işlem sürüyor. Biraz sonra tekrar deneyin.' });
         }
-        res.status(500).json({ error: 'Sifre sifirlanamadi.' });
+        if (err && err.code === 'EAUTH') {
+            return res.status(502).json({ error: 'SMTP giriş bilgileri reddedildi. Kullanıcının şifresi değişmedi.' });
+        }
+        res.status(502).json({ error: 'Yeni şifre e-postası gönderilemedi. İşlemi tekrar deneyin.' });
     } finally {
         client.release();
     }
