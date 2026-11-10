@@ -799,7 +799,7 @@ router.get('/study/plan', async (req, res) => {
             dueReviewsResult,
             lastWrongsResult,
             weakCoursesResult,
-            quickReviewResult,
+            marksResult,
             streakResult,
             weeklyResult
         ] = await Promise.all([
@@ -831,18 +831,22 @@ router.get('/study/plan', async (req, res) => {
                   AND course_name <> ''
                   AND answered_at >= NOW() - INTERVAL '30 days'
                 GROUP BY course_name
-                HAVING COUNT(*) >= 2
+                HAVING COUNT(*) >= 2 AND COUNT(*) FILTER (WHERE is_correct = false) > 0
                 ORDER BY wrong_rate DESC NULLS LAST, total DESC
                 LIMIT 6
             `, [userId]),
             query(`
-                SELECT COUNT(*)::int AS total
-                FROM (
-                    SELECT DISTINCT ON (question_id) question_id
-                    FROM user_answers
-                    WHERE user_id = $1
-                    ORDER BY question_id, answered_at DESC, id DESC
-                ) latest
+                SELECT COUNT(*) FILTER (WHERE skipped_at IS NOT NULL)::int AS skipped,
+                       (SELECT COUNT(*)::int FROM (
+                           SELECT question_id FROM study_question_marks WHERE user_id = $1 AND note <> ''
+                           UNION
+                           SELECT question_id FROM (
+                               SELECT DISTINCT ON (question_id) question_id, is_correct
+                               FROM user_answers WHERE user_id = $1
+                               ORDER BY question_id, answered_at DESC, id DESC
+                           ) latest WHERE NOT is_correct
+                       ) targeted) AS targeted
+                FROM study_question_marks WHERE user_id = $1
             `, [userId]),
             query(`
                 WITH answer_days AS (
@@ -873,27 +877,37 @@ router.get('/study/plan', async (req, res) => {
             wrong_rate: Number(row.wrong_rate || 0)
         }));
 
+        const marks = marksResult.rows[0];
         const quickActions = [
             {
-                key: 'quick_review',
-                title: '20 Dakikalık Hızlı Tekrar',
-                description: 'Yakında tekrar edilmesi gereken ve son dönemde zorlandığın sorular.',
-                cta: 'Hemen Başla',
-                count: Math.min(20, Math.max(dueReviews, 10))
-            },
-            {
-                key: 'mistakes_7d',
-                title: 'Son 7 Günün Yanlışları',
-                description: 'Son yanlış yaptığın soruları taze hafızada tekrar et.',
-                cta: 'Yanlışları Tekrar Et',
-                count: recentMistakes
+                key: 'diagnostic',
+                title: 'Karma Seviye Tespiti',
+                description: 'Bölümündeki farklı derslerden sorular çöz. Sonuçta derslere göre güçlü ve geliştirilecek alanlarını gör.',
+                cta: 'Karma Sınavı Başlat'
             },
             {
                 key: 'weak_topics',
-                title: 'Sadece Zayıf Konular',
-                description: 'Ders bazlı zayıf alanlarını hedefleyen soru seti.',
-                cta: 'Zayıf Konulara Git',
-                count: weakCourses.reduce((sum, item) => sum + item.wrong, 0)
+                title: 'Analize Göre Sınav',
+                description: weakCourses.length ? `Son 30 gündeki sonuçlarına göre ${weakCourses.slice(0, 2).map(course => course.name).join(' ve ')} derslerinden hazırlanır.` : 'Bir karma sınav çözerek geliştirmen gereken dersleri belirle.',
+                cta: 'Hedefli Sınavı Başlat',
+                count: weakCourses.length,
+                unit: 'ders'
+            },
+            {
+                key: 'skipped',
+                title: 'Boş Geçilen Sorular',
+                description: 'Sınavda “Boş Geç” dediğin soruları yeniden çöz.',
+                cta: 'Boş Sorulardan Sınav Başlat',
+                count: marks.skipped,
+                unit: 'soru'
+            },
+            {
+                key: 'mistakes_notes',
+                title: 'Yanlışlarım ve Notlarım',
+                description: 'Son denemende yanlış cevapladığın ve not aldığın soruları tek sınavda tekrar et.',
+                cta: 'Tekrar Sınavı Başlat',
+                count: marks.targeted,
+                unit: 'soru'
             }
         ];
 
@@ -933,7 +947,51 @@ router.get('/quiz/review-queue', async (req, res) => {
 
         let rows = [];
 
-        if (scenario === 'mistakes_7d') {
+        if (scenario === 'diagnostic') {
+            const result = await query(`
+                WITH selected_courses AS (
+                    SELECT c.id, c.name
+                    FROM users u JOIN courses c ON c.department_id = u.department_id
+                    WHERE u.id = $1 AND c.is_active
+                      AND EXISTS (SELECT 1 FROM exams e WHERE e.course_id = c.id AND e.is_active AND e.question_count > 0)
+                    ORDER BY RANDOM() LIMIT 6
+                )
+                SELECT picked.*, c.name AS course_name
+                FROM selected_courses c CROSS JOIN LATERAL (
+                    SELECT candidate.*, row_number() OVER () AS sample_order FROM (
+                        SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
+                        FROM exams e JOIN questions q ON q.exam_id = e.id
+                        WHERE e.course_id = c.id AND e.is_active AND q.correct_option IS NOT NULL
+                        ORDER BY RANDOM() LIMIT 8
+                    ) candidate
+                ) picked
+                ORDER BY picked.sample_order, c.id
+            `, [userId]);
+            rows = result.rows;
+        } else if (scenario === 'skipped' || scenario === 'mistakes_notes') {
+            const result = await query(`
+                WITH latest AS (
+                    SELECT DISTINCT ON (question_id) question_id, is_correct, answered_at
+                    FROM user_answers WHERE user_id = $1
+                    ORDER BY question_id, answered_at DESC, id DESC
+                ), targets AS (
+                    SELECT question_id, skipped_at AS activity_at
+                    FROM study_question_marks WHERE user_id = $1 AND $3 = 'skipped' AND skipped_at IS NOT NULL
+                    UNION ALL
+                    SELECT question_id, updated_at FROM study_question_marks
+                    WHERE user_id = $1 AND $3 = 'mistakes_notes' AND note <> ''
+                    UNION ALL
+                    SELECT question_id, answered_at FROM latest WHERE $3 = 'mistakes_notes' AND NOT is_correct
+                )
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
+                       q.correct_option, q.source_content, c.name AS course_name
+                FROM (SELECT question_id, MAX(activity_at) AS activity_at FROM targets GROUP BY question_id) t
+                JOIN questions q ON q.id = t.question_id JOIN exams e ON e.id = q.exam_id JOIN courses c ON c.id = e.course_id
+                WHERE e.is_active AND c.is_active
+                ORDER BY t.activity_at DESC, q.id LIMIT $2
+            `, [userId, limit, scenario]);
+            rows = result.rows;
+        } else if (scenario === 'mistakes_7d') {
             const result = await query(`
                 SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
                 FROM (
@@ -950,7 +1008,12 @@ router.get('/quiz/review-queue', async (req, res) => {
             `, [userId, limit]);
             rows = result.rows;
         } else if (scenario === 'weak_topics') {
-            const weakCourses = await query(`
+            const requestedCourses = Array.isArray(req.query.course)
+                ? req.query.course.filter(name => typeof name === 'string' && name.length <= 255).slice(0, 6)
+                : typeof req.query.course === 'string' && req.query.course.length <= 255 ? [req.query.course] : [];
+            let names = requestedCourses;
+            if (!names.length) {
+                const weakCourses = await query(`
                 SELECT course_name
                 FROM user_answers
                 WHERE user_id = $1
@@ -958,21 +1021,22 @@ router.get('/quiz/review-queue', async (req, res) => {
                   AND course_name <> ''
                   AND answered_at >= NOW() - INTERVAL '30 days'
                 GROUP BY course_name
-                HAVING COUNT(*) >= 2
+                HAVING COUNT(*) >= 2 AND COUNT(*) FILTER (WHERE is_correct = false) > 0
                 ORDER BY (SUM(CASE WHEN is_correct THEN 0 ELSE 1 END)::numeric / NULLIF(COUNT(*), 0)) DESC NULLS LAST, COUNT(*) DESC
                 LIMIT 2
-            `, [userId]);
-            const names = weakCourses.rows.map((row) => row.course_name);
+                `, [userId]);
+                names = weakCourses.rows.map(row => row.course_name);
+            }
             if (names.length > 0) {
                 const result = await query(`
-                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
-                    FROM questions q
-                    JOIN exams e ON e.id = q.exam_id
-                    JOIN courses c ON c.id = e.course_id
-                    WHERE c.name = ANY($1)
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content, c.name AS course_name
+                    FROM users u JOIN courses c ON c.department_id = u.department_id
+                    JOIN exams e ON e.course_id = c.id
+                    JOIN questions q ON q.exam_id = e.id
+                    WHERE u.id = $3 AND c.name = ANY($1) AND c.is_active AND e.is_active AND q.correct_option IS NOT NULL
                     ORDER BY RANDOM()
                     LIMIT $2
-                `, [names, limit]);
+                `, [names, limit * 2, userId]);
                 rows = result.rows;
             }
         } else {
@@ -1005,11 +1069,51 @@ router.get('/quiz/review-queue', async (req, res) => {
             }
         }
 
-        const formatted = rows.map(formatQuestionForClient).filter(Boolean);
+        const formatted = rows.map(row => ({ ...formatQuestionForClient(row), course_name: row.course_name }));
+        res.set('Cache-Control', 'no-store');
+        if (scenario === 'diagnostic' || scenario === 'weak_topics') {
+            return res.json(formatted.filter(question => question.answer_known).slice(0, limit));
+        }
         res.json(formatted);
     } catch (err) {
         console.error('Review queue error:', err);
         res.status(500).json({ error: 'Tekrar kuyruğu alınamadı.' });
+    }
+});
+
+router.get('/quiz/study-mark/:id', authMiddleware, async (req, res) => {
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(req.params.id)) {
+        return res.status(400).json({ error: 'Geçersiz soru.' });
+    }
+    try {
+        const { rows } = await query('SELECT note FROM study_question_marks WHERE user_id=$1 AND question_id=$2', [req.user.id, req.params.id]);
+        res.set('Cache-Control', 'no-store').json({ note: rows[0]?.note || '' });
+    } catch (error) {
+        res.status(500).json({ error: 'Not yüklenemedi.' });
+    }
+});
+
+router.post('/quiz/study-mark', authMiddleware, async (req, res) => {
+    const { question_id, note, skipped } = req.body || {};
+    const hasNote = typeof note === 'string' && note.length <= 1000;
+    if (typeof question_id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(question_id)
+        || (skipped !== true && !hasNote) || (note !== undefined && !hasNote)) {
+        return res.status(400).json({ error: 'Soru ve not bilgilerini kontrol edin.' });
+    }
+    try {
+        const saved = await query(`
+            INSERT INTO study_question_marks (user_id, question_id, skipped_at, note)
+            SELECT $1, id, CASE WHEN $3 THEN NOW() END, COALESCE($4, '')
+            FROM questions WHERE id = $2
+            ON CONFLICT (user_id, question_id) DO UPDATE SET
+                skipped_at = CASE WHEN $3 THEN NOW() ELSE study_question_marks.skipped_at END,
+                note = COALESCE($4, study_question_marks.note), updated_at = NOW()
+            RETURNING note
+        `, [req.user.id, question_id, skipped === true, hasNote ? note.trim() : null]);
+        if (!saved.rowCount) return res.status(404).json({ error: 'Soru bulunamadı.' });
+        res.json({ note: saved.rows[0].note });
+    } catch (error) {
+        res.status(500).json({ error: 'Soru kaydı güncellenemedi.' });
     }
 });
 
@@ -1324,8 +1428,13 @@ router.post('/quiz/answer', async (req, res) => {
 
         // Save attempt
         await query(`
-            INSERT INTO user_answers (user_id, question_id, selected_idx, correct_idx, is_correct, course_name)
-            VALUES ($1, $2, $3, $4, $5, $6)
+            WITH saved AS (
+                INSERT INTO user_answers (user_id, question_id, selected_idx, correct_idx, is_correct, course_name)
+                VALUES ($1, $2, $3, $4, $5, $6)
+                RETURNING user_id, question_id
+            )
+            UPDATE study_question_marks m SET skipped_at = NULL
+            FROM saved WHERE m.user_id = saved.user_id AND m.question_id = saved.question_id AND m.skipped_at IS NOT NULL
         `, [decoded.id, question_id, selected_idx, correctIdx, isCorrect, courseName]).catch(() => { });
 
         await query(`

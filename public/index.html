@@ -340,7 +340,7 @@
 
         .study-quick-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
             margin-top: 16px;
         }
@@ -353,7 +353,8 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            min-height: 178px;
+            min-height: 150px;
+            overflow-wrap: anywhere;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
             transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
         }
@@ -1142,12 +1143,13 @@
                     <div class="study-plan-content">
                         <div class="quiz-mode-pill"><i class="bi bi-stars"></i>Kişisel Çalışma Akışı</div>
                         <h3 id="studyHeadline" style="margin-top:10px">Bugünkü plan hazırlanıyor...</h3>
-                        <p>Sistem; son yanlışların, tekrar zamanı gelen soruların ve zayıf alanlarına göre seni yönlendirir.</p>
+                        <p>Önce seviyeni ölç, ardından analizde öne çıkan dersleri, boşlarını ve notlarını hedefleyen sınavları çöz.</p>
 
                         <div class="study-metric-row">
                             <div class="study-metric">
                                 <strong id="studyDueReviews">0</strong>
                                 <span>Tekrar Zamanı</span>
+                                <button type="button" class="btn-ghost-custom mt-1" id="studyDueReviewBtn" onclick="startReviewScenario('quick_review')" hidden>Tekrara Başla</button>
                             </div>
                             <div class="study-metric">
                                 <strong id="studyRecentMistakes">0</strong>
@@ -1317,6 +1319,15 @@
                     <div id="optionsContainer"></div>
                     <div id="explanationArea"></div>
                     <div id="quizLearningArea"></div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn-ghost-custom" id="quizSkipBtn" onclick="skipStudyQuestion()">Boş Geç</button>
+                        <button type="button" class="btn-ghost-custom" onclick="openStudyNote()"><i class="bi bi-pencil" aria-hidden="true"></i> Soru Notu</button>
+                    </div>
+                    <div id="quizNoteEditor" class="mt-3" hidden>
+                        <label for="quizNoteText">Bu soruyla ilgili notun</label>
+                        <textarea class="form-input mt-1" id="quizNoteText" rows="3" maxlength="1000"></textarea>
+                        <button type="button" class="btn-primary-custom mt-1" id="quizNoteSaveBtn" onclick="saveStudyNote()">Notu Kaydet</button>
+                    </div>
                 </div>
                 <div class="d-flex justify-content-end" style="margin-top:16px">
                     <button class="btn-primary-custom" id="nextQuestionBtn" style="display:none">
@@ -1340,6 +1351,7 @@
                             <div class="stat-label">Yanl&#305;&#351;</div>
                         </div>
                     </div>
+                    <div class="quiz-summary-list" id="quizCourseAnalysis"></div>
                     <div class="quiz-summary-list" id="quizSummaryList"></div>
                     <div class="d-flex gap-3 justify-content-center flex-wrap">
                         <button class="btn-primary-custom" onclick="resetQuiz()"><i class="bi bi-arrow-repeat"
@@ -2107,6 +2119,7 @@
             quizTimings = [];
             quizReviewStates = {};
             document.getElementById('quizSummaryList').innerHTML = '';
+            document.getElementById('quizCourseAnalysis').replaceChildren();
             setQuizModeLabel(label);
             startQuizTimer();
         }
@@ -2119,6 +2132,7 @@
 
             document.getElementById('studyHeadline').textContent = plan?.headline || 'Bugün için kısa bir tekrar planı hazır.';
             document.getElementById('studyDueReviews').textContent = dueReviews;
+            document.getElementById('studyDueReviewBtn').hidden = !dueReviews;
             document.getElementById('studyRecentMistakes').textContent = recentMistakes;
             document.getElementById('studyStreakDays').textContent = streakDays;
 
@@ -2126,16 +2140,15 @@
             document.getElementById('studyQuickActions').innerHTML = quickActions.map((item) => `
                 <div class="study-quick-item">
                     <div class="eyebrow">${escapeHtml(item.title || 'Çalışma')}</div>
-                    <div class="count">${Number(item.count || 0)}</div>
+                    ${item.count == null ? '' : `<div class="count">${Number(item.count)} <span style="font-size:12px">${escapeHtml(item.unit || '')}</span></div>`}
                     <p>${escapeHtml(item.description || '')}</p>
-                    <button class="btn-primary-custom" style="padding:10px 14px;font-size:12px" onclick="startReviewScenario('${escapeHtml(item.key || 'quick_review')}')">${escapeHtml(item.cta || 'Başla')}</button>
+                    <button class="btn-primary-custom" style="padding:10px 14px;font-size:12px" ${item.count === 0 ? 'disabled' : ''} onclick="startReviewScenario('${escapeHtml(item.key || 'quick_review')}')">${escapeHtml(item.cta || 'Başla')}</button>
                 </div>
             `).join('') || `
                 <div class="study-quick-item">
-                    <div class="eyebrow">Hazır Set</div>
-                    <div class="count">10</div>
-                    <p>Hızlı bir tekrar seti ile ritmini koru.</p>
-                    <button class="btn-primary-custom" style="padding:10px 14px;font-size:12px" onclick="startReviewScenario('quick_review')">Başla</button>
+                    <div class="eyebrow">Karma Seviye Tespiti</div>
+                    <p>Bölümündeki derslerden karma bir sınav başlat.</p>
+                    <button class="btn-primary-custom" style="padding:10px 14px;font-size:12px" onclick="startReviewScenario('diagnostic')">Karma Sınavı Başlat</button>
                 </div>
             `;
 
@@ -2151,14 +2164,32 @@
             }
         }
 
-        async function startReviewScenario(scenario = 'quick_review') {
+        let studyQuizLoading = false;
+        async function startReviewScenario(scenario = 'quick_review', targetCourses = []) {
             if (blockExpiredQuiz()) return;
+            if (studyQuizLoading) return;
             const labels = {
                 quick_review: '20 Dakikalık Hızlı Tekrar',
                 mistakes_7d: 'Son 7 Günün Yanlışları',
-                weak_topics: 'Zayıf Konu Odaklı Set'
+                weak_topics: 'Analize Göre Sınav',
+                diagnostic: 'Karma Seviye Tespiti',
+                skipped: 'Boş Geçilen Sorular',
+                mistakes_notes: 'Yanlışlarım ve Notlarım'
             };
-            const questions = await API(`/api/quiz/review-queue?scenario=${encodeURIComponent(scenario)}&limit=12`);
+            const currentPage = document.querySelector('.page.active');
+            studyQuizLoading = true;
+            let questions;
+            try {
+                const filters = new URLSearchParams({ scenario, limit: '12' });
+                for (const name of targetCourses) filters.append('course', name);
+                questions = await API('/api/quiz/review-queue?' + filters);
+            } catch (error) {
+                if (error.status !== 402) showToast(error.message, 'warning');
+                return;
+            } finally {
+                studyQuizLoading = false;
+            }
+            if (currentPage !== document.querySelector('.page.active')) return;
             if (blockExpiredQuiz()) return;
             quizQuestions = questions;
             if (!quizQuestions.length) {
@@ -2209,7 +2240,8 @@
         }
 
         async function finalizeQuizSessionSummary() {
-            const total = quizTimings.length;
+            const scoredTimings = quizTimings.filter(item => !item.skipped);
+            const total = scoredTimings.length;
             if (!total) {
                 document.getElementById('quizSummaryList').innerHTML = '';
                 return;
@@ -2217,7 +2249,7 @@
             let longestWrongStreak = 0;
             let currentWrongStreak = 0;
             let easyMistakes = 0;
-            quizTimings.forEach((item) => {
+            scoredTimings.forEach((item) => {
                 if (item.correct) {
                     currentWrongStreak = 0;
                 } else {
@@ -2226,8 +2258,8 @@
                     if ((item.timeSpent || 0) <= 15) easyMistakes += 1;
                 }
             });
-            const avgTimeSpent = Math.round(quizTimings.reduce((sum, item) => sum + (item.timeSpent || 0), 0) / total);
-            const lastChunk = quizTimings.slice(Math.max(0, total - Math.max(3, Math.ceil(total / 3))));
+            const avgTimeSpent = Math.round(scoredTimings.reduce((sum, item) => sum + (item.timeSpent || 0), 0) / total);
+            const lastChunk = scoredTimings.slice(Math.max(0, total - Math.max(3, Math.ceil(total / 3))));
             const lastSegmentCorrect = lastChunk.filter((item) => item.correct).length;
             const lastSegmentAccuracy = lastChunk.length ? Math.round((lastSegmentCorrect / lastChunk.length) * 100) : 0;
 
@@ -3367,6 +3399,8 @@
         function showQuestion() {
             quizAnswered = false;
             const q = quizQuestions[quizIdx];
+            document.getElementById('quizSkipBtn').hidden = false;
+            document.getElementById('quizNoteEditor').hidden = true;
             quizQuestionStartedAt = Date.now();
             document.getElementById('qNum').textContent = quizIdx + 1;
             document.getElementById('quizProgressFill').style.width = `${(quizIdx / quizQuestions.length) * 100}%`;
@@ -3402,6 +3436,7 @@
             const q = quizQuestions[quizIdx];
             if (!q) return;
             quizAnswered = true;
+            document.getElementById('quizSkipBtn').hidden = true;
             const timeSpent = Math.max(1, Math.round((Date.now() - quizQuestionStartedAt) / 1000));
             document.querySelectorAll('.quiz-option').forEach(o => o.classList.add('disabled'));
 
@@ -3410,6 +3445,11 @@
                 res = await API('/api/quiz/answer', { method: 'POST', body: JSON.stringify({ question_id: q.id, selected_idx: idx, time_spent_seconds: timeSpent }) });
             } catch (err) {
                 if (err.status === 402) return;
+                if (quizQuestions[quizIdx] === q) {
+                    quizAnswered = false;
+                    document.getElementById('quizSkipBtn').hidden = false;
+                    document.querySelectorAll('.quiz-option').forEach(option => option.classList.remove('disabled'));
+                }
                 showToast('Hata olu\u015ftu, cevap kaydedilemedi.', 'danger');
                 return;
             }
@@ -3427,6 +3467,7 @@
 
             quizTimings.push({
                 questionId: q.id,
+                courseName: q.course_name,
                 correct: !!res.correct,
                 timeSpent,
                 selectedIdx: idx,
@@ -3462,6 +3503,96 @@
             showQuestion();
         }
 
+        async function skipStudyQuestion() {
+            if (quizAnswered || blockExpiredQuiz()) return;
+            const question = quizQuestions[quizIdx];
+            if (!question) return;
+            quizAnswered = true;
+            const button = document.getElementById('quizSkipBtn');
+            button.disabled = true;
+            try {
+                await API('/api/quiz/study-mark', { method: 'POST', body: JSON.stringify({ question_id: question.id, skipped: true }) });
+                if (quizQuestions[quizIdx] !== question || !document.getElementById('page-quiz').classList.contains('active')) return;
+                quizTimings.push({ questionId: question.id, courseName: question.course_name, skipped: true });
+                nextQuestion();
+            } catch (error) {
+                if (quizQuestions[quizIdx] === question) quizAnswered = false;
+                showToast(error.message, 'warning');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function openStudyNote() {
+            if (blockExpiredQuiz()) return;
+            const question = quizQuestions[quizIdx];
+            if (!question) return;
+            const editor = document.getElementById('quizNoteEditor');
+            if (!editor.hidden) {
+                editor.hidden = true;
+                return;
+            }
+            try {
+                const { note } = await API('/api/quiz/study-mark/' + encodeURIComponent(question.id));
+                if (quizQuestions[quizIdx] !== question || blockExpiredQuiz()) return;
+                const input = document.getElementById('quizNoteText');
+                input.value = note;
+                editor.hidden = false;
+                input.focus();
+            } catch (error) {
+                showToast(error.message, 'warning');
+            }
+        }
+
+        async function saveStudyNote() {
+            if (blockExpiredQuiz()) return;
+            const question = quizQuestions[quizIdx];
+            if (!question) return;
+            const note = document.getElementById('quizNoteText').value.trim();
+            const button = document.getElementById('quizNoteSaveBtn');
+            button.disabled = true;
+            try {
+                await API('/api/quiz/study-mark', { method: 'POST', body: JSON.stringify({ question_id: question.id, note }) });
+                if (quizQuestions[quizIdx] === question) document.getElementById('quizNoteEditor').hidden = true;
+                showToast(note ? 'Soru notun kaydedildi.' : 'Soru notun kaldırıldı.', 'success');
+            } catch (error) {
+                showToast(error.message, 'warning');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function renderQuizCourseAnalysis() {
+            const container = document.getElementById('quizCourseAnalysis');
+            if (quizMode !== 'diagnostic') return;
+            const courses = new Map();
+            for (const attempt of quizTimings) {
+                if (!attempt.courseName) continue;
+                const result = courses.get(attempt.courseName) || { correct: 0, wrong: 0, skipped: 0 };
+                if (attempt.skipped) result.skipped++;
+                else if (attempt.correct) result.correct++;
+                else result.wrong++;
+                courses.set(attempt.courseName, result);
+            }
+            container.innerHTML = [...courses].map(([name, result]) => {
+                const answered = result.correct + result.wrong;
+                const label = answered < 2 ? 'Ölçüm için az cevap' : result.correct / answered >= 0.75 ? 'Güçlü' : 'Geliştirilecek';
+                return `<div class="study-list-item"><strong>${escapeHtml(name)}</strong><span>${label} · ${result.correct} doğru, ${result.wrong} yanlış, ${result.skipped} boş</span></div>`;
+            }).join('');
+            const weak = [...courses].filter(([, result]) => {
+                const answered = result.correct + result.wrong;
+                return answered >= 2 && result.correct / answered < 0.75;
+            }).map(([name]) => name);
+            if (weak.length) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn-primary-custom mt-1';
+                button.textContent = 'Analize Göre Sınav Oluştur';
+                button.onclick = () => startReviewScenario('weak_topics', weak);
+                container.append(button);
+            }
+        }
+
         async function showQuizResult() {
             clearQuizTimer();
             document.getElementById('quizActive').style.display = 'none';
@@ -3475,7 +3606,9 @@
             if (rate >= 70) { document.getElementById('resultEmoji').textContent = '\ud83c\udf89'; document.getElementById('resultTitle').textContent = 'Tebrikler!'; }
             else if (rate >= 50) { document.getElementById('resultEmoji').textContent = '\ud83d\udcaa'; document.getElementById('resultTitle').textContent = '\u0130yi Gidiyorsun!'; }
             else { document.getElementById('resultEmoji').textContent = '\ud83d\udcda'; document.getElementById('resultTitle').textContent = 'Biraz Daha \u00c7al\u0131\u015fmal\u0131s\u0131n'; }
-            document.getElementById('resultText').textContent = `${total} sorudan ${quizCorrect} do\u011fru, ${quizWrong} yanl\u0131\u015f. ${quizSessionLabel} tamamland\u0131.`;
+            const skipped = quizTimings.filter(item => item.skipped).length;
+            document.getElementById('resultText').textContent = `${quizCorrect} doğru, ${quizWrong} yanlış, ${skipped} boş. ${quizSessionLabel} tamamlandı.`;
+            renderQuizCourseAnalysis();
             await finalizeQuizSessionSummary();
         }
 

@@ -267,6 +267,15 @@ CREATE TABLE IF NOT EXISTS user_answers (
 CREATE INDEX IF NOT EXISTS idx_user_answers_user_date ON user_answers(user_id, answered_at DESC);
 CREATE INDEX IF NOT EXISTS idx_user_answers_question ON user_answers(question_id);
 
+CREATE TABLE IF NOT EXISTS study_question_marks (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    question_id UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    skipped_at TIMESTAMPTZ,
+    note TEXT NOT NULL DEFAULT '' CHECK (char_length(note) <= 1000),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, question_id)
+);
+
 CREATE TABLE IF NOT EXISTS user_question_attempts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
