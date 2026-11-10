@@ -1586,8 +1586,10 @@
                 throw new Error((payload && payload.error) || 'Oturum do\u011frulanamad\u0131');
             }
             if (response.status === 402) {
-                if (!noModal) openUpgradeModal();
-                throw new Error((payload && payload.error) || 'S\u00fcre doldu');
+                if (!noModal) expireFreeTrial();
+                const error = new Error((payload && payload.error) || 'S\u00fcre doldu');
+                error.status = 402;
+                throw error;
             }
             if (!response.ok) {
                 throw new Error((payload && payload.error) || 'Istek ba\u015far\u0131s\u0131z');
@@ -2091,12 +2093,15 @@
         }
 
         async function startReviewScenario(scenario = 'quick_review') {
+            if (blockExpiredQuiz()) return;
             const labels = {
                 quick_review: '20 Dakikalık Hızlı Tekrar',
                 mistakes_7d: 'Son 7 Günün Yanlışları',
                 weak_topics: 'Zayıf Konu Odaklı Set'
             };
-            quizQuestions = await API(`/api/quiz/review-queue?scenario=${encodeURIComponent(scenario)}&limit=12`);
+            const questions = await API(`/api/quiz/review-queue?scenario=${encodeURIComponent(scenario)}&limit=12`);
+            if (blockExpiredQuiz()) return;
+            quizQuestions = questions;
             if (!quizQuestions.length) {
                 showToast('Bu akış için hazır soru bulunamadı.', 'warning');
                 return;
@@ -2625,6 +2630,55 @@
 
         // TIMER
         let warning2MinShown = false, warning1MinShown = false;
+        let usageTickInt, pendingUsageTick, trialEndsAt;
+        function sendUsageTick() {
+            if (!pendingUsageTick) {
+                pendingUsageTick = API('/api/usage/tick', { method: 'POST', noModal: true, keepalive: true })
+                    .catch(error => {
+                        if (error.status === 402) {
+                            clearInterval(usageTickInt);
+                            usageTickInt = null;
+                            liveUsed = liveSeconds;
+                            updateLiveTimer();
+                        }
+                        return null;
+                    })
+                    .finally(() => { pendingUsageTick = null; });
+            }
+            return pendingUsageTick;
+        }
+
+        function expireFreeTrial(reopen = false) {
+            if (isUnlimited) return;
+            liveUsed = liveSeconds;
+            if (usageTickInt) {
+                clearInterval(usageTickInt);
+                usageTickInt = null;
+                if (pendingUsageTick) {
+                    pendingUsageTick.then(usage => {
+                        if (usage?.remaining > 0) sendUsageTick();
+                    });
+                } else {
+                    sendUsageTick();
+                }
+            }
+            const inQuiz = document.getElementById('page-quiz').classList.contains('active');
+            if (inQuiz) {
+                quizQuestions = [];
+                if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+                showPage(quizReturnPage || 'exams');
+            }
+            if (!upgradeModalAutoShown || inQuiz || reopen) {
+                upgradeModalAutoShown = true;
+                openUpgradeModal();
+            }
+        }
+
+        function blockExpiredQuiz() {
+            if (isUnlimited || (liveUsed < liveSeconds && !(trialEndsAt && Date.now() >= trialEndsAt))) return false;
+            expireFreeTrial(true);
+            return true;
+        }
         function formatT(s) { return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`; }
         function updateLiveTimer() {
             const rem = Math.max(0, liveSeconds - liveUsed);
@@ -2636,35 +2690,24 @@
             pill.classList.remove('warning', 'expired');
             if (rem <= 0) {
                 pill.classList.add('expired');
-                if (!upgradeModalAutoShown && !isUnlimited) {
-                    openUpgradeModal();
-                    upgradeModalAutoShown = true;
-                }
+                expireFreeTrial();
             }
             else if (rem <= 120) pill.classList.add('warning');
         }
-        function startLiveTimer() { setInterval(() => { if (!isUnlimited && liveUsed < liveSeconds) { liveUsed++; updateLiveTimer(); } }, 1000); }
-        let usageTickInt;
+        function startLiveTimer() {
+            trialEndsAt = Date.now() + Math.max(0, liveSeconds - liveUsed) * 1000;
+            setInterval(() => {
+                if (isUnlimited || liveUsed >= liveSeconds) return;
+                liveUsed = liveSeconds - Math.max(0, Math.ceil((trialEndsAt - Date.now()) / 1000));
+                updateLiveTimer();
+            }, 1000);
+        }
         function startUsageTick() {
             if (usageTickInt) clearInterval(usageTickInt);
-            usageTickInt = setInterval(async () => {
-                if (isUnlimited) return;
-                if (liveUsed >= liveSeconds) {
-                    clearInterval(usageTickInt);
-                    return;
-                }
-                try { await API('/api/usage/tick', { method: 'POST', noModal: true }); }
-                catch (e) {
-                    if (e.message === 'S\u00fcre doldu') {
-                        liveUsed = liveSeconds; // Align frontend state
-                        updateLiveTimer();
-                        clearInterval(usageTickInt);
-                        if (!upgradeModalAutoShown) {
-                            openUpgradeModal();
-                            upgradeModalAutoShown = true;
-                        }
-                    }
-                }
+            usageTickInt = null;
+            if (liveUsed >= liveSeconds) return;
+            usageTickInt = setInterval(() => {
+                if (!isUnlimited) sendUsageTick();
             }, 30000);
         }
 
@@ -3168,10 +3211,13 @@
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ QUIZ Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         async function startExamQuiz(examId) {
+            if (blockExpiredQuiz()) return;
             const pending=allExams.find(exam=>String(exam.id)===String(examId));
             if(pending && Number(pending.question_count)===0){showToast('Bu sınavın soruları henüz hazır değil. Listeyi yenileyerek takip edebilirsin.','warning');return;}
 
-            quizQuestions = await API(`/api/quiz/exam/${examId}`);
+            const questions = await API(`/api/quiz/exam/${examId}`);
+            if (blockExpiredQuiz()) return;
+            quizQuestions = questions;
             if (!quizQuestions.length) { showToast('Bu s\u0131navda soru bulunamad\u0131.', 'warning'); return; }
             quizIdx = 0; quizCorrect = 0; quizWrong = 0;
             showPage('quiz');
@@ -3216,9 +3262,10 @@
         }
 
         async function answerQuestion(idx) {
-            if (quizAnswered) return;
-            quizAnswered = true;
+            if (quizAnswered || blockExpiredQuiz()) return;
             const q = quizQuestions[quizIdx];
+            if (!q) return;
+            quizAnswered = true;
             const timeSpent = Math.max(1, Math.round((Date.now() - quizQuestionStartedAt) / 1000));
             document.querySelectorAll('.quiz-option').forEach(o => o.classList.add('disabled'));
 
@@ -3226,10 +3273,11 @@
             try {
                 res = await API('/api/quiz/answer', { method: 'POST', body: JSON.stringify({ question_id: q.id, selected_idx: idx, time_spent_seconds: timeSpent }) });
             } catch (err) {
-                if (err.message === 'S\u00fcre doldu') return; // Modal is opened by API
+                if (err.status === 402) return;
                 showToast('Hata olu\u015ftu, cevap kaydedilemedi.', 'danger');
                 return;
             }
+            if (quizQuestions[quizIdx] !== q || !document.getElementById('page-quiz').classList.contains('active') || blockExpiredQuiz()) return;
 
             if (res.scored === false) {
                 document.getElementById('explanationArea').textContent = res.explanation;
@@ -3272,6 +3320,7 @@
         }
 
         function nextQuestion() {
+            if (blockExpiredQuiz() || !quizQuestions.length) return;
             quizIdx++;
             if (quizIdx >= quizQuestions.length) { showQuizResult(); return; }
             showQuestion();
@@ -3330,7 +3379,10 @@
         }
 
         async function startMistakeReview() {
-            quizQuestions = await API('/api/quiz/mistakes/review?limit=10');
+            if (blockExpiredQuiz()) return;
+            const questions = await API('/api/quiz/mistakes/review?limit=10');
+            if (blockExpiredQuiz()) return;
+            quizQuestions = questions;
             if (!quizQuestions.length) { showToast('Tekrar edilecek hatal\u0131 soru yok!', 'warning'); return; }
             quizIdx = 0; quizCorrect = 0; quizWrong = 0;
             showPage('quiz');
@@ -3734,24 +3786,6 @@
                 }).catch(() => {});
             }
         }
-
-        const origStartExamQuiz = startExamQuiz;
-        startExamQuiz = async function (examId) {
-            if (!isUnlimited && liveUsed >= liveSeconds) {
-                openUpgradeModal();
-                return;
-            }
-            return origStartExamQuiz(examId);
-        };
-
-        const origStartMistakeReview = startMistakeReview;
-        startMistakeReview = async function () {
-            if (!isUnlimited && liveUsed >= liveSeconds) {
-                openUpgradeModal();
-                return;
-            }
-            return origStartMistakeReview();
-        };
 
         // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ LOGOUT Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
         function logout() { localStorage.clear(); window.location.href = '/login.html'; }
