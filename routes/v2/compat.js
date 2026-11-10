@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const { domainToASCII, domainToUnicode } = require('node:url');
 const { query, pool } = require('../../db-v2');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { getSandboxPremium } = require('../../services/sandbox-premium');
@@ -1883,34 +1884,43 @@ router.delete('/feedback/:id', async (req, res) => {
 
 // POST /api/forgot-password
 router.post('/forgot-password', async (req, res) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    if (email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: 'Geçerli bir e-posta adresi girin.' });
+    }
+    if (!hasMailConfig()) return res.status(503).json({ error: 'Şifre sıfırlama e-postası şu anda gönderilemiyor.' });
+    const localPart = email.slice(0, email.lastIndexOf('@'));
+    const domain = domainToASCII(email.slice(email.lastIndexOf('@') + 1));
+    if (!domain) return res.status(400).json({ error: 'Geçerli bir e-posta adresi girin.' });
+    const candidates = [email, `${localPart}@${domain}`, `${localPart}@${domainToUnicode(domain)}`].map(value => value.toLowerCase());
+    const message = 'Bu e-posta kayıtlıysa şifre sıfırlama e-postası gönderildi.';
     const client = await pool.connect();
     try {
-        const { email } = req.body;
-        if (!email) return res.json({ error: 'E-posta gerekli.' });
-        const userResult = await client.query('SELECT id, email FROM users WHERE email = $1', [email]);
-        if (!userResult.rows.length) {
-            return res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
-        }
-
-        if (!hasMailConfig()) {
-            console.error('Forgot password mail config missing.');
-            return res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
+        await client.query('BEGIN');
+        const { rows } = await client.query(`
+            SELECT id, email, is_active FROM users
+            WHERE lower(email) = ANY($1::text[])
+            ORDER BY (email = $2) DESC, id LIMIT 2 FOR UPDATE NOWAIT
+        `, [candidates, email]);
+        const user = rows.find(row => row.email === email) || (rows.length === 1 ? rows[0] : null);
+        if (!user?.is_active) {
+            await client.query('ROLLBACK');
+            return res.json({ message });
         }
 
         const tempPassword = generateTemporaryPassword();
         const tempHash = await bcrypt.hash(tempPassword, 10);
-        await client.query('BEGIN');
-        await client.query('UPDATE users SET password_hash = $1 WHERE email = $2', [tempHash, email]);
-        await sendPasswordResetEmail({ to: email, temporaryPassword: tempPassword });
+        await client.query('UPDATE users SET password_hash = $1 WHERE id = $2', [tempHash, user.id]);
+        await sendPasswordResetEmail({ to: user.email, temporaryPassword: tempPassword });
         await client.query('COMMIT');
-        res.json({ message: 'Eger bu e-posta kayitliysa, yeni sifre e-posta adresinize gonderildi.' });
+        res.json({ message });
     } catch (err) {
         await client.query('ROLLBACK').catch(() => { });
-        console.error('Forgot password error:', err);
-        if (err.code === 'EAUTH') {
-            return res.status(502).json({ error: 'SMTP giris bilgileri gecersiz. Mail ayarlari duzeltilmeden sifre sifirlama e-postasi gonderilemez.' });
+        console.error('Forgot password error:', err.code || err.name);
+        if (err.code === '55P03') {
+            return res.status(409).json({ error: 'Bu hesap için başka bir işlem sürüyor. Biraz sonra tekrar deneyin.' });
         }
-        res.status(500).json({ error: 'Sifre sifirlama e-postasi gonderilemedi.' });
+        res.status(502).json({ error: 'Şifre sıfırlama e-postası gönderilemedi. Tekrar deneyin.' });
     } finally {
         client.release();
     }

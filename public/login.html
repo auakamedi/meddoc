@@ -1021,7 +1021,7 @@
                 document.getElementById('successMsg').classList.add('show');
                 document.getElementById('errorMsg').classList.remove('show');
                 formMsg.style.color = '#06d6a0';
-                formMsg.textContent = 'Yeni şifreniz e-posta adresinize gönderildi.';
+                formMsg.textContent = data.message || 'Bu e-posta kayıtlıysa şifre sıfırlama e-postası gönderildi.';
                 closeResetPasswordModal();
             } catch (err) {
                 document.getElementById('errorText').textContent = err.message || 'Bir hata oluştu.';
