@@ -1179,14 +1179,15 @@
         <div class="page" id="page-exams">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
                 <div class="section-title">S&#305;nav <span>Modu</span></div>
-                <button class="btn-ghost" onclick="loadExams(true).catch(()=>showToast('Sınav listesi yenilenemedi.','warning'))"><i class="bi bi-arrow-clockwise"></i> Yenile</button>
-                <div class="d-flex gap-2 flex-wrap" id="examTypeFilters">
-                    <button class="cat-pill active" onclick="filterExams('all',this)">T&uuml;m&uuml;</button>
-                    <button class="cat-pill" onclick="filterExams('Vize',this)">Vize</button>
-                    <button class="cat-pill" onclick="filterExams('Final',this)">Final</button>
-                    <button class="cat-pill" onclick="filterExams('Bütünleme',this)">B&uuml;t&uuml;nleme</button>
-
-                </div>
+                <button class="btn-ghost" onclick="loadExams(true).catch(()=>showToast('Sınav listesi yenilenemedi.','warning'))" style="padding:8px 14px;font-size:12px">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Yenile
+                </button>
+            </div>
+            <div class="d-flex gap-2 flex-wrap mb-4" id="examTypeFilters">
+                <button class="cat-pill active" onclick="filterExams('all',this)">T&uuml;m&uuml;</button>
+                <button class="cat-pill" onclick="filterExams('Vize',this)">Vize</button>
+                <button class="cat-pill" onclick="filterExams('Final',this)">Final</button>
+                <button class="cat-pill" onclick="filterExams('Bütünleme',this)">B&uuml;t&uuml;nleme</button>
             </div>
             <div class="d-flex mb-4">
                 <select class="aesthetic-select" style="max-width:320px;flex:1" id="examCourseFilter"
