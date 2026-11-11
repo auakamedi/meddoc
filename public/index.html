@@ -916,9 +916,62 @@
         .progress-tracking-value { font-size: 38px; }
 
         @media (max-width: 768px) {
-            .sidebar {
-                top: var(--sidebar-top, 0px);
+            .topbar {
+                min-height: 62px;
+                transition: transform 180ms ease, visibility 180ms;
             }
+
+            .topbar.topbar-hidden {
+                transform: translateY(-100%);
+                visibility: hidden;
+                pointer-events: none;
+            }
+
+            .topbar .hamburger {
+                flex: 0 0 44px;
+                width: 44px;
+                height: 44px;
+                font-size: 24px;
+            }
+
+            .sidebar { max-width: calc(100% - 44px); }
+
+            #page-home .hero-section {
+                padding: clamp(12px, 3vw, 28px);
+                border: 1px solid var(--border);
+                border-radius: 24px;
+                background: radial-gradient(ellipse at top right, var(--primary-soft), transparent 65%), var(--dark2);
+            }
+
+            #page-home .hero-section h1 { font-size: clamp(18px, 4.7vw, 24px); }
+            #page-home .hero-section p { margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+            #page-home .hero-eyebrow { margin-bottom: 10px; }
+            .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 16px); }
+            .hero-stats .stat-box {
+                height: 100%;
+                padding: clamp(10px, 2vw, 20px);
+                background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), transparent), rgba(0, 0, 0, 0.12);
+            }
+            .hero-stats .stat-box .num { font-size: 24px; line-height: 1.15; }
+            .hero-stats .stat-box .lbl { color: var(--text-muted); }
+
+            .course-exam-table thead { display: none; }
+            .course-exam-table :is(table, tbody) { display: block; }
+            .course-exam-table tbody tr {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 8px;
+                padding: 12px;
+            }
+            .course-exam-table tbody tr + tr { border-top: 1px solid var(--border); }
+            .course-exam-table .table-custom td { padding: 0; border: 0; }
+            .course-exam-table td:first-child { grid-column: 1 / -1; }
+            .course-exam-table .tag { display: inline-block; white-space: nowrap; }
+            .course-exam-actions button { min-width: 44px; min-height: 44px; white-space: nowrap; }
+            #examTypeFilters .cat-pill, #page-exams .btn-ghost, #examCourseFilter { min-height: 44px; }
+            #examCourseFilter { max-width: none !important; }
+            #examCardsGrid { grid-template-columns: minmax(0, 1fr); }
 
             .sidebar button.nav-link-custom {
                 min-height: 44px;
@@ -1013,8 +1066,6 @@
             .topbar-actions { flex-shrink: 0; }
             .timer-pill { gap: 5px; padding-inline: 8px; }
             .course-detail-heading { flex-wrap: wrap; }
-            .course-exam-table .table-custom :is(td, th) { padding: 10px 8px !important; }
-            .course-exam-table button { padding: 8px !important; }
             #questionCard { padding: 16px !important; }
             .quiz-option { padding: 12px; gap: 8px; }
             .quiz-stat-bar .qstat-item { min-width: 0; flex: 1 1 42px; }
@@ -1140,7 +1191,7 @@
         <div class="topbar">
             <div class="topbar-left">
                 <button class="hamburger" id="hamburgerBtn" title="Men&uuml;" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar"><i class="bi bi-list"></i></button>
-                <div class="topbar-title"><strong>AUA</strong> &mdash; S&#305;nav Haz&#305;rl&#305;k</div>
+                <div class="topbar-title"><strong>AUA</strong></div>
             </div>
             <div class="topbar-actions">
                 <div class="timer-pill" id="timerPill" title="Bug&uuml;n kalan &uuml;cretsiz s&uuml;reniz">
@@ -1158,7 +1209,7 @@
                     &Ouml;&#287;renme Platformu</div>
                 <h1 id="heroTitle">AUZEF &Ccedil;&#305;km&#305;&#351; Sorular<br>ve A&ccedil;&#305;k &Uuml;niversite Ar&#351;ivi</h1>
                 <p>AUZEF &ccedil;&#305;km&#305;&#351; sorular, Anadolu &Uuml;niversitesi &ccedil;&#305;km&#305;&#351; sorular, Atat&uuml;rk &Uuml;niversitesi &ccedil;&#305;km&#305;&#351; sorular ve deneme s&#305;navlar&#305;n&#305; tek platformda &ccedil;&ouml;z.</p>
-                <div class="row g-3">
+                <div class="row g-3 hero-stats">
                     <div class="col-6 col-md-3">
                         <div class="stat-box">
                             <div class="num" id="heroStatCourses">0</div>
@@ -1316,7 +1367,7 @@
             </div>
 
             <div class="course-exam-table" tabindex="0" role="region" aria-label="Ders sınavları" style="background:var(--dark2);border:1px solid var(--border);border-radius:16px">
-                <table style="width:100%;text-align:left;border-collapse:collapse" class="table-custom">
+                <table style="width:100%;text-align:left;border-collapse:collapse" class="table-custom" role="table" aria-label="Ders sınavları">
                     <thead>
                         <tr style="background:rgba(255,255,255,0.02)">
                             <th
@@ -1330,7 +1381,7 @@
                                 &#304;&#350;LEM</th>
                         </tr>
                     </thead>
-                    <tbody id="courseExamsList">
+                    <tbody id="courseExamsList" role="rowgroup">
                         <!-- Exam rows injected here -->
                     </tbody>
                 </table>
@@ -2775,38 +2826,45 @@
         }
 
         // SIDEBAR
-        const mobileTopbar = document.getElementById('hamburgerBtn').closest('.topbar');
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const mobileTopbar = hamburgerBtn.closest('.topbar');
         const sidebar = document.getElementById('sidebar');
-        const sidebarTopObserver = new ResizeObserver(() => {
-            sidebar.style.setProperty('--sidebar-top', `${mobileTopbar.offsetHeight}px`);
-        });
-        sidebarTopObserver.observe(mobileTopbar);
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const mobileViewport = window.matchMedia('(max-width: 768px)');
+        let topbarScrollAnchor = Math.max(0, window.scrollY);
 
-        document.getElementById('hamburgerBtn').addEventListener('click', () => {
-            const overlay = document.getElementById('sidebarOverlay');
-            const hamburgerBtn = document.getElementById('hamburgerBtn');
-            const isOpening = !sidebar.classList.contains('open');
+        function setSidebarOpen(open) {
+            sidebar.classList.toggle('open', open);
+            sidebarOverlay.classList.toggle('show', open);
+            sidebarOverlay.classList.toggle('open', open);
+            hamburgerBtn.setAttribute('aria-expanded', String(open));
+            hamburgerBtn.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+            mobileTopbar.classList.toggle('topbar-hidden', open && mobileViewport.matches);
+            topbarScrollAnchor = Math.max(0, window.scrollY);
+        }
 
-            sidebar.classList.toggle('open');
-            overlay.classList.toggle('show');
-            overlay.classList.toggle('open');
-            hamburgerBtn.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
-            hamburgerBtn.setAttribute('aria-label', isOpening ? 'Menüyü kapat' : 'Menüyü aç');
+        hamburgerBtn.addEventListener('click', () => {
+            setSidebarOpen(!sidebar.classList.contains('open'));
         });
-        document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && document.getElementById('sidebar').classList.contains('open')) {
+            if (event.key === 'Escape' && sidebar.classList.contains('open')) {
                 closeSidebar();
-                document.getElementById('hamburgerBtn').focus();
+                hamburgerBtn.focus();
             }
         });
+        mobileViewport.addEventListener('change', closeSidebar);
+        window.addEventListener('scroll', () => {
+            if (!mobileViewport.matches || sidebar.classList.contains('open')) return;
+            const position = Math.max(0, window.scrollY);
+            const delta = position - topbarScrollAnchor;
+            if (position > 8 && Math.abs(delta) < 12) return;
+            mobileTopbar.classList.toggle('topbar-hidden', position > 8 && delta > 0);
+            topbarScrollAnchor = position;
+        }, { passive: true });
+
         function closeSidebar() {
-            document.getElementById('sidebar').classList.remove('open');
-            document.getElementById('sidebarOverlay').classList.remove('show');
-            document.getElementById('sidebarOverlay').classList.remove('open');
-            const hamburgerBtn = document.getElementById('hamburgerBtn');
-            hamburgerBtn?.setAttribute('aria-expanded', 'false');
-            hamburgerBtn?.setAttribute('aria-label', 'Menüyü aç');
+            setSidebarOpen(false);
         }
 
         // TOAST
@@ -3384,16 +3442,16 @@
                 const tc = typeColors[typeName] || typeColors[typeLabel] || typeColors['Vize'] || { bg: 'rgba(67,97,238,0.15)', color: '#4361ee' };
 
                 return `
-                    <tr>
-                        <td>
+                    <tr role="row">
+                        <td role="cell">
                             <div style="font-weight:800;color:#fff">${title}</div>
                             <div style="font-size:12px;color:var(--text-dim);margin-top:4px">${e.question_count} Soru</div>
                         </td>
-                        <td>
+                        <td role="cell">
                             <span class="tag" style="background:${tc.bg};color:${tc.color};border-radius:6px;padding:4px 8px;font-size:11px">${typeLabel}</span>
                         </td>
-                        <td style="text-align:right">
-                            <div style="display:flex;justify-content:flex-end;gap:8px;align-items:center">
+                        <td role="cell" style="text-align:right">
+                            <div class="course-exam-actions" style="display:flex;justify-content:flex-end;gap:8px;align-items:center">
                             ${getFavoriteButtonMarkup({ active: isExamFavorite(e.id), compact: true, onclick: `toggleExamFavorite('${e.id}')` })}
                             <button class="btn-primary-custom" onclick="startExamQuiz('${e.id}')" style="padding:6px 12px;font-size:12px;border-radius:8px">
                                 Ba\u015flat <i class="bi bi-play-fill" style="margin-left:4px"></i>
