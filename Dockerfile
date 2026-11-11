@@ -8,7 +8,7 @@ RUN NODE_OPTIONS=--max-old-space-size=256 npm ci --omit=dev --no-audit --no-fund
 # public/admin is built locally and committed before deployment.
 COPY . .
 
-RUN mkdir -p /app/public/uploads /app/backups
+RUN mkdir -p /app/public/uploads
 
 EXPOSE 3000
 CMD ["npm", "run", "start:web"]

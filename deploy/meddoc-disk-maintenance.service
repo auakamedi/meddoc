@@ -1,7 +1,7 @@
 [Unit]
 Description=Meddoc disk maintenance and low-space check
 After=docker.service
-ConditionPathIsDirectory=/opt/meddoc/deploy-backups
+ConditionPathIsDirectory=/opt/meddoc/meddoc-main
 
 [Service]
 Type=oneshot

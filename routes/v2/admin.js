@@ -14,7 +14,6 @@ const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
 const { taskCounts } = require('../../scraper/queue-store');
 const {buildQualityReport}=require('../../scraper/quality-report');
 let qualityCache=null,qualityCacheAt=0,qualityPromise=null;
-const { createBackup, createBackupArchiveStream, getBackupById, listBackups, restoreBackup, BACKUP_KEEP_COUNT } = require('../../services/backup');
 const {
     LOG_FILE,
     ERR_FILE,
@@ -1586,115 +1585,6 @@ router.post('/scraper/clear', async (req, res) => {
     }
 });
 
-router.get('/backups', async (req, res) => {
-    try {
-        const backups = await listBackups();
-        res.json({
-            retention_count: BACKUP_KEEP_COUNT,
-            schedule: 'Sadece manuel',
-            storage: 'Sunucu dosya sistemi',
-            backups: backups.map((item) => ({
-                id: item.id,
-                trigger: item.trigger,
-                created_at: item.created_at,
-                table_counts: item.table_counts,
-                uploads: item.uploads
-            }))
-        });
-    } catch (err) {
-        console.error('Backup list error:', err);
-        res.status(500).json({ error: 'Yedekler alinamadi.' });
-    }
-});
-
-router.post('/backups/create', async (req, res) => {
-    try {
-        const backup = await createBackup({ trigger: 'manual' });
-        res.json({ success: true, backup });
-    } catch (err) {
-        console.error('Backup create error:', err);
-        if (err.code === 'BACKUP_LOW_DISK') {
-            return res.status(507).json({ error: 'Diskte yeterli boş alan olmadığı için yedekleme durduruldu.' });
-        }
-        if (err.code === 'BACKUP_IN_PROGRESS') {
-            return res.status(409).json({ error: 'Bir yedekleme zaten devam ediyor.' });
-        }
-        if (err.code === 'BACKUP_MANUAL_ONLY') {
-            return res.status(400).json({ error: 'Yedekleme sadece admin panelden manuel olarak calistirilabilir.' });
-        }
-        res.status(500).json({ error: 'Yedek olusturulamadi.' });
-    }
-});
-
-router.get('/backups/:id/download', async (req, res) => {
-    try {
-        const backup = await getBackupById(req.params.id);
-        if (!backup) {
-            return res.status(404).json({ error: 'Yedek bulunamadi.' });
-        }
-
-        const archive = await createBackupArchiveStream(req.params.id);
-        let failed = false;
-
-        archive.stderr.on('data', (chunk) => {
-            console.error('[BACKUP DOWNLOAD]', String(chunk || '').trim());
-        });
-
-        archive.child.on('error', (err) => {
-            failed = true;
-            console.error('Backup download error:', err);
-            if (!res.headersSent) {
-                res.status(500).json({ error: 'Yedek arsivi olusturulamadi.' });
-            }
-        });
-
-        archive.child.on('close', (code) => {
-            if (code !== 0 && !failed && !res.headersSent) {
-                res.status(500).json({ error: 'Yedek arsivi olusturulamadi.' });
-            }
-        });
-
-        res.setHeader('Content-Type', 'application/gzip');
-        res.setHeader('Content-Disposition', `attachment; filename="${archive.archiveName}"`);
-        archive.stream.pipe(res);
-    } catch (err) {
-        console.error('Backup download error:', err);
-        if (err.code === 'BACKUP_NOT_FOUND') {
-            return res.status(404).json({ error: 'Yedek bulunamadi.' });
-        }
-        res.status(500).json({ error: 'Yedek indirilemedi.' });
-    }
-});
-
-router.post('/backups/restore', async (req, res) => {
-    const client = await pool.connect();
-    try {
-        const adminId = req.user.id || req.user.userId;
-        const { backup_id, email, password } = req.body || {};
-
-        if (!backup_id) {
-            return res.status(400).json({ error: 'Geri yuklenecek yedek secilmelidir.' });
-        }
-
-        await verifyAdminCredentials(client, adminId, email, password);
-        const restored = await restoreBackup(backup_id);
-        res.json({ success: true, backup: restored });
-    } catch (err) {
-        console.error('Backup restore error:', err);
-        if (err.code === 'MISSING_ADMIN_CREDENTIALS') {
-            return res.status(400).json({ error: 'Geri yukleme icin e-posta ve sifre zorunludur.' });
-        }
-        if (err.code === 'ADMIN_NOT_FOUND' || err.code === 'INVALID_ADMIN_CREDENTIALS') {
-            return res.status(403).json({ error: 'Giris bilgileri dogrulanamadi.' });
-        }
-        if (err.code === 'BACKUP_NOT_FOUND' || err.code === 'BACKUP_DATABASE_NOT_FOUND') {
-            return res.status(404).json({ error: 'Yedek bulunamadi.' });
-        }
-        res.status(500).json({ error: 'Yedek geri yuklenemedi.' });
-    } finally {
-        client.release();
-    }
-});
 module.exports = router;
 
 

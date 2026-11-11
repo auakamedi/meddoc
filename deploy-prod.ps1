@@ -13,10 +13,14 @@ $archive = Join-Path $PSScriptRoot ".deploy/release-$revision.tar.gz"
 git archive --format=tar.gz --output=$archive HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Cannot package release' }
 $remoteArchive = "/tmp/meddoc-release-$revision.tar.gz"
-scp $archive "${Server}:$remoteArchive"
-if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }
 $remoteHelper = "/tmp/meddoc-deploy-$revision.sh"
-scp 'scripts/deploy-hetzner.sh' "${Server}:$remoteHelper"
-if ($LASTEXITCODE -ne 0) { throw 'Deployment helper upload failed' }
-ssh $Server "bash '$remoteHelper' '$RemotePath' '$remoteArchive' '$revision'"
-if ($LASTEXITCODE -ne 0) { throw 'Deployment failed; inspect the output above.' }
+try {
+    scp $archive "${Server}:$remoteArchive"
+    if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }
+    scp 'scripts/deploy-hetzner.sh' "${Server}:$remoteHelper"
+    if ($LASTEXITCODE -ne 0) { throw 'Deployment helper upload failed' }
+    ssh $Server "bash '$remoteHelper' '$RemotePath' '$remoteArchive' '$revision'"
+    if ($LASTEXITCODE -ne 0) { throw 'Deployment failed; inspect the output above.' }
+} finally {
+    ssh $Server "rm -f -- '$remoteArchive' '$remoteHelper'"
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Save, Globe, Shield, ToggleLeft, ToggleRight, User, Image as ImageIcon, Link as LinkIcon, Upload, Database, RefreshCw } from 'lucide-react'
+import { Save, Globe, Shield, ToggleLeft, ToggleRight, User, Image as ImageIcon, Link as LinkIcon, Upload } from 'lucide-react'
 import api, { getToken } from '../api'
 
 function Toggle({ value, onChange }) {
@@ -7,18 +7,10 @@ function Toggle({ value, onChange }) {
   return <button type="button" onClick={() => onChange(String(!isOn))}>{isOn ? <ToggleRight size={28} className="text-primary" /> : <ToggleLeft size={28} className="text-gray-500" />}</button>
 }
 
-function formatDateTime(value) {
-  if (!value) return '-'
-  try { return new Date(value).toLocaleString('tr-TR') } catch { return value }
-}
-
 export default function Settings() {
   const [settings, setSettings] = useState({ monthly_price: '49.99', trial_seconds: '600', site_name: 'Acik ve Uzaktan Akademi', maintenance_mode: 'false', registration_enabled: 'true', max_daily_questions: '100' })
   const [profile, setProfile] = useState({ email: '', first_name: '', last_name: '', current_password: '', new_password: '' })
   const [branding, setBranding] = useState({ site_logo_url: '', site_favicon_url: '' })
-  const [backups, setBackups] = useState([])
-  const [backupMeta, setBackupMeta] = useState({ retention_count: 3, schedule: 'Sadece manuel', storage: 'Sunucu dosya sistemi' })
-  const [restoreModal, setRestoreModal] = useState({ open: false, backupId: '', email: '', password: '' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
@@ -32,21 +24,14 @@ export default function Settings() {
 
   async function loadAll() {
     try {
-      const [settingsRes, profileRes, brandingRes, backupsRes] = await Promise.all([
+      const [settingsRes, profileRes, brandingRes] = await Promise.all([
         api.get('/settings'),
         api.get('/profile'),
-        api.get('/branding'),
-        api.get('/backups')
+        api.get('/branding')
       ])
       setSettings((prev) => ({ ...prev, ...settingsRes.data }))
       setProfile((prev) => ({ ...prev, email: profileRes.data?.email || '', first_name: profileRes.data?.first_name || '', last_name: profileRes.data?.last_name || '', current_password: '', new_password: '' }))
       setBranding((prev) => ({ ...prev, ...brandingRes.data }))
-      setBackups(backupsRes.data?.backups || [])
-      setBackupMeta({
-        retention_count: backupsRes.data?.retention_count ?? 3,
-        schedule: backupsRes.data?.schedule || 'Sadece manuel',
-        storage: backupsRes.data?.storage || 'Sunucu dosya sistemi'
-      })
     } catch (err) {
       console.error(err)
     } finally {
@@ -133,60 +118,6 @@ export default function Settings() {
     }
   }
 
-  async function handleCreateBackup() {
-    setSaving(true)
-    try {
-      await api.post('/backups/create')
-      await loadAll()
-      flashSaved('Manuel yedek olusturuldu.')
-    } catch (err) {
-      alert(err.response?.data?.error || 'Yedek olusturulamadi')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  function handleDownloadBackup(backupId) {
-    if (!backupId) return
-    setSaving(true)
-    api.get(`/backups/${backupId}/download`, { responseType: 'blob' })
-      .then((response) => {
-        const disposition = String(response.headers?.['content-disposition'] || '')
-        const match = disposition.match(/filename="([^"]+)"/i)
-        const filename = match?.[1] || `${backupId}.tar.gz`
-        const blob = new Blob([response.data], { type: response.data?.type || 'application/gzip' })
-        const blobUrl = window.URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = blobUrl
-        link.download = filename
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        window.URL.revokeObjectURL(blobUrl)
-      })
-      .catch((err) => {
-        alert(err.response?.data?.error || 'Yedek indirilemedi')
-      })
-      .finally(() => {
-        setSaving(false)
-      })
-  }
-
-  async function handleRestoreBackup() {
-    if (!restoreModal.backupId || !restoreModal.email || !restoreModal.password) return
-    setSaving(true)
-    try {
-      await api.post('/backups/restore', { backup_id: restoreModal.backupId, email: restoreModal.email, password: restoreModal.password })
-      setRestoreModal({ open: false, backupId: '', email: '', password: '' })
-      await loadAll()
-      flashSaved('Yedek geri yuklendi.')
-    } catch (err) {
-      alert(err.response?.data?.error || 'Yedek geri yuklenemedi')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   if (loading) {
     return <div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>
   }
@@ -196,7 +127,7 @@ export default function Settings() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold">Ayarlar</h1>
-          <p className="text-gray-400 mt-1">Profil, guvenlik, marka ayarlari ve yedekleme</p>
+          <p className="text-gray-400 mt-1">Profil, guvenlik ve marka ayarlari</p>
         </div>
         <button onClick={handleSaveSettings} disabled={saving} className="flex items-center justify-center gap-2 bg-primary hover:bg-primary/80 disabled:opacity-50 text-white font-semibold px-5 py-2.5 rounded-xl transition-all w-full sm:w-auto">
           <Save size={18} /> {saving ? 'Kaydediliyor...' : 'Genel Ayarlari Kaydet'}
@@ -258,46 +189,8 @@ export default function Settings() {
           </div>
         </section>
 
-        <section className="bg-dark-2 rounded-2xl border border-white/5 p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-            <div className="flex items-center gap-3"><Database size={20} className="text-emerald-400" /><div><h2 className="font-bold text-lg">Yedekleme ve Geri Yukleme</h2><p className="text-sm text-gray-400 mt-1">Yedekler sadece bu panelden manuel alinir, Neon veritabanina yazilmaz ve sunucu diskinde temiz snapshot olarak saklanir. Son {backupMeta.retention_count} manuel yedek tutulur.</p></div></div>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button onClick={loadAll} className="px-4 py-2 rounded-xl border border-white/10 text-gray-300 hover:text-white inline-flex items-center justify-center gap-2"><RefreshCw size={16} /> Yenile</button>
-              <button onClick={handleCreateBackup} disabled={saving} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50"><Database size={16} /> Manuel Yedek Al</button>
-            </div>
-          </div>
-          <div className="rounded-xl border border-white/5 bg-black/20 px-4 py-3 text-sm text-gray-300 mb-3">Calisma sekli: {backupMeta.schedule} • Depolama: {backupMeta.storage}</div>
-          <div className="space-y-3">
-            {backups.length ? backups.map((backup) => (
-              <div key={backup.id} className="rounded-xl border border-white/5 bg-dark px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                  <div className="font-semibold">{backup.id}</div>
-                  <div className="text-sm text-gray-400 mt-1">{formatDateTime(backup.created_at)} • {backup.trigger === 'scheduled' ? 'Otomatik' : 'Manuel'}</div>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <button onClick={() => handleDownloadBackup(backup.id)} disabled={saving} className="px-4 py-2 rounded-xl border border-white/10 text-gray-300 hover:text-white disabled:opacity-50">Indir</button>
-                  <button onClick={() => setRestoreModal({ open: true, backupId: backup.id, email: profile.email || '', password: '' })} disabled={saving} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold disabled:opacity-50">Geri Yukle</button>
-                </div>
-              </div>
-            )) : <div className="rounded-xl border border-white/5 bg-dark px-4 py-4 text-sm text-gray-400">Henuz kayitli yedek yok.</div>}
-          </div>
-        </section>
-
       </div>
 
-      {restoreModal.open ? (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-amber-500/20 bg-dark-2 p-5 sm:p-6 space-y-5">
-            <div><h2 className="text-lg font-semibold">Yedek Geri Yukleme</h2><p className="text-sm text-gray-400 mt-1"><strong>{restoreModal.backupId}</strong> yedegi geri yuklenecek. Islem tum site verisini secilen manuel snapshot ile degistirir. Admin giris bilgileriniz dogrulanacaktir.</p></div>
-            <label className="block space-y-2"><span className="text-sm text-gray-300">Admin E-posta</span><input value={restoreModal.email} onChange={(e) => setRestoreModal((s) => ({ ...s, email: e.target.value }))} type="email" className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none" /></label>
-            <label className="block space-y-2"><span className="text-sm text-gray-300">Sifre</span><input value={restoreModal.password} onChange={(e) => setRestoreModal((s) => ({ ...s, password: e.target.value }))} type="password" className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none" /></label>
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
-              <button onClick={() => setRestoreModal({ open: false, backupId: '', email: '', password: '' })} className="px-4 py-2 rounded-xl border border-white/10 text-gray-300 hover:text-white">Vazgec</button>
-              <button onClick={handleRestoreBackup} disabled={saving || !restoreModal.email.trim() || !restoreModal.password} className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold disabled:opacity-50">Dogrula ve Geri Yukle</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }

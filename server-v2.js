@@ -170,13 +170,6 @@ const authRefreshLimiter = rateLimit({
     legacyHeaders: false,
     message: { error: 'Cok fazla token yenileme istegi.' }
 });
-const adminBackupLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 12,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Cok fazla yedekleme istegi. Lutfen biraz bekleyin.' }
-});
 
 app.use((req, res, next) => {
     if (req.path === '/api/v1/auth/login' || req.path.startsWith('/api/auth/')) {
@@ -187,13 +180,6 @@ app.use((req, res, next) => {
     }
     if (req.path === '/api/v1/auth/refresh') {
         return authRefreshLimiter(req, res, next);
-    }
-    if (
-        req.path === '/api/v1/admin/backups/create'
-        || req.path === '/api/v1/admin/backups/restore'
-        || /^\/api\/v1\/admin\/backups\/[^/]+\/download$/.test(req.path)
-    ) {
-        return adminBackupLimiter(req, res, next);
     }
     return next();
 });

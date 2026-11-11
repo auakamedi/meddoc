@@ -42,7 +42,6 @@ services:
     volumes:
       - scraper_runtime:/app/scraper/.runtime
       - uploads_data:/app/public/uploads
-      - backups_data:/app/backups
     depends_on:
       db:
         condition: service_healthy
@@ -74,8 +73,6 @@ services:
     depends_on:
       app:
         condition: service_healthy
-    volumes:
-      - backups_data:/app/backups
 
   caddy:
     image: caddy:2.8-alpine
@@ -102,6 +99,5 @@ volumes:
   scraper_runtime:
   postgres_data:
   uploads_data:
-  backups_data:
   caddy_data:
   caddy_config:

@@ -41,15 +41,11 @@ const config = {
     trustProxy: parseBool(process.env.TRUST_PROXY, isProduction),
     autoMigrate: parseBool(process.env.AUTO_MIGRATE, !isProduction),
     runSubscriptionCron: parseBool(process.env.RUN_SUBSCRIPTION_CRON, !isProduction),
-    automaticBackupsEnabled: parseBool(process.env.AUTOMATIC_BACKUPS_ENABLED, !isProduction),
     allowedOrigins: parseList(process.env.ALLOWED_ORIGINS || baseUrl),
     adminIpAllowlist: parseList(process.env.ADMIN_IP_ALLOWLIST),
     uploadsDir: process.env.UPLOADS_DIR
         ? path.resolve(process.env.UPLOADS_DIR)
         : path.join(__dirname, 'public', 'uploads'),
-    backupsDir: process.env.BACKUPS_DIR
-        ? path.resolve(process.env.BACKUPS_DIR)
-        : path.join(__dirname, 'backups'),
     mail: {
         host: String(process.env.SMTP_HOST || '').trim(),
         port: parsePort(process.env.SMTP_PORT, 587),

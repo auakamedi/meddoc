@@ -10,12 +10,10 @@ The production server is `root@188.245.31.241`, project directory
 2. Commit the updated source and generated `public/admin` assets, then push.
 3. From PowerShell in this repository, run `./deploy-prod.ps1`.
 
-The script archives the committed Git revision, uploads it over SSH, backs up
-PostgreSQL and the existing source, builds the Node.js 22 image without rebuilding
+The script archives the committed Git revision, uploads it over SSH, builds the Node.js 22 image without rebuilding
 the admin panel, runs migrations, and updates the app. It verifies `/readyz` and
 restores the previous image if that readiness check fails. Database migrations
-are not automatically reversed. Backups are stored outside the build context in
-`/opt/meddoc/deploy-backups/`, with restricted permissions.
+are not automatically reversed.
 
 The production `.env.production` stays on the server and is never uploaded from
 the development computer. Required values include DATABASE_URL, POSTGRES_PASSWORD,
