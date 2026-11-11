@@ -887,6 +887,27 @@
         }
 
 
+        .sidebar button.nav-link-custom {
+            width: 100%;
+            flex-shrink: 0;
+            border: 0;
+            border-left: 3px solid transparent;
+            background: none;
+            font-family: inherit;
+            text-align: left;
+            transition-property: background-color, color, border-color;
+        }
+
+        .sidebar button.nav-link-custom:is(:hover, :focus-visible) {
+            background-color: var(--primary-soft);
+        }
+
+        .sidebar button.nav-link-custom:is(.active, :active) {
+            color: var(--primary);
+            background-color: var(--primary-soft);
+            border-left-color: var(--primary);
+        }
+
         .progress-tracking-main {
             margin-bottom: 16px;
         }
@@ -895,6 +916,15 @@
         .progress-tracking-value { font-size: 38px; }
 
         @media (max-width: 768px) {
+            .sidebar {
+                top: var(--sidebar-top, 0px);
+            }
+
+            .sidebar button.nav-link-custom {
+                min-height: 44px;
+                touch-action: pan-y;
+            }
+
             .sidebar.open {
                 overflow-y: auto;
                 overscroll-behavior-y: contain;
@@ -1052,31 +1082,31 @@
             <div class="brand-text">A&ccedil;&#305;k ve Uzaktan Akademi<small id="schoolLabel">Y&uuml;kleniyor...</small></div>
         </div>
         <div class="nav-section-title">Platform</div>
-        <a class="nav-link-custom active" data-page="home" onclick="showPage('home');renderHomePage()"><i
-                class="bi bi-house icon"></i> Ana Sayfa</a>
-        <a class="nav-link-custom" data-page="courses" onclick="showPage('courses');refreshCourses()"><i
-                class="bi bi-book icon"></i> Dersler</a>
-        <a class="nav-link-custom" data-page="exams" onclick="showPage('exams')"><i
-                class="bi bi-pencil-square icon"></i> S&#305;navlar</a>
-        <a class="nav-link-custom" data-page="favorites" onclick="showPage('favorites');renderFavoritesPage()"><i
-                class="bi bi-heart icon"></i> Favoriler</a>
-        <a href="#soru-kampi" class="nav-link-custom" data-page="camp" onclick="event.preventDefault();showPage('camp')"><i
-                class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</a>
-        <a class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
+        <button type="button" class="nav-link-custom active" data-page="home" onclick="showPage('home');renderHomePage()"><i
+                class="bi bi-house icon"></i> Ana Sayfa</button>
+        <button type="button" class="nav-link-custom" data-page="courses" onclick="showPage('courses');refreshCourses()"><i
+                class="bi bi-book icon"></i> Dersler</button>
+        <button type="button" class="nav-link-custom" data-page="exams" onclick="showPage('exams')"><i
+                class="bi bi-pencil-square icon"></i> S&#305;navlar</button>
+        <button type="button" class="nav-link-custom" data-page="favorites" onclick="showPage('favorites')"><i
+                class="bi bi-heart icon"></i> Favoriler</button>
+        <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
+                class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
+        <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
                 class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
-                style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></a>
-        <a class="nav-link-custom" data-page="profile" onclick="showPage('profile')"><i class="bi bi-person icon"></i>
-            Profilim</a>
-        <a class="nav-link-custom" data-page="settings" onclick="showPage('settings')"><i class="bi bi-gear icon"></i>
-            Ayarlar</a>
-        <a class="nav-link-custom" data-page="feedback" onclick="showPage('feedback')"><i
+                style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></button>
+        <button type="button" class="nav-link-custom" data-page="profile" onclick="showPage('profile')"><i class="bi bi-person icon"></i>
+            Profilim</button>
+        <button type="button" class="nav-link-custom" data-page="settings" onclick="showPage('settings')"><i class="bi bi-gear icon"></i>
+            Ayarlar</button>
+        <button type="button" class="nav-link-custom" data-page="feedback" onclick="showPage('feedback')"><i
                 class="bi bi-chat-dots icon"></i>
             Geri Bildirim <span class="nav-badge" id="feedbackReplyBadge"
                 style="display:none;background:rgba(239,71,111,0.2);color:var(--danger);min-width:18px;padding:2px 6px;align-items:center;gap:4px"><i
-                    class="bi bi-bell-fill" style="font-size:10px"></i><span id="feedbackReplyBadgeCount">1</span></span></a>
+                    class="bi bi-bell-fill" style="font-size:10px"></i><span id="feedbackReplyBadgeCount">1</span></span></button>
         <div class="nav-section-title">Hesap</div>
-        <a class="nav-link-custom" onclick="logout()" style="color:var(--danger)"><i
-                class="bi bi-box-arrow-left icon"></i> &Ccedil;&#305;k&#305;&#351; Yap</a>
+        <button type="button" class="nav-link-custom" onclick="logout()" style="color:var(--danger)"><i
+                class="bi bi-box-arrow-left icon"></i> &Ccedil;&#305;k&#305;&#351; Yap</button>
         <div style="flex:1"></div>
         <div id="sidebarPremiumCard"
             style="display:none;margin:0 16px 16px;background:linear-gradient(135deg,rgba(67,97,238,0.12),rgba(72,191,227,0.08));border:1px solid rgba(67,97,238,0.25);border-radius:14px;padding:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)">
@@ -2715,6 +2745,7 @@
 
         // NAVIGATION
         function showPage(name) {
+            closeSidebar();
             if (name !== 'quiz') {
                 clearQuizTimer();
             }
@@ -2741,12 +2772,17 @@
             } else {
                 stopFeedbackPolling();
             }
-            closeSidebar();
         }
 
         // SIDEBAR
+        const mobileTopbar = document.getElementById('hamburgerBtn').closest('.topbar');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarTopObserver = new ResizeObserver(() => {
+            sidebar.style.setProperty('--sidebar-top', `${mobileTopbar.offsetHeight}px`);
+        });
+        sidebarTopObserver.observe(mobileTopbar);
+
         document.getElementById('hamburgerBtn').addEventListener('click', () => {
-            const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
             const hamburgerBtn = document.getElementById('hamburgerBtn');
             const isOpening = !sidebar.classList.contains('open');
