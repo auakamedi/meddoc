@@ -4,12 +4,13 @@ const path = require('path');
 const readline = require('readline');
 const { spawn } = require('child_process');
 const { pipeline } = require('node:stream/promises');
+const { setTimeout: wait } = require('node:timers/promises');
 const { createGzip, createGunzip } = require('node:zlib');
 const { pool } = require('../db-v2');
 const { config } = require('../config');
 
 const BACKUP_KEEP_COUNT = 3;
-const TABLE_BATCH_SIZE = 1000;
+const TABLE_BATCH_SIZE = 100;
 const DISK_RESERVE_BYTES = 2 * 1024 ** 3;
 const BACKUP_EXCLUDED_TABLES = new Set([
     'scrape_documents',
@@ -93,10 +94,11 @@ async function exportTableToNdjson(client, tableName, targetDir) {
                 total += 1;
             }
             if (result.rows.length < TABLE_BATCH_SIZE) break;
+            await wait(100);
         }
         await client.query('CLOSE backup_rows');
     }
-    await pipeline(rows(), createGzip(), fs.createWriteStream(filePath));
+    await pipeline(rows(), createGzip({ level: 1 }), fs.createWriteStream(filePath));
     return { rowCount: total };
 }
 
