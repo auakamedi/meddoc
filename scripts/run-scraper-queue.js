@@ -1,3 +1,4 @@
+const { statfs } = require('node:fs/promises');
 const { query, pool, closePool } = require('../db-v2');
 const { validateRuntimeConfig } = require('../config');
 const store = require('../scraper/queue-store');
@@ -23,6 +24,7 @@ async function runScraperQueue(overrides = {}) {
     let currentTask;
     let heartbeat;
     let lastCheckpoint = 0;
+    let nextDiskCheck = 0;
     let processed = 0;
     const browserCheckDelays = overrides.browserCheckDelays ?? [5, 15, 30].map(minutes => minutes * 60_000);
     let consecutiveBrowserChecks = 0;
@@ -213,6 +215,15 @@ async function runScraperQueue(overrides = {}) {
         heartbeat = setInterval(()=>checkpoint(true).catch(error=>console.error('[heartbeat]',error.message)),10000);
         while (!stopped) {
             if (getStopRequest()) { stop(); break; }
+            if (process.env.NODE_ENV === 'production' && Date.now() >= nextDiskCheck) {
+                const { bavail, bsize } = await statfs(__dirname);
+                nextDiskCheck = Date.now() + 10_000;
+                if (bavail * bsize < 2 * 1024 ** 3) {
+                    summary.pause_reason = 'Diskte 2 GiB boş alanın altına inildi. Tarama duraklatıldı ve tamamlanan işler korundu.';
+                    stop();
+                    break;
+                }
+            }
             currentTask = await store.claim(runId,summary.active_course_id || null);
             if (!currentTask) {
                 const counts = await store.taskCounts(runId);

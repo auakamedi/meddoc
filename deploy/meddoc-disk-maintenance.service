@@ -1,0 +1,8 @@
+[Unit]
+Description=Meddoc disk maintenance and low-space check
+After=docker.service
+ConditionPathIsDirectory=/opt/meddoc/deploy-backups
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/meddoc/meddoc-main/scripts/check-hetzner-disk.sh

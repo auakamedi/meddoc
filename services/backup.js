@@ -3,11 +3,14 @@ const fsp = require('fs/promises');
 const path = require('path');
 const readline = require('readline');
 const { spawn } = require('child_process');
+const { pipeline } = require('node:stream/promises');
+const { createGzip, createGunzip } = require('node:zlib');
 const { pool } = require('../db-v2');
 const { config } = require('../config');
 
 const BACKUP_KEEP_COUNT = 3;
 const TABLE_BATCH_SIZE = 1000;
+const DISK_RESERVE_BYTES = 2 * 1024 ** 3;
 const BACKUP_EXCLUDED_TABLES = new Set([
     'scrape_documents',
     'scrape_tasks',
@@ -65,42 +68,36 @@ async function fetchTableRows(client, tableName) {
     });
 }
 
-async function exportTableToNdjson(client, tableName, targetDir, batchSize = TABLE_BATCH_SIZE) {
-    const filePath = path.join(targetDir, `${tableName}.ndjson`);
-    const writer = fs.createWriteStream(filePath, { encoding: 'utf8' });
-    let offset = 0;
+async function requireBackupSpace(dir, bytes = 0) {
+    const { bavail, bsize } = await fsp.statfs(dir);
+    if (bavail * bsize - bytes < DISK_RESERVE_BYTES) {
+        const error = new Error('BACKUP_LOW_DISK');
+        error.code = 'BACKUP_LOW_DISK';
+        throw error;
+    }
+}
+
+async function exportTableToNdjson(client, tableName, targetDir) {
+    const filePath = path.join(targetDir, `${tableName}.ndjson.gz`);
     let total = 0;
-
-    try {
+    async function* rows() {
+        await client.query(`DECLARE backup_rows NO SCROLL CURSOR FOR SELECT * FROM ${quoteIdent(tableName)}`);
         while (true) {
-            const result = await client.query(
-                `SELECT * FROM ${quoteIdent(tableName)} OFFSET $1 LIMIT $2`,
-                [offset, batchSize]
-            );
-
-            if (!result.rows.length) break;
-
+            await requireBackupSpace(targetDir);
+            const result = await client.query(`FETCH FORWARD ${TABLE_BATCH_SIZE} FROM backup_rows`);
             for (const row of result.rows) {
-                const normalized = {};
-                for (const [key, value] of Object.entries(row)) {
-                    normalized[key] = normalizeCell(value);
-                }
-                if (!writer.write(`${JSON.stringify(normalized)}\n`)) {
-                    await new Promise((resolve) => writer.once('drain', resolve));
-                }
+                const normalized = Object.fromEntries(
+                    Object.entries(row).map(([key, value]) => [key, normalizeCell(value)])
+                );
+                yield `${JSON.stringify(normalized)}\n`;
                 total += 1;
             }
-
-            offset += result.rows.length;
-            if (result.rows.length < batchSize) break;
+            if (result.rows.length < TABLE_BATCH_SIZE) break;
         }
-    } finally {
-        await new Promise((resolve, reject) => {
-            writer.end((err) => (err ? reject(err) : resolve()));
-        });
+        await client.query('CLOSE backup_rows');
     }
-
-    return { filePath, rowCount: total };
+    await pipeline(rows(), createGzip(), fs.createWriteStream(filePath));
+    return { rowCount: total };
 }
 
 async function buildDatabaseSnapshot(client) {
@@ -130,7 +127,15 @@ async function copyUploadsToBackup(targetDir) {
         return { copied: false, fileCount: 0 };
     }
 
-    fs.cpSync(uploadsDir, backupUploadsDir, { recursive: true, force: true });
+    await fsp.cp(uploadsDir, backupUploadsDir, {
+        recursive: true,
+        force: true,
+        async filter(source) {
+            const stat = await fsp.lstat(source);
+            if (stat.isFile()) await requireBackupSpace(backupUploadsDir, stat.size);
+            return true;
+        }
+    });
 
     let fileCount = 0;
     const stack = [backupUploadsDir];
@@ -207,11 +212,8 @@ async function removeIncompleteBackups() {
     let removed = 0;
 
     for (const entry of entries) {
-        if (!entry.isDirectory()) continue;
+        if (!entry.isDirectory() || !/^\.\d{8}-\d{6}\.tmp$/.test(entry.name)) continue;
         const fullPath = path.join(backupsDir, entry.name);
-        const metadataPath = path.join(fullPath, 'metadata.json');
-        const dataInfo = await getBackupDataInfo(fullPath);
-        if (fs.existsSync(metadataPath) && dataInfo) continue;
         await fsp.rm(fullPath, { recursive: true, force: true });
         removed += 1;
     }
@@ -237,6 +239,7 @@ async function pruneBackups(keepCount = BACKUP_KEEP_COUNT) {
 
 async function createBackup({ trigger = 'manual' } = {}) {
     const client = await pool.connect();
+    let tempBackupDir;
     try {
         if (trigger !== 'manual') {
             const err = new Error('BACKUP_MANUAL_ONLY');
@@ -247,10 +250,18 @@ async function createBackup({ trigger = 'manual' } = {}) {
         const backupsDir = getBackupsDir();
         await ensureDir(backupsDir);
 
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+        const lock = await client.query('SELECT pg_try_advisory_xact_lock(20261111, 1) AS acquired');
+        if (!lock.rows[0].acquired) {
+            const error = new Error('BACKUP_IN_PROGRESS');
+            error.code = 'BACKUP_IN_PROGRESS';
+            throw error;
+        }
+        await removeIncompleteBackups();
+        await requireBackupSpace(backupsDir);
         const id = makeBackupId();
         const backupDir = path.join(backupsDir, id);
-        const tempBackupDir = path.join(backupsDir, `.${id}.tmp`);
-        await fsp.rm(tempBackupDir, { recursive: true, force: true }).catch(() => { });
+        tempBackupDir = path.join(backupsDir, `.${id}.tmp`);
         await ensureDir(tempBackupDir);
 
         const tableNames = await listTableNames(client);
@@ -269,8 +280,8 @@ async function createBackup({ trigger = 'manual' } = {}) {
             id,
             trigger,
             created_at: new Date().toISOString(),
-            format_version: 2,
-            data_format: 'ndjson',
+            format_version: 3,
+            data_format: 'ndjson.gz',
             storage: 'filesystem',
             table_counts: tableCounts,
             uploads: uploadsInfo,
@@ -279,14 +290,18 @@ async function createBackup({ trigger = 'manual' } = {}) {
         };
 
         await fsp.writeFile(path.join(tempBackupDir, 'metadata.json'), JSON.stringify(metadata, null, 2), 'utf8');
-        await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => { });
         await fsp.rename(tempBackupDir, backupDir);
         const pruneResult = await pruneBackups(BACKUP_KEEP_COUNT);
+        await client.query('COMMIT');
 
         return {
             ...metadata,
             prune: pruneResult
         };
+    } catch (error) {
+        if (tempBackupDir) await fsp.rm(tempBackupDir, { recursive: true, force: true }).catch(() => {});
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
     } finally {
         client.release();
     }
@@ -367,8 +382,7 @@ async function restoreUploads(backupDir) {
     }
 }
 
-async function readNdjsonRows(filePath) {
-    const rows = [];
+async function* readNdjsonRows(filePath) {
     const reader = readline.createInterface({
         input: fs.createReadStream(filePath, { encoding: 'utf8' }),
         crlfDelay: Infinity
@@ -393,17 +407,17 @@ async function restoreTableRows(client, tableName, rows) {
         ORDER BY ordinal_position
     `, [tableName]);
     const existingColumns = new Set(columnResult.rows.map((row) => row.column_name));
-    const columns = Object.keys(rows[0]).filter((column) => existingColumns.has(column));
-    if (!columns.length) return;
-    const columnSql = columns.map(quoteIdent).join(', ');
-
-    for (const row of rows) {
-        const values = columns.map((column) => normalizeCell(row[column]));
-        const placeholders = columns.map((_, index) => `$${index + 1}`).join(', ');
-        await client.query(
-            `INSERT INTO ${quoteIdent(tableName)} (${columnSql}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
-            values
-        );
+    let columns;
+    let insertSql;
+    for await (const row of rows) {
+        if (!columns) {
+            columns = Object.keys(row).filter((column) => existingColumns.has(column));
+            if (!columns.length) return;
+            const columnSql = columns.map(quoteIdent).join(', ');
+            const placeholders = columns.map((_, index) => `$${index + 1}`).join(', ');
+            insertSql = `INSERT INTO ${quoteIdent(tableName)} (${columnSql}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`;
+        }
+        await client.query(insertSql, columns.map((column) => normalizeCell(row[column])));
     }
 }
 
@@ -451,16 +465,18 @@ async function restoreBackup(backupId) {
 
     let tableNames = [];
     let legacyPayload = null;
+    const tableFiles = new Map();
 
     if (dataInfo.format === 'json') {
         legacyPayload = JSON.parse(await fsp.readFile(dataInfo.path, 'utf8'));
         tableNames = Object.keys(legacyPayload);
     } else {
         const entries = await fsp.readdir(dataInfo.path, { withFileTypes: true });
-        tableNames = entries
-            .filter((entry) => entry.isFile() && entry.name.endsWith('.ndjson'))
-            .map((entry) => entry.name.replace(/\.ndjson$/i, ''))
-            .sort();
+        for (const entry of entries) {
+            if (!entry.isFile() || !/\.ndjson(?:\.gz)?$/.test(entry.name)) continue;
+            tableFiles.set(entry.name.replace(/\.ndjson(?:\.gz)?$/, ''), entry.name);
+        }
+        tableNames = [...tableFiles.keys()].sort();
     }
 
     const existingTableNames = new Set(await listTableNames(pool));
@@ -483,7 +499,7 @@ async function restoreBackup(backupId) {
         for (const tableName of restoreOrder) {
             const rows = dataInfo.format === 'json'
                 ? (legacyPayload[tableName] || [])
-                : await readNdjsonRows(path.join(dataInfo.path, `${tableName}.ndjson`));
+                : readNdjsonRows(path.join(dataInfo.path, tableFiles.get(tableName)));
             await restoreTableRows(client, tableName, rows);
         }
 

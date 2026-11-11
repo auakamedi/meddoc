@@ -1613,6 +1613,12 @@ router.post('/backups/create', async (req, res) => {
         res.json({ success: true, backup });
     } catch (err) {
         console.error('Backup create error:', err);
+        if (err.code === 'BACKUP_LOW_DISK') {
+            return res.status(507).json({ error: 'Diskte yeterli boş alan olmadığı için yedekleme durduruldu.' });
+        }
+        if (err.code === 'BACKUP_IN_PROGRESS') {
+            return res.status(409).json({ error: 'Bir yedekleme zaten devam ediyor.' });
+        }
         if (err.code === 'BACKUP_MANUAL_ONLY') {
             return res.status(400).json({ error: 'Yedekleme sadece admin panelden manuel olarak calistirilabilir.' });
         }
