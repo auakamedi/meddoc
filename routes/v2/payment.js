@@ -24,8 +24,25 @@ function enabled(config, req) {
     return Boolean(config && (config.mode === 'live' || req.user.role === 'admin'));
 }
 
-router.get('/availability', authMiddleware, (req, res) => {
-    res.set('Cache-Control', 'no-store').json({enabled: enabled(configuration(), req)});
+router.get('/availability', authMiddleware, async (req, res) => {
+    const config = configuration();
+    const available = enabled(config, req);
+    res.set('Cache-Control', 'no-store');
+    if (!available || req.query.resume !== '1') return res.json({enabled: available});
+    try {
+        const {rows: [pending]} = await query(`SELECT * FROM iyzico_memberships
+            WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL AND reference_code IS NULL
+              AND token IS NOT NULL AND checkout_form_html IS NOT NULL AND checkout_expires_at>NOW()`, [req.user.id, config.mode]);
+        if (!pending) return res.json({enabled: true});
+        const current = await settle(config, pending);
+        const checkout = current.paid_until && new Date(current.paid_until) > new Date()
+            ? {orderId: current.id, completed: true}
+            : !current.closed_at && !current.reference_code && current.checkout_form_html && new Date(current.checkout_expires_at) > new Date()
+                ? {html: current.checkout_form_html, orderId: current.id} : null;
+        return res.json({enabled: true, checkout});
+    } catch {
+        return res.status(503).json({error: 'Ödeme oturumu kontrol edilemedi.'});
+    }
 });
 
 async function providerDetail(config, reference) {

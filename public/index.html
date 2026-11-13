@@ -4120,31 +4120,63 @@
             }
         }
 
-        async function refreshPremiumPayment() {
-            const form = document.getElementById('premiumPaymentForm');
-            const notice = document.getElementById('premiumPaymentNotice');
-            const frame = document.getElementById('premiumCheckoutFrame');
-            if (!frame.hidden) return;
-            form.hidden = true;
-            notice.hidden = false;
-            notice.textContent = 'Ödeme durumu kontrol ediliyor…';
-            try {
-                const { enabled } = await API('/api/payment/iyzico/availability', { noModal: true });
-                form.hidden = !enabled;
-                notice.hidden = enabled;
-                notice.textContent = 'Premium aboneliği şu anda satın alınamıyor.';
-            } catch {
-                notice.textContent = 'Ödeme durumu alınamadı. Pencereyi kapatıp yeniden açın.';
-            }
-        }
+        let refreshPremiumPayment;
 
         function setupPremiumPayment() {
             const form = document.getElementById('premiumPaymentForm');
-            const frame = document.getElementById('premiumCheckoutFrame');
             const notice = document.getElementById('premiumPaymentNotice');
+            const frame = document.getElementById('premiumCheckoutFrame');
+            refreshPremiumPayment = async () => {
+                if (!frame.hidden) return;
+                form.hidden = true;
+                notice.hidden = false;
+                notice.textContent = 'Ödeme durumu kontrol ediliyor…';
+                try {
+                    const { enabled, checkout } = await API('/api/payment/iyzico/availability?resume=1', { noModal: true });
+                    if (checkout) return showCheckout(checkout);
+                    form.hidden = !enabled;
+                    notice.hidden = enabled;
+                    notice.textContent = 'Premium aboneliği şu anda satın alınamıyor.';
+                } catch {
+                    notice.textContent = 'Ödeme durumu alınamadı. Pencereyi kapatıp yeniden açın.';
+                }
+            };
             const checkoutOrigin = 'https://www.' + window.location.hostname;
             let expectedOrder;
             let checkoutTimer;
+
+            function showCheckout(result) {
+                if (result.completed && result.orderId) {
+                    window.location.assign('/?paymentOrder=' + encodeURIComponent(result.orderId));
+                    return;
+                }
+                if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
+                expectedOrder = result.orderId;
+                form.reset();
+                form.hidden = true;
+                notice.hidden = false;
+                notice.textContent = 'iyzico ödeme formu yükleniyor…';
+                frame.onload = () => {
+                    frame.onload = null;
+                    frame.contentWindow.postMessage({ iyzicoCheckout: result.html }, checkoutOrigin);
+                };
+                clearTimeout(checkoutTimer);
+                checkoutTimer = setTimeout(() => {
+                    frame.onload = null;
+                    frame.hidden = true;
+                    frame.removeAttribute('src');
+                    notice.textContent = 'Kart alanları yüklenemedi. ';
+                    const retry = document.createElement('button');
+                    retry.type = 'button';
+                    retry.className = 'btn-ghost';
+                    retry.textContent = 'Ödeme formunu tekrar aç';
+                    retry.onclick = refreshPremiumPayment;
+                    notice.append(retry);
+                }, 15000);
+                frame.src = checkoutOrigin + '/iyzico-checkout.html';
+                frame.hidden = false;
+            }
+
             window.addEventListener('message', event => {
                 if (event.source !== frame.contentWindow) return;
                 if (event.origin === checkoutOrigin && event.data?.iyzicoCheckoutLoaded === true) {
@@ -4179,25 +4211,7 @@
                         throw new Error('Fatura adresinizi ve şehir bilgisini girin.');
                     }
                     const result = await API('/api/payment/iyzico/initialize', {method:'POST', body:JSON.stringify(payload)});
-                    if (result.completed && result.orderId) {
-                        window.location.assign('/?paymentOrder=' + encodeURIComponent(result.orderId));
-                        return;
-                    }
-                    if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
-                    expectedOrder = result.orderId;
-                    form.reset();
-                    form.hidden = true;
-                    notice.hidden = false;
-                    notice.textContent = 'iyzico ödeme formu yükleniyor…';
-                    frame.onload = () => {
-                        frame.onload = null;
-                        frame.contentWindow.postMessage({ iyzicoCheckout: result.html }, checkoutOrigin);
-                    };
-                    checkoutTimer = setTimeout(() => {
-                        notice.textContent = 'Kart alanları yüklenemedi. Bağlantınızı kontrol edin. Devam eden ödeme oturumu 30 dakika içinde sona erer.';
-                    }, 15000);
-                    frame.src = checkoutOrigin + '/iyzico-checkout.html';
-                    frame.hidden = false;
+                    showCheckout(result);
                 } catch (error) {
                     errorMessage.textContent = error.message;
                     errorMessage.hidden = false;
