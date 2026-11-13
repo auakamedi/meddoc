@@ -35,7 +35,7 @@ router.get('/availability', authMiddleware, async (req, res) => {
               AND token IS NOT NULL AND checkout_form_html IS NOT NULL AND checkout_expires_at>NOW()`, [req.user.id, config.mode]);
         if (!pending) return res.json({enabled: true});
         const current = await settle(config, pending);
-        const checkout = current.paid_until && new Date(current.paid_until) > new Date()
+        const checkout = !current.access_revoked_at && current.paid_until && new Date(current.paid_until) > new Date()
             ? {orderId: current.id, completed: true}
             : !current.closed_at && !current.reference_code && current.checkout_form_html && new Date(current.checkout_expires_at) > new Date()
                 ? {html: current.checkout_form_html, orderId: current.id} : null;
@@ -89,7 +89,7 @@ async function sync(config, membership, detail) {
                 await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id,provider_subscription_id)
                     VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4,$5)`,[row.user_id,paymentId,row.amount,order.referenceCode,row.reference_code]);
             }
-            if (row.paid_until && latest) {
+            if (row.paid_until && latest && !row.access_revoked_at) {
                 const legacy = await client.query(`UPDATE subscriptions SET end_date=GREATEST(end_date,$3),status=CASE WHEN $3>NOW() THEN 'active' ELSE status END,
                     auto_renew=$4,cancelled_at=CASE WHEN $4 THEN NULL ELSE COALESCE(cancelled_at,NOW()) END
                     WHERE user_id=$1 AND provider='iyzico' AND provider_subscription_id=$2`,[row.user_id,row.reference_code,row.paid_until,!closed]);
@@ -146,7 +146,7 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
         const existing = (await query('SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL',[user.id,config.mode])).rows[0];
         if (existing) {
             const current = await settle(config,existing);
-            if (current.paid_until && new Date(current.paid_until) > new Date()) {
+            if (!current.access_revoked_at && current.paid_until && new Date(current.paid_until) > new Date()) {
                 return res.set('Cache-Control','no-store').json({orderId:current.id,completed:true});
             }
             if (!current.closed_at && current.reference_code) {
@@ -206,7 +206,7 @@ router.get('/orders/:id',authMiddleware,async(req,res)=>{
         if(!row)return res.sendStatus(404);
         const config = configuration();
         if (enabled(config,req) && config.mode === row.mode && !row.paid_until && row.token) row = await settle(config,row);
-        return res.set('Cache-Control','no-store').json({completed:Boolean(row.paid_until),sandbox:row.mode==='sandbox'});
+        return res.set('Cache-Control','no-store').json({completed:Boolean(!row.access_revoked_at && row.paid_until && new Date(row.paid_until) > new Date()),sandbox:row.mode==='sandbox'});
     } catch {return res.sendStatus(503);}
 });
 
@@ -266,4 +266,4 @@ notifications.post('/webhook',parseNotification,async(req,res)=>{
     } catch{return res.sendStatus(503);}
 });
 
-module.exports={router,notifications,cancelMembership,validPlan,successfulPeriods};
+module.exports={router,notifications,cancelMembership,settle,validPlan,successfulPeriods};

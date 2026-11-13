@@ -15,6 +15,7 @@ export default function Subscriptions() {
     const [searchInput, setSearchInput] = useState(search)
     const [totalPages, setTotalPages] = useState(1)
     const [error, setError] = useState('')
+    const [busy, setBusy] = useState(false)
 
     useEffect(() => { loadData() }, [page, search])
     useEffect(() => { setSearchInput(search) }, [search])
@@ -38,28 +39,37 @@ export default function Subscriptions() {
         }
     }
 
-    async function cancelRenewal(subscription) {
-        if (!window.confirm('iyzico otomatik yenilemesi durdurulsun mu? Premium erişim ödenen dönemin sonuna kadar devam eder.')) return
+    async function managePayment(subscription, action) {
+        const messages = {
+            'cancel-renewal': 'Otomatik yenileme durdurulsun mu? Premium erişim ödenen dönemin sonuna kadar devam eder.',
+            'cancel-access': 'Otomatik yenileme durdurulacak ve Premium erişim hemen sona erecek. Bu işlem ödeme iadesi başlatmaz. Devam edilsin mi?'
+        }
+        if (messages[action] && !window.confirm(messages[action])) return
+        setBusy(true)
         try {
-            await api.post(`/subscriptions/${subscription.id}/cancel-renewal`)
-            loadData()
+            await api.post('/subscriptions/' + subscription.id + '/' + action)
+            await loadData()
         } catch (err) {
-            alert(err.response?.data?.error || 'Yenileme durdurulamadı.')
+            alert(err.response?.data?.error || 'Abonelik işlemi tamamlanamadı.')
+        } finally {
+            setBusy(false)
         }
     }
 
     function paymentLabel(subscription) {
-        if (subscription.source !== 'iyzico') return subscription.plan
-        const mode = subscription.mode === 'sandbox' ? 'iyzico Sandbox' : 'iyzico'
-        return `${subscription.plan} · ${mode}`
+        return subscription.source === 'iyzico' ? subscription.plan + ' · iyzico' : subscription.plan
     }
 
     function paymentActions(subscription) {
         if (subscription.source !== 'iyzico') return null
-        if (subscription.can_cancel) {
-            return <button onClick={() => cancelRenewal(subscription)} className="text-xs text-red-400 hover:text-red-300">Yenilemeyi Durdur</button>
-        }
-        return <span className="text-xs text-gray-400">{subscription.auto_renew ? 'Yenileme açık' : 'Yenileme kapalı'}</span>
+        return (
+            <div className="flex flex-wrap justify-end gap-3 text-xs">
+                <span className="text-gray-400">{subscription.auto_renew ? 'Yenileme açık' : 'Yenileme kapalı'}</span>
+                <button disabled={busy} onClick={() => managePayment(subscription, 'sync')} className="text-primary disabled:opacity-50">iyzico ile Eşitle</button>
+                {subscription.can_cancel && <button disabled={busy} onClick={() => managePayment(subscription, 'cancel-renewal')} className="text-amber-400 disabled:opacity-50">Yenilemeyi Durdur</button>}
+                {getSubscriptionStatus(subscription) === 'active' && <button disabled={busy} onClick={() => managePayment(subscription, 'cancel-access')} className="text-red-400 disabled:opacity-50">Aboneliği Hemen İptal Et</button>}
+            </div>
+        )
     }
 
     async function togglePlan(id) {
@@ -135,6 +145,7 @@ export default function Subscriptions() {
     }
 
     function getSubscriptionStatus(subscription) {
+        if (subscription?.status === 'revoked') return 'revoked'
         const endDate = subscription?.end_date ? new Date(subscription.end_date).getTime() : null
         if (endDate && endDate <= Date.now()) {
             return 'expired'
@@ -146,7 +157,7 @@ export default function Subscriptions() {
     }
 
     function statusLabel(status) {
-        return { active: 'Aktif', expired: 'Süresi dolmuş', pending: 'Ödeme bekleniyor' }[status] || 'İptal'
+        return { active: 'Aktif', expired: 'Süresi dolmuş', pending: 'Ödeme bekleniyor', revoked: 'Erişim iptal edildi' }[status] || 'İptal'
     }
 
     if (loading) {

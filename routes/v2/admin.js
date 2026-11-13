@@ -7,7 +7,7 @@ const router = express.Router();
 const { config } = require('../../config');
 const { authMiddleware, adminMiddleware } = require('../../middleware/v2/auth');
 const { query, pool } = require('../../db-v2');
-const { cancelMembership } = require('./payment');
+const { cancelMembership, settle } = require('./payment');
 const iyzico = require('../../services/iyzico');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { UNIVERSITY_SEED_CONFIG } = require('../../scraper/constants');
@@ -294,7 +294,7 @@ async function getEffectivePlan(client, userId) {
             ) AS has_v2,
             EXISTS(
                 SELECT 1 FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
-                WHERE m.user_id = $1 AND m.reference_code IS NOT NULL AND m.paid_until > NOW()
+                WHERE m.user_id = $1 AND m.reference_code IS NOT NULL AND m.access_revoked_at IS NULL AND m.paid_until > NOW()
                   AND (m.mode = 'live' OR ($2 AND u.role = 'admin' AND u.is_active))
             ) AS has_iyzico
     `, [userId, process.env.IYZICO_MODE === 'sandbox']);
@@ -391,7 +391,7 @@ router.get('/users', async (req, res) => {
                 LIMIT 1
             ) s_v2 ON true
             CROSS JOIN LATERAL (
-                SELECT COALESCE(bool_or(m.paid_until > NOW()), false) AS premium,
+                SELECT COALESCE(bool_or(m.access_revoked_at IS NULL AND m.paid_until > NOW()), false) AS premium,
                        COUNT(*) > 0 AS managed
                 FROM iyzico_memberships m
                 WHERE m.user_id = u.id AND m.reference_code IS NOT NULL
@@ -715,9 +715,10 @@ router.get('/subscriptions', async (req, res) => {
                 )
                 UNION ALL
                 SELECT m.id, m.user_id, p.name,
-                       CASE WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) = 'active'
+                       CASE WHEN m.access_revoked_at IS NOT NULL THEN 'revoked'
+                            WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) = 'active'
                             THEN 'expired' ELSE LOWER(m.provider_status) END,
-                       COALESCE(m.paid_since, mirror.start_date), m.paid_until,
+                       COALESCE(m.paid_since, mirror.start_date), LEAST(m.paid_until, m.access_revoked_at),
                        m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL
                 FROM iyzico_memberships m JOIN subscription_plans p ON p.id = m.plan_id
                 LEFT JOIN LATERAL (
@@ -752,22 +753,37 @@ router.get('/subscriptions', async (req, res) => {
     }
 });
 
-router.post('/subscriptions/:id/cancel-renewal', async (req, res) => {
+router.post(['/subscriptions/:id/cancel-renewal', '/subscriptions/:id/cancel-access', '/subscriptions/:id/sync'], async (req, res) => {
     try {
         const { rows: [membership] } = await query(`
-            SELECT user_id, reference_code, mode FROM iyzico_memberships
-            WHERE id = $1 AND reference_code IS NOT NULL
+            SELECT * FROM iyzico_memberships
+            WHERE id = $1 AND mode = 'live' AND reference_code IS NOT NULL
         `, [req.params.id]);
         if (!membership) return res.status(404).json({ error: 'iyzico aboneliği bulunamadı.' });
         if (iyzico.getConfig()?.mode !== membership.mode) {
             return res.status(409).json({ error: 'Bu aboneliğin iyzico ortamı şu anda yapılandırılmamış.' });
         }
+        if (req.path.endsWith('/sync')) {
+            await settle(iyzico.getConfig(), membership);
+            return res.json({ success: true });
+        }
         const cancelled = await cancelMembership(membership.user_id, membership.reference_code, membership.mode);
         if (!cancelled) return res.status(404).json({ error: 'iyzico aboneliği bulunamadı.' });
+        if (req.path.endsWith('/cancel-access')) {
+            await query(`WITH revoked AS (
+                UPDATE iyzico_memberships SET access_revoked_at = COALESCE(access_revoked_at, NOW())
+                WHERE id = $1 RETURNING user_id, reference_code, access_revoked_at
+            ), legacy AS (
+                UPDATE subscriptions s SET status='cancelled', auto_renew=false, end_date=LEAST(s.end_date,r.access_revoked_at)
+                FROM revoked r WHERE s.user_id=r.user_id AND s.provider='iyzico' AND s.provider_subscription_id=r.reference_code::text
+            )
+            UPDATE user_subscriptions s SET expires_at=LEAST(s.expires_at,r.access_revoked_at)
+            FROM revoked r WHERE s.user_id=r.user_id AND s.payment_provider_id=r.reference_code::text`, [membership.id]);
+        }
         res.json({ success: true });
     } catch (err) {
         console.error('Admin subscription cancellation failed:', err.message);
-        res.status(502).json({ error: 'iyzico yenilemenin durdurulduğunu doğrulayamadı.' });
+        res.status(502).json({ error: 'Abonelik işlemi doğrulanamadı. Durumu iyzico ile eşitleyip yeniden deneyin.' });
     }
 });
 
