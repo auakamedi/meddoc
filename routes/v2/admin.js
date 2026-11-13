@@ -715,7 +715,8 @@ router.get('/subscriptions', async (req, res) => {
                 )
                 UNION ALL
                 SELECT m.id, m.user_id, p.name,
-                       CASE WHEN m.paid_until IS NULL AND m.closed_at IS NULL THEN 'pending' ELSE LOWER(m.provider_status) END,
+                       CASE WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) = 'active'
+                            THEN 'expired' ELSE LOWER(m.provider_status) END,
                        COALESCE(m.paid_since, mirror.start_date), m.paid_until,
                        m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL
                 FROM iyzico_memberships m JOIN subscription_plans p ON p.id = m.plan_id
@@ -723,7 +724,9 @@ router.get('/subscriptions', async (req, res) => {
                     SELECT s.start_date FROM subscriptions s WHERE s.provider_subscription_id = m.reference_code::text
                     ORDER BY s.created_at LIMIT 1
                 ) mirror ON true
-                WHERE m.reference_code IS NOT NULL
+                WHERE m.mode = 'live'
+                  AND m.reference_code IS NOT NULL
+                  AND m.paid_until IS NOT NULL
             )
         `;
         const from = `FROM records r JOIN users u ON u.id = r.user_id
