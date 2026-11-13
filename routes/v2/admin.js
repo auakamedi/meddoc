@@ -1193,7 +1193,7 @@ router.get('/messages', async (req, res) => {
         const limit = parsePage(req.query.limit, 50);
         const offset = (page - 1) * limit;
         const source = String(req.query.source || '').trim().toLowerCase();
-        const allowedSources = new Set(['login', 'register', 'feedback']);
+        const allowedSources = new Set(['login', 'register', 'feedback', 'question']);
         const filters = [];
         const params = [];
 
@@ -1204,6 +1204,7 @@ router.get('/messages', async (req, res) => {
                     OR (
                         LOWER(subject) NOT LIKE '[login] %'
                         AND LOWER(subject) NOT LIKE '[register] %'
+                        AND LOWER(subject) NOT LIKE '[question] %'
                     )
                 )`);
             } else {

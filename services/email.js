@@ -72,7 +72,21 @@ async function sendPasswordResetEmail({ to, temporaryPassword, appName = 'Acik v
     }
 }
 
+async function sendPaymentReceipt({ to, amount, reference, processedAt }) {
+    const money = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY'}).format(Number(amount));
+    const date = new Intl.DateTimeFormat('tr-TR', {dateStyle:'long', timeZone:'Europe/Istanbul'}).format(processedAt);
+    const result = await getTransporter().sendMail({
+        from: config.mail.from, to, replyTo: config.mail.replyTo || config.mail.from,
+        subject: 'Premium ödeme onayı | Açık ve Uzaktan Akademi',
+        text: ['Premium aboneliği ödemen onaylandı.', 'Tutar: '+money, 'Tarih: '+date,
+            'İşlem referansı: '+reference, 'Aboneliğini Profilim bölümünden yönetebilirsin.',
+            'Bu e-posta ödeme onayıdır.'].join('\n')
+    });
+    if (!result.accepted?.length) throw new Error('Payment confirmation was not accepted by SMTP.');
+}
+
 module.exports = {
+    sendPaymentReceipt,
     hasMailConfig,
     sendPasswordResetEmail
 };

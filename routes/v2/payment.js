@@ -4,6 +4,7 @@ const {randomUUID} = require('node:crypto');
 const {query, pool} = require('../../db-v2');
 const {authMiddleware} = require('../../middleware/v2/auth');
 const iyzico = require('../../services/iyzico');
+const {sendPaymentReceipt,hasMailConfig} = require('../../services/email');
 
 const router = express.Router();
 const notifications = express.Router();
@@ -69,6 +70,7 @@ async function sync(config, membership, detail) {
     const latest = periods.reduce((best, item) => !best || item.endPeriod > best.endPeriod ? item : best, null);
     const first = periods.reduce((best, item) => !best || item.startPeriod < best.startPeriod ? item : best, null);
     const client = await pool.connect();
+    const receipts = [];
     try {
         await client.query('BEGIN');
         const current = (await client.query('SELECT * FROM iyzico_memberships WHERE id=$1 FOR UPDATE',[membership.id])).rows[0];
@@ -85,6 +87,7 @@ async function sync(config, membership, detail) {
             for (const order of periods) {
                 const inserted = await client.query('INSERT INTO iyzico_membership_orders(reference_code,membership_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING reference_code',[order.referenceCode,row.id]);
                 if (!inserted.rowCount) continue;
+                if (order.startPeriod > Date.now() - 86400000) receipts.push(order.referenceCode);
                 const paymentId = order.paymentAttempts?.find(attempt => attempt.paymentStatus === 'SUCCESS')?.paymentId ?? null;
                 await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id,provider_subscription_id)
                     VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4,$5)`,[row.user_id,paymentId,row.amount,order.referenceCode,row.reference_code]);
@@ -102,6 +105,12 @@ async function sync(config, membership, detail) {
             }
         }
         await client.query('COMMIT');
+        if (receipts.length && hasMailConfig()) {
+            void query('SELECT email FROM users WHERE id=$1',[row.user_id]).then(async ({rows}) => {
+                if (!rows[0]?.email) return;
+                for (const reference of receipts) await sendPaymentReceipt({to:rows[0].email,amount:row.amount,reference,processedAt:new Date()});
+            }).catch(error => console.error('Premium receipt delivery failed:',error.code || error.name));
+        }
         return row;
     } catch (error) {
         await client.query('ROLLBACK');

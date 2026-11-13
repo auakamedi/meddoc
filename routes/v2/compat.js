@@ -19,6 +19,17 @@ const {
 } = require('../../services/admin-security');
 
 const {normalizeStoredQuestion}=require('../../services/question-presentation');
+const FREE_DAILY_QUESTIONS = 10;
+async function dailyQuizStats(db, userId) {
+    const { rows } = await db.query(`
+        SELECT count(*)::int AS answered, count(*) FILTER (WHERE NOT is_correct)::int AS wrong
+        FROM user_answers WHERE user_id=$1
+          AND answered_at >= (date_trunc('day', NOW() AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')
+    `, [userId]);
+    const { answered, wrong } = rows[0];
+    return { answered, wrong, limit: FREE_DAILY_QUESTIONS, remaining: Math.max(0, FREE_DAILY_QUESTIONS-answered) };
+}
+
 const JWT_SECRET = config.jwtSecret;
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -206,13 +217,12 @@ function formatQuestionForClient(questionRow) {
         id: questionRow.id,
         question_text: questionRow.question_text,
         options: normalized.options,
-        correct_idx: normalized.correctIdx,
         option_labels: normalized.labels,
         source_media: questionRow.source_content?.media || [],
         answer_known: normalized.answerKnown,
         source_note: questionRow.source_content?.retained_from_previous_source ? 'Kaynağın önceki aktarımından korunmuş soru; güncel puanlamaya katılmaz.' : '',
         source_url: questionRow.source_content?.source_page || null,
-        explanation: questionRow.explanation || ''
+        explanation: ''
     };
 }
 
@@ -702,7 +712,7 @@ router.get('/data/departments', async (req, res) => {
 });
 
 // GET /api/quiz/exam/:examId - returns questions for a specific exam
-router.get('/quiz/exam/:examId', async (req, res) => {
+router.get('/quiz/exam/:examId', authMiddleware, async (req, res) => {
     try {
         const { examId } = req.params;
         const parsedLimit = Number.parseInt(req.query.limit, 10);
@@ -716,7 +726,7 @@ router.get('/quiz/exam/:examId', async (req, res) => {
         const questions = await query(`
             SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content
             FROM questions
-            WHERE exam_id = $1
+            WHERE exam_id = $1 AND EXISTS (SELECT 1 FROM exams WHERE id=$1 AND is_active)
             ORDER BY question_no NULLS LAST, id${limitClause}
         `, params);
 
@@ -778,7 +788,7 @@ router.post('/quiz/camp', authMiddleware, async (req, res) => {
             ORDER BY e.exam_year_start DESC NULLS LAST, e.id, q.question_no, q.id
         `, [course_id, exam_type]);
         const camp = buildQuestionCamp(rows.map(row => ({
-            question: formatQuestionForClient(row), examKey: row.exam_key
+            question: { ...formatQuestionForClient(row), correct_idx: normalizeStoredQuestion(row).correctIdx }, examKey: row.exam_key
         })));
         if (!camp.questions.length) {
             return res.status(422).json({ error: `Bu ders ve sınav türünde ${camp.available} doğrulanmış farklı soru var. Kamp için en az 20 soru gerekiyor.` });
@@ -1054,7 +1064,7 @@ router.get('/quiz/review-queue', async (req, res) => {
             `, [userId, limit]).catch(() => ({ rows: [] }));
             rows = result.rows;
 
-            if (rows.length === 0) {
+            if (rows.length === 0 && scenario !== 'quick_review') {
                 const fallback = await query(`
                     SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
                     FROM (
@@ -1081,6 +1091,60 @@ router.get('/quiz/review-queue', async (req, res) => {
     } catch (err) {
         console.error('Review queue error:', err);
         res.status(500).json({ error: 'Tekrar kuyruğu alınamadı.' });
+    }
+});
+
+router.get('/quiz/frequency/:id', authMiddleware, async (req, res) => {
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(req.params.id)) {
+        return res.status(400).json({ error: 'Gecersiz soru.' });
+    }
+    try {
+        const { rows } = await query(`
+            WITH original AS (
+                SELECT e.course_id, q.question_text, q.source_content
+                FROM questions q JOIN exams e ON e.id = q.exam_id WHERE q.id = $1
+            )
+            SELECT COUNT(DISTINCT e.id)::int AS appearances,
+                   array_agg(DISTINCT e.exam_year_start ORDER BY e.exam_year_start) AS years
+            FROM original o
+            JOIN exams e ON e.course_id = o.course_id AND e.is_active
+            JOIN questions q ON q.exam_id = e.id
+            WHERE e.exam_year_start BETWEEN (EXTRACT(YEAR FROM CURRENT_DATE)::int - 5)
+                                        AND EXTRACT(YEAR FROM CURRENT_DATE)::int
+              AND length(trim(o.question_text)) >= 20
+              AND lower(trim(regexp_replace(q.question_text, '[[:space:]]+', ' ', 'g')))
+                = lower(trim(regexp_replace(o.question_text, '[[:space:]]+', ' ', 'g')))
+              AND COALESCE(q.source_content::text, '') NOT LIKE '%"media"%'
+              AND COALESCE(o.source_content::text, '') NOT LIKE '%"media"%'
+        `, [req.params.id]);
+        res.json({ appearances: rows[0]?.appearances || 0, years: rows[0]?.years || [] });
+    } catch (err) {
+        console.error('Question frequency error:', err);
+        res.status(500).json({ error: 'Cikma sikligi hesaplanamadi.' });
+    }
+});
+
+router.get('/quiz/notes', authMiddleware, async (req, res) => {
+    try {
+        const term = String(req.query.q || '').trim().slice(0, 100);
+        const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
+        const { rows } = await query(`
+            SELECT m.question_id, m.note, m.updated_at, q.question_text, c.name AS course
+            FROM study_question_marks m
+            JOIN questions q ON q.id = m.question_id
+            LEFT JOIN exams e ON e.id = q.exam_id
+            LEFT JOIN courses c ON c.id = e.course_id
+            WHERE m.user_id = $1 AND m.note <> ''
+              AND ($2 = '' OR strpos(lower(m.note), lower($2)) > 0
+                   OR strpos(lower(q.question_text), lower($2)) > 0
+                   OR strpos(lower(c.name), lower($2)) > 0)
+            ORDER BY m.updated_at DESC, m.question_id
+            LIMIT 21 OFFSET $3
+        `, [req.user.id, term, (page - 1) * 20]);
+        res.json({ notes: rows.slice(0, 20), has_more: rows.length > 20 });
+    } catch (err) {
+        console.error('Notebook error:', err);
+        res.status(500).json({ error: 'Notlar yuklenemedi.' });
     }
 });
 
@@ -1300,15 +1364,9 @@ router.get('/me', async (req, res) => {
             subscription_days_remaining = Math.max(0, Math.ceil((endDate - now) / (1000 * 60 * 60 * 24)));
         }
 
-        // Today's usage
-        const usageResult = await query(`SELECT COALESCE(SUM(seconds_used), 0) as total FROM usage_log WHERE user_id = $1 AND DATE(created_at) = CURRENT_DATE`, [user.id]).catch(() => ({ rows: [{ total: 0 }] }));
-        const todayUsage = parseInt(usageResult.rows[0]?.total || 0);
+        const dailyQuiz = await dailyQuizStats(pool, user.id);
 
-        // Trial seconds from settings
-        const settingsResult = await query("SELECT value FROM settings WHERE key = 'trial_seconds'").catch(() => ({ rows: [] }));
-        const trialSeconds = parseInt(settingsResult.rows[0]?.value || 600);
-
-        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, trialSeconds, todayUsage, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
+        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, dailyQuiz, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
         res.status(401).json({ error: 'Ge\u00e7ersiz token' });
@@ -1400,6 +1458,7 @@ router.get('/data/settings', async (req, res) => {
 
 // POST /api/quiz/answer - answer a question
 router.post('/quiz/answer', async (req, res) => {
+    let db;
     try {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
@@ -1429,30 +1488,65 @@ router.post('/quiz/answer', async (req, res) => {
         `, [question_id]);
         const courseName = courseResult.rows[0]?.name || '';
 
-        // Save attempt
-        await query(`
+        db = await pool.connect();
+        await db.query('BEGIN');
+        await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1::text, 905))', [decoded.id]);
+        const active = await db.query(`
+            SELECT 1 FROM subscriptions WHERE user_id=$1 AND end_date>NOW()
+              AND COALESCE(lower(status),'active') NOT IN ('expired','cancelled') LIMIT 1
+        `, [decoded.id]);
+        const unlimited = Boolean(active.rowCount || await getSandboxPremium(decoded.id));
+        const before = await dailyQuizStats(db, decoded.id);
+        if (!unlimited && before.remaining === 0) {
+            await db.query('ROLLBACK');
+            return res.status(402).json({ error: 'Bugunku soru hakkin doldu.', dailyQuiz: before });
+        }
+        // Grade history and review scheduling are saved together.
+        await db.query(`
             WITH saved AS (
                 INSERT INTO user_answers (user_id, question_id, selected_idx, correct_idx, is_correct, course_name)
                 VALUES ($1, $2, $3, $4, $5, $6)
                 RETURNING user_id, question_id
+            ), cleared_skip AS (
+                UPDATE study_question_marks m SET skipped_at = NULL
+                FROM saved WHERE m.user_id = saved.user_id AND m.question_id = saved.question_id AND m.skipped_at IS NOT NULL
+            ), initial_review AS (
+                INSERT INTO user_question_reviews (user_id, question_id, mastery_state, repetition_count, next_review_at)
+                SELECT user_id, question_id, 'auto', 0, NOW() + INTERVAL '1 day' FROM saved WHERE NOT $5
+                ON CONFLICT (user_id, question_id) DO UPDATE SET
+                    mastery_state = 'auto', repetition_count = 0,
+                    next_review_at = NOW() + INTERVAL '1 day', last_result_at = NOW(), updated_at = NOW()
             )
-            UPDATE study_question_marks m SET skipped_at = NULL
-            FROM saved WHERE m.user_id = saved.user_id AND m.question_id = saved.question_id AND m.skipped_at IS NOT NULL
-        `, [decoded.id, question_id, selected_idx, correctIdx, isCorrect, courseName]).catch(() => { });
+            UPDATE user_question_reviews r SET
+                repetition_count = r.repetition_count + 1,
+                next_review_at = CASE r.repetition_count
+                    WHEN 0 THEN NOW() + INTERVAL '3 days'
+                    WHEN 1 THEN NOW() + INTERVAL '7 days'
+                    ELSE NULL END,
+                last_result_at = NOW(), updated_at = NOW()
+            FROM saved WHERE $5 AND r.user_id = saved.user_id AND r.question_id = saved.question_id
+                AND r.mastery_state = 'auto' AND r.next_review_at <= NOW()
+        `, [decoded.id, question_id, selected_idx, correctIdx, isCorrect, courseName]);
 
-        await query(`
+        await db.query(`
             INSERT INTO user_question_attempts (user_id, question_id, selected_option, is_correct, time_spent_seconds)
             VALUES ($1, $2, $3, $4, $5)
-        `, [decoded.id, question_id, String(selected_idx), isCorrect, Math.max(0, Number(time_spent_seconds) || 0)]).catch(() => { });
+        `, [decoded.id, question_id, String(selected_idx), isCorrect, Math.max(0, Number(time_spent_seconds) || 0)]);
 
+        const dailyQuiz = await dailyQuizStats(db, decoded.id);
+        await db.query('COMMIT');
         res.json({
+            dailyQuiz,
             correct: isCorrect,
             correct_idx: correctIdx,
             explanation: q.explanation || (isCorrect ? '' : `Dogru cevap: ${correctLetter}`)
         });
     } catch (err) {
+        if (db) await db.query('ROLLBACK').catch(() => {});
         console.error('Answer error:', err);
         res.status(500).json({ error: 'Cevap kaydedilemedi' });
+    } finally {
+        if (db) db.release();
     }
 });
 
@@ -1793,6 +1887,32 @@ router.post('/feedback/:id/read', async (req, res) => {
     } catch (err) {
         console.error('Feedback read error:', err);
         res.status(500).json({ error: 'Geri bildirim durumu guncellenemedi.' });
+    }
+});
+
+router.post('/quiz/report', async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace(/^Bearer /, '');
+        let decoded;
+        try { decoded = jwt.verify(token || '', JWT_SECRET); }
+        catch { return res.status(401).json({ error: 'Oturum gerekli.' }); }
+        const id = String(req.body?.question_id || '').trim();
+        const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !reason || reason.length > 1000) {
+            return res.status(400).json({ error: 'Soru ve 1-1000 karakterlik aciklama gerekli.' });
+        }
+        const result = await query(`
+            INSERT INTO contact_messages (user_id, sender_name, sender_email, subject, message)
+            SELECT u.id, CONCAT_WS(' ', u.first_name, u.last_name), u.email, $3, $4
+            FROM users u CROSS JOIN questions q
+            WHERE u.id = $1 AND q.id = $2
+            RETURNING id
+        `, [decoded.id, id, '[question] Hatali soru #' + id, reason]);
+        if (!result.rowCount) return res.status(404).json({ error: 'Soru bulunamadi.' });
+        return res.status(201).json({ success: true });
+    } catch (err) {
+        console.error('Question report error:', err);
+        return res.status(500).json({ error: 'Bildirim gonderilemedi. Tekrar dene.' });
     }
 });
 

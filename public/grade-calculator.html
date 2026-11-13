@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geçme Notu Hesaplama | Açık ve Uzaktan Akademi</title>
+<meta name="description" content="Vize ve final notlarınla ağırlıklı ortalamanı, hedef not için gereken finali ve girdiğin barajlara göre sonucunu hesapla.">
+<link rel="canonical" href="https://xn--akveuzaktan-m9a67g.com/gecme-notu"><link rel="stylesheet" href="/css/archive.css">
+<script defer src="/js/grade-calculator.js"></script></head><body>
+<header><a href="/">Açık ve Uzaktan Akademi</a> · <a href="/arsiv">Ders arşivi</a></header>
+<main><h1>Geçme Notu Hesaplama</h1>
+<p>Vize ve final ağırlıklarını, dersinin geçme eşiğini ve varsa final barajını gir. Bağıl değerlendirmede sınıf ortalaması ve üniversite kuralları sonucu etkileyebilir.</p>
+<form id="gradeForm" class="grade-form">
+<label>Vize notu <input name="midterm" type="number" min="0" max="100" step="any" required></label>
+<label>Final notu <input name="final" type="number" min="0" max="100" step="any" required></label>
+<label>Vize ağırlığı (%) <input name="weight" type="number" min="0" max="99" step="any" value="30" required></label>
+<label>Geçme eşiği <input name="target" type="number" min="0" max="100" step="any" required></label>
+<label>Final barajı (yoksa boş bırak) <input name="minimum" type="number" min="0" max="100" step="any"></label>
+<button type="submit">Hesapla</button>
+</form>
+<p id="gradeResult" role="status"></p>
+</main></body></html>

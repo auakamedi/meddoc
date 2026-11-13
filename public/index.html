@@ -21,6 +21,8 @@
     <meta name="author" content="A&ccedil;&#305;k ve Uzaktan Akademi">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#0a0e1a">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
     <meta property="og:title" content="AUZEF &Ccedil;&#305;km&#305;&#351; Sorular ve A&ccedil;&#305;k &Uuml;niversite Soru Ar&#351;ivi">
     <meta property="og:description"
         content="AUZEF, Anadolu &Uuml;niversitesi ve Atat&uuml;rk &Uuml;niversitesi &ccedil;&#305;km&#305;&#351; sorular ar&#351;ivi ile s&#305;nav d&ouml;nemine daha planl&#305; haz&#305;rlan.">
@@ -1132,6 +1134,17 @@
         .camp-form label { display: grid; gap: 6px; min-width: 0; font-weight: 700; }
         .camp-form select { width: 100%; }
         .camp-form p { color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
+        @media (max-width: 768px) {
+            .quiz-next-dock:has(#nextQuestionBtn[style*="inline-flex"]) {
+                position: sticky; bottom: 0; z-index: 5;
+                padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+                background: var(--dark2);
+            }
+            .quiz-next-dock #nextQuestionBtn { width: 100%; min-height: 46px; justify-content: center; }
+            #timerPill { display: inline-flex; padding: 5px 8px; gap: 4px; white-space: nowrap; }
+            #timerPill .timer-icon { display: none; }
+            #optionsContainer .quiz-option { min-height: 44px; }
+        }
     </style>
 </head>
 
@@ -1154,6 +1167,7 @@
                 class="bi bi-heart icon"></i> Favoriler</button>
         <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
                 class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
+        <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text" aria-hidden="true"></i> Notlarım</button>
         <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
                 class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
                 style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></button>
@@ -1205,15 +1219,23 @@
                 <div class="topbar-title"><strong>AUA</strong></div>
             </div>
             <div class="topbar-actions">
-                <div class="timer-pill" id="timerPill" title="Bug&uuml;n kalan &uuml;cretsiz s&uuml;reniz">
+                <div class="timer-pill" id="timerPill" title="Bugün kalan ücretsiz soru hakkın">
                     <i class="bi bi-clock timer-icon"></i>
-                    <span class="live-timer" id="timerText">10:00</span>
+                    <span class="live-timer" id="timerText">10 soru</span>
                 </div>
             </div>
         </div>
 
         <!-- HOME PAGE -->
         <div class="page active" id="page-home">
+            <p class="small"><a href="/arsiv">Açıköğretim çıkmış soru arşivi</a> · <a href="/gecme-notu">Geçme notu hesapla</a></p>
+            <section id="examCountdown" class="study-plan-card mb-3" hidden>
+                <div class="study-plan-content">
+                    <h3 id="examCountdownTitle"></h3>
+                    <p id="examCountdownDates"></p>
+                    <a id="examCountdownSource" target="_blank" rel="noopener noreferrer">Resmî sınav takvimi</a>
+                </div>
+            </section>
             <!-- Hero Section -->
             <div class="hero-section">
                 <div class="hero-eyebrow"><i class="bi bi-mortarboard-fill" style="margin-right:4px"></i>A&ccedil;&#305;k ve Uzaktan
@@ -1498,6 +1520,7 @@
                 <div style="background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:28px;position:relative"
                     id="questionCard">
                     <p style="font-size:15px;font-weight:600;line-height:1.7;margin-bottom:20px" id="questionText"></p>
+                    <p id="questionFrequency" class="small" hidden></p>
                     <div id="optionsContainer"></div>
                     <div id="explanationArea"></div>
                     <div id="quizLearningArea"></div>
@@ -1505,13 +1528,14 @@
                         <button type="button" class="btn-ghost-custom" id="quizSkipBtn" onclick="skipStudyQuestion()">Boş Geç</button>
                         <button type="button" class="btn-ghost-custom" onclick="openStudyNote()"><i class="bi bi-pencil" aria-hidden="true"></i> Soru Notu</button>
                     </div>
+                    <button type="button" class="btn-ghost-custom mt-2" onclick="reportStudyQuestion()">Hatal&#305; soru bildir</button>
                     <div id="quizNoteEditor" class="mt-3" hidden>
                         <label for="quizNoteText">Bu soruyla ilgili notun</label>
                         <textarea class="form-input mt-1" id="quizNoteText" rows="3" maxlength="1000"></textarea>
                         <button type="button" class="btn-primary-custom mt-1" id="quizNoteSaveBtn" onclick="saveStudyNote()">Notu Kaydet</button>
                     </div>
                 </div>
-                <div class="d-flex justify-content-end" style="margin-top:16px">
+                <div class="d-flex justify-content-end quiz-next-dock" style="margin-top:16px">
                     <button class="btn-primary-custom" id="nextQuestionBtn" style="display:none">
                         <i class="bi bi-arrow-right" style="margin-right:4px"></i>Sonraki Soru
                     </button>
@@ -1548,7 +1572,25 @@
         </div>
 
         <!-- MISTAKES -->
+        <div class="page" id="page-notes">
+            <h2>Notlarım</h2>
+            <form class="d-flex gap-2 mb-3" onsubmit="event.preventDefault();loadNotebook(1)">
+                <input class="form-input" id="notebookSearch" type="search" maxlength="100" aria-label="Notlarda ara" placeholder="Not, ders veya soru ara">
+                <button class="btn-ghost-custom" type="submit">Ara</button>
+            </form>
+            <div id="notebookList" aria-live="polite"></div>
+            <div class="d-flex gap-2 mt-3">
+                <button type="button" class="btn-ghost-custom" id="notePrev" hidden onclick="loadNotebook(notebookPage-1)">Önceki</button>
+                <button type="button" class="btn-ghost-custom" id="noteNext" hidden onclick="loadNotebook(notebookPage+1)">Sonraki</button>
+            </div>
+        </div>
+
         <div class="page" id="page-mistakes">
+            <section id="mistakesPremiumGate" class="study-plan-card mb-3" hidden>
+                <h3>Hatalı Sorular · Premium</h3>
+                <p>Yanlış yaptığın soruları tek ekranda gör ve tekrar çöz.</p>
+                <button type="button" class="btn-primary-custom" onclick="openUpgradeModal()">Premium’u incele</button>
+            </section>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
                 <div>
                     <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">Hatal&#305; Sorular</h2>
@@ -1715,20 +1757,10 @@
             <div style="font-size:48px;margin-bottom:16px;line-height:1">
                 <i class="bi bi-hourglass-split" aria-hidden="true"></i>
             </div>
-            <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">S&uuml;reniz Doldu!</h2>
-            <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px">G&uuml;nl&uuml;k &uuml;cretsiz kullan&#305;m
-                s&uuml;reniz doldu. S&#305;n&#305;rs&#305;z eri&#351;im i&ccedil;in Premium'a ge&ccedil;in.</p>
-
-            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px;text-align:left">
-                <div style="display:flex;align-items:center;gap:12px"><i class="bi bi-check-circle-fill"
-                        style="color:var(--secondary)"></i> <span>S&#305;n&#305;rs&#305;z s&#305;nav &ccedil;&ouml;z&uuml;m&uuml;</span></div>
-                <div style="display:flex;align-items:center;gap:12px"><i class="bi bi-check-circle-fill"
-                        style="color:var(--secondary)"></i> <span>T&uuml;m &ccedil;&#305;km&#305;&#351; sorulara eri&#351;im</span></div>
-                <div style="display:flex;align-items:center;gap:12px"><i class="bi bi-check-circle-fill"
-                        style="color:var(--secondary)"></i> <span>Hatal&#305; sorular havuzu</span></div>
-                <div style="display:flex;align-items:center;gap:12px"><i class="bi bi-check-circle-fill"
-                        style="color:var(--secondary)"></i> <span>Detayl&#305; performans analizi</span></div>
-            </div>
+            <h2 id="premiumLimitTitle">Premium ile çalışmaya devam et</h2>
+            <p id="premiumDaySummary" role="status"></p>
+            <p>Yanlışlarını yeniden çöz ve hangi konulara odaklanacağını gör.</p>
+            <p><i class="bi bi-lock" aria-hidden="true"></i> Hatalı Sorular ve Performans Analizi · Premium</p>
 
             <div
                 style="background:rgba(255,255,255,0.05);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);margin-bottom:20px">
@@ -1755,7 +1787,9 @@
                         <input name="city" autocomplete="address-level2" placeholder="Örn. İstanbul" maxlength="60" required>
                     </label>
                 </div>
-                <p class="premium-payment-note" id="premiumRenewalNote">Abonelik aylık olarak otomatik yenilenir. Yenilemeyi Profilim ekranından istediğiniz zaman durdurabilirsiniz.</p>
+                <p class="premium-payment-note" id="premiumRenewalNote">Aylık yenilemeyi Profilim’den istediğin zaman durdurabilirsin. Onaylanan ödemenin özeti e-postana gönderilir.</p>
+                <p class="premium-payment-note"><strong>iyzico</strong> · Güvenli ödeme · <a href="/refund-policy.html" target="_blank" rel="noopener">İptal ve iade</a> · <a href="/distance-selling.html" target="_blank" rel="noopener">Mesafeli satış sözleşmesi</a> · <a href="/privacy-policy.html" target="_blank" rel="noopener">KVKK ve gizlilik</a></p>
+                <p class="premium-payment-note">Ödeme desteği: <a href="mailto:destek@xn--akveuzaktan-m9a67g.com">destek@açıkveuzaktan.com</a></p>
                 <p id="premiumPaymentError" class="premium-payment-error" role="alert" hidden></p>
                 <button type="submit" class="btn-primary-custom" aria-describedby="premiumRenewalNote"><i class="bi bi-lock" aria-hidden="true"></i> iyzico ödeme adımına geç</button>
             </form>
@@ -1776,7 +1810,6 @@
         style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:10px">
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script>
         function revealPage() {
             document.documentElement.removeAttribute('data-preboot');
@@ -1844,6 +1877,7 @@
                 throw new Error((payload && payload.error) || 'Oturum do\u011frulanamad\u0131');
             }
             if (response.status === 402) {
+                if (payload?.dailyQuiz) { dailyQuiz = payload.dailyQuiz; renderDailyQuiz(); }
                 if (!noModal) expireFreeTrial();
                 const error = new Error((payload && payload.error) || 'S\u00fcre doldu');
                 error.status = 402;
@@ -1857,7 +1891,7 @@
 
         const letters = ['A', 'B', 'C', 'D', 'E'];
         let userData = null, schoolsData = null, myDepartment = null;
-        let liveSeconds = 600, liveUsed = 0, isUnlimited = false;
+        let dailyQuiz = { remaining: 10, answered: 0, wrong: 0, limit: 10 }, isUnlimited = false;
         let quizQuestions = [], quizIdx = 0, quizCorrect = 0, quizWrong = 0, quizAnswered = false;
         let studyPlanData = null;
         let quizMode = 'exam', quizReturnPage = 'exams', quizSessionLabel = 'Standart Çözüm';
@@ -2676,6 +2710,7 @@
 
                 // Sidebar
                 const uniName = me.user.university_name || school?.name || '\u00dcniversite Se\u00e7ilmedi';
+                showExamCountdown(uniName);
                 const deptName = me.user.department_name || myDepartment?.name || 'B\u00f6l\u00fcm Se\u00e7ilmedi';
 
                 document.getElementById('schoolLabel').textContent = uniName ? ' - ' + uniName : '';
@@ -2702,8 +2737,19 @@
 
                 // Timer + Premium UI
                 isUnlimited = me.hasActiveSubscription;
-                liveSeconds = me.trialSeconds;
-                liveUsed = me.todayUsage;
+                if (me.dailyQuiz) dailyQuiz = me.dailyQuiz;
+                let quizDay = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Istanbul'}).format(new Date());
+                document.addEventListener('visibilitychange', async () => {
+                    if (document.hidden) return;
+                    const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Istanbul'}).format(new Date());
+                    if (today === quizDay) return;
+                    try {
+                        const fresh = await API('/api/me', {noModal:true});
+                        if (!fresh.dailyQuiz) return;
+                        quizDay = today; dailyQuiz = fresh.dailyQuiz; dailyWarningShown = false;
+                        renderDailyQuiz();
+                    } catch {}
+                });
                 if (isUnlimited) {
                     document.getElementById('timerPill').style.display = 'none';
                     document.getElementById('sidebarPremiumCard').style.display = 'none';
@@ -2711,9 +2757,7 @@
                 } else {
                     document.getElementById('sidebarPremiumCard').style.display = 'block';
                     document.getElementById('sidebarPremiumBadge').style.display = 'none';
-                    updateLiveTimer();
-                    startLiveTimer();
-                    startUsageTick();
+                    renderDailyQuiz();
                 }
 
                 document.getElementById('pwPrice').innerHTML = `&#8378;${settings.monthly_price || '49.99'}`;
@@ -2811,6 +2855,68 @@
         }
 
         // NAVIGATION
+        function showExamCountdown(university) {
+            const key = String(university || '').toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/ı/g, 'i');
+            const catalog = {"auzef":["https://auzef.istanbul.edu.tr/tr/content/akademik-takvim/2019-2020",["2026-11-07/08 Vize","2026-12-26/27 Final","2027-01-30/31 Bütünleme","2027-04-24/25 Vize","2027-06-12/13 Final","2027-07-10/11 Bütünleme"]],"anadolu":["https://www.anadolu.edu.tr/acikogretim/acikogretim-akademik-takvim/turkiye-programlari-2026-2027-ogretim-yili-akademik-takvim",["2026-12-05/06 Vize","2027-01-16/17 Final","2027-04-10/11 Vize","2027-05-29/30 Final","2027-08-21/21 Yaz okulu"]],"ataturk":["https://ataaof.edu.tr/s/akademik-takvim-2026-2027",["2026-11-21/22 Vize","2027-01-09/10 Final","2027-02-13/14 Bütünleme","2027-04-17/18 Vize","2027-06-05/06 Final","2027-07-03/04 Bütünleme"]],"ankuzef":["https://ankuzef.ankara.edu.tr/index.php/anasayfa/sinav-takvimi",["2026-11-14/15 Vize","2027-01-09/10 Final","2027-01-30/31 Bütünleme","2027-04-17/18 Vize","2027-06-12/13 Final","2027-07-10/11 Bütünleme"]]};
+            const school = /ankara|ankuzef/.test(key) ? 'ankuzef' : /ataturk|ataaof/.test(key) ? 'ataturk' :
+                /anadolu/.test(key) ? 'anadolu' : /istanbul|auzef/.test(key) ? 'auzef' : null;
+            const box = document.getElementById('examCountdown');
+            box.hidden = !school;
+            if (!school) return;
+            const [url, entries] = catalog[school];
+            const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date());
+            const upcoming = entries.map(item => {
+                const [start, endDay] = item.slice(0, 13).split('/');
+                return { start, end: start.slice(0, 8) + endDay, name: item.slice(14) };
+            }).find(event => event.end >= today);
+            const title = document.getElementById('examCountdownTitle');
+            const dates = document.getElementById('examCountdownDates');
+            document.getElementById('examCountdownSource').href = url;
+            if (!upcoming) {
+                title.textContent = 'Yaklaşan sınav tarihi';
+                dates.textContent = 'Yeni dönem için resmî takvimi kontrol et.';
+                return;
+            }
+            const days = Math.round((Date.parse(upcoming.start) - Date.parse(today)) / 86400000);
+            const date = iso => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
+            title.textContent = days > 0 ? upcoming.name + ' sınavına ' + days + ' gün kaldı' : upcoming.name + ' sınavı devam ediyor';
+            dates.textContent = date(upcoming.start) + (upcoming.start === upcoming.end ? '' : ' – ' + date(upcoming.end));
+        }
+
+        let notebookPage = 1, notebookRequest = 0;
+        async function loadNotebook(page = 1) {
+            const request = ++notebookRequest;
+            const list = document.getElementById('notebookList');
+            const prev = document.getElementById('notePrev'), next = document.getElementById('noteNext');
+            const q = document.getElementById('notebookSearch').value.trim();
+            list.textContent = 'Notlar yükleniyor…';
+            prev.hidden = next.hidden = true;
+            try {
+                const result = await API('/api/quiz/notes?' + new URLSearchParams({ q, page }));
+                if (request !== notebookRequest) return;
+                notebookPage = page;
+                list.replaceChildren();
+                if (!result.notes.length) list.textContent = q ? 'Aramana uygun not bulunamadı.' : 'Henüz soru notun yok.';
+                for (const item of result.notes) {
+                    const card = document.createElement('article');
+                    card.className = 'study-plan-card mb-2';
+                    const title = document.createElement('h3'), question = document.createElement('p'), note = document.createElement('p');
+                    title.textContent = item.course || 'Soru notu';
+                    question.textContent = item.question_text;
+                    note.textContent = item.note;
+                    note.style.whiteSpace = 'pre-wrap';
+                    card.append(title, question, note);
+                    list.append(card);
+                }
+                prev.hidden = page <= 1;
+                next.hidden = !result.has_more;
+            } catch (error) {
+                if (request === notebookRequest) list.textContent = error.message || 'Notlar yüklenemedi.';
+            }
+        }
+
         function showPage(name) {
             closeSidebar();
             if (name !== 'quiz') {
@@ -2826,6 +2932,7 @@
                 loadExams(true).catch((err) => console.error('showPage exams reload error:', err));
             }
             if (name === 'camp') loadCampCourses();
+            if (name === 'notes') loadNotebook();
             if (name === 'favorites') {
                 if (!allExams.length) {
                     loadExams().then(() => renderFavoritesPage()).catch((err) => console.error('showPage favorites reload error:', err));
@@ -2900,87 +3007,35 @@
         }
         function closeUpgradeModal() { document.getElementById('upgradeModal').style.display = 'none'; }
 
-        // TIMER
-        let warning2MinShown = false, warning1MinShown = false;
-        let usageTickInt, pendingUsageTick, trialEndsAt;
-        function sendUsageTick() {
-            if (!pendingUsageTick) {
-                pendingUsageTick = API('/api/usage/tick', { method: 'POST', noModal: true, keepalive: true })
-                    .catch(error => {
-                        if (error.status === 402) {
-                            clearInterval(usageTickInt);
-                            usageTickInt = null;
-                            liveUsed = liveSeconds;
-                            updateLiveTimer();
-                        }
-                        return null;
-                    })
-                    .finally(() => { pendingUsageTick = null; });
+        let dailyWarningShown = false;
+        function renderDailyQuiz(warn = false) {
+            if (isUnlimited) return;
+            const remaining = dailyQuiz.remaining;
+            const counter = document.getElementById('timerText');
+            counter.textContent = remaining + ' soru';
+            const pill = document.getElementById('timerPill');
+            pill.classList.toggle('warning', remaining > 0 && remaining <= 3);
+            pill.classList.toggle('expired', remaining === 0);
+            const summary = document.getElementById('premiumDaySummary');
+            summary.textContent = 'Bugün ' + dailyQuiz.answered + ' soru çözdün, ' + dailyQuiz.wrong + ' yanlışın var.';
+            document.getElementById('premiumLimitTitle').textContent = remaining ? 'Premium ile çalışmaya devam et' : 'Bugünkü ücretsiz soru hakkın doldu';
+            if (warn && remaining > 0 && remaining <= 3 && !dailyWarningShown) {
+                dailyWarningShown = true;
+                showToast('Bugünkü hakkının sonuna yaklaşıyorsun: ' + remaining + ' sorun kaldı.', 'warning');
             }
-            return pendingUsageTick;
         }
-
         function expireFreeTrial(reopen = false) {
             if (isUnlimited) return;
-            liveUsed = liveSeconds;
-            if (usageTickInt) {
-                clearInterval(usageTickInt);
-                usageTickInt = null;
-                if (pendingUsageTick) {
-                    pendingUsageTick.then(usage => {
-                        if (usage?.remaining > 0) sendUsageTick();
-                    });
-                } else {
-                    sendUsageTick();
-                }
-            }
-            const inQuiz = document.getElementById('page-quiz').classList.contains('active');
-            if (inQuiz) {
-                quizQuestions = [];
-                if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-                showPage(quizReturnPage || 'exams');
-            }
-            if (!upgradeModalAutoShown || inQuiz || reopen) {
+            if (!upgradeModalAutoShown || reopen) {
                 upgradeModalAutoShown = true;
+                renderDailyQuiz();
                 openUpgradeModal();
             }
         }
-
         function blockExpiredQuiz() {
-            if (isUnlimited || (liveUsed < liveSeconds && !(trialEndsAt && Date.now() >= trialEndsAt))) return false;
+            if (isUnlimited || dailyQuiz.remaining > 0) return false;
             expireFreeTrial(true);
             return true;
-        }
-        function formatT(s) { return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`; }
-        function updateLiveTimer() {
-            const rem = Math.max(0, liveSeconds - liveUsed);
-            const txt = formatT(rem);
-            document.getElementById('timerText').textContent = txt;
-            if (rem === 120 && !warning2MinShown) { warning2MinShown = true; showToast('Sadece 2 dakika kald\u0131!', 'warning'); }
-            if (rem <= 60 && !warning1MinShown && rem > 0) { warning1MinShown = true; showToast('Son 1 dakika!', 'danger'); }
-            const pill = document.getElementById('timerPill');
-            pill.classList.remove('warning', 'expired');
-            if (rem <= 0) {
-                pill.classList.add('expired');
-                expireFreeTrial();
-            }
-            else if (rem <= 120) pill.classList.add('warning');
-        }
-        function startLiveTimer() {
-            trialEndsAt = Date.now() + Math.max(0, liveSeconds - liveUsed) * 1000;
-            setInterval(() => {
-                if (isUnlimited || liveUsed >= liveSeconds) return;
-                liveUsed = liveSeconds - Math.max(0, Math.ceil((trialEndsAt - Date.now()) / 1000));
-                updateLiveTimer();
-            }, 1000);
-        }
-        function startUsageTick() {
-            if (usageTickInt) clearInterval(usageTickInt);
-            usageTickInt = null;
-            if (liveUsed >= liveSeconds) return;
-            usageTickInt = setInterval(() => {
-                if (!isUnlimited) sendUsageTick();
-            }, 30000);
         }
 
         // EXAM CARDS
@@ -3585,6 +3640,15 @@
             document.getElementById('qNum').textContent = quizIdx + 1;
             document.getElementById('quizProgressFill').style.width = `${(quizIdx / quizQuestions.length) * 100}%`;
             document.getElementById('questionText').textContent = q.question_text;
+            const frequency = document.getElementById('questionFrequency');
+            frequency.hidden = true;
+            if (!q.source_media?.length && q.id) {
+                API('/api/quiz/frequency/' + encodeURIComponent(q.id), { noModal: true }).then(result => {
+                    if (quizQuestions[quizIdx] !== q || result.appearances < 2) return;
+                    frequency.textContent = 'Arşivde son 6 yılda ' + result.appearances + ' farklı sınavda görüldü (' + result.years.join(', ') + ').';
+                    frequency.hidden = false;
+                }).catch(() => {});
+            }
             document.getElementById('explanationArea').innerHTML = '';
             document.getElementById('quizLearningArea').innerHTML = '';
             setQuizNextVisible(false);
@@ -3633,12 +3697,13 @@
                 showToast('Hata olu\u015ftu, cevap kaydedilemedi.', 'danger');
                 return;
             }
-            if (quizQuestions[quizIdx] !== q || !document.getElementById('page-quiz').classList.contains('active') || blockExpiredQuiz()) return;
+            if (quizQuestions[quizIdx] !== q || !document.getElementById('page-quiz').classList.contains('active')) return;
 
             if (res.scored === false) {
                 document.getElementById('explanationArea').textContent = res.explanation;
                 setQuizNextVisible(true);return;
             }
+            if (res.dailyQuiz) { dailyQuiz = res.dailyQuiz; renderDailyQuiz(true); }
             const selected = document.querySelector(`.quiz-option[data-idx="${idx}"]`);
             const correctEl = document.querySelector(`.quiz-option[data-idx="${res.correct_idx}"]`);
 
@@ -3656,7 +3721,12 @@
 
             document.getElementById('qCorrectTag').textContent = quizCorrect;
             document.getElementById('qWrongTag').textContent = quizWrong;
-            if (res.explanation) document.getElementById('explanationArea').innerHTML = `<div class="explanation-box"><i class="bi bi-lightbulb" style="color:var(--secondary)"></i> ${res.explanation}</div>`;
+            if (res.explanation) {
+                const explanation = document.createElement('div');
+                explanation.className = 'explanation-box';
+                explanation.textContent = res.explanation;
+                document.getElementById('explanationArea').replaceChildren(explanation);
+            }
             renderQuizLearningActions(q.id);
             setQuizNextVisible(true);
         }
@@ -3677,7 +3747,8 @@
         }
 
         function nextQuestion() {
-            if (blockExpiredQuiz() || !quizQuestions.length) return;
+            if (!quizQuestions.length) return;
+            if (quizIdx + 1 < quizQuestions.length && blockExpiredQuiz()) return;
             quizIdx++;
             if (quizIdx >= quizQuestions.length) { showQuizResult(); return; }
             showQuestion();
@@ -3724,6 +3795,20 @@
             }
         }
 
+        async function reportStudyQuestion() {
+            const question = quizQuestions[quizIdx];
+            if (!question) return;
+            const reason = window.prompt('Sorudaki hatay\u0131 k\u0131saca a\u00e7\u0131kla (\u00f6rn. yanl\u0131\u015f cevap anahtar\u0131):');
+            if (!reason?.trim()) return;
+            if (reason.trim().length > 1000) return showToast('Bildirim en fazla 1000 karakter olabilir.', 'warning');
+            try {
+                await API('/api/quiz/report', { method: 'POST', body: JSON.stringify({ question_id: question.id, reason }) });
+                showToast('Bildirimin inceleme i\u00e7in g\u00f6nderildi.', 'success');
+            } catch (error) {
+                showToast(error.message, 'warning');
+            }
+        }
+
         async function saveStudyNote() {
             if (blockExpiredQuiz()) return;
             const question = quizQuestions[quizIdx];
@@ -3745,6 +3830,7 @@
         function renderQuizCourseAnalysis() {
             const container = document.getElementById('quizCourseAnalysis');
             if (quizMode !== 'diagnostic') return;
+            if (!isUnlimited) { container.textContent = 'Ders bazında performans analizi · Premium'; return; }
             const courses = new Map();
             for (const attempt of quizTimings) {
                 if (!attempt.courseName) continue;
@@ -3811,6 +3897,9 @@
         }
 
         async function loadMistakes() {
+            const gate = document.getElementById('mistakesPremiumGate');
+            if (gate) gate.hidden = isUnlimited;
+            if (!isUnlimited) return;
             const mistakes = await API('/api/quiz/mistakes');
             document.getElementById('mistakeCount').textContent = mistakes.length;
             if (!mistakes.length) {
@@ -4151,13 +4240,13 @@
                 notice.hidden = false;
                 notice.textContent = 'Ödeme durumu kontrol ediliyor…';
                 try {
-                    const { enabled, checkout } = await API('/api/payment/iyzico/availability?resume=1', { noModal: true });
+                    const { enabled, checkout } = await API('/api/payment/iyzico/availability?resume=1', { noModal: true, signal: AbortSignal.timeout(12000) });
                     if (checkout) return showCheckout(checkout);
                     form.hidden = !enabled;
                     notice.hidden = enabled;
                     notice.textContent = 'Premium aboneliği şu anda satın alınamıyor.';
                 } catch {
-                    notice.textContent = 'Ödeme durumu alınamadı. Pencereyi kapatıp yeniden açın.';
+                    notice.textContent = 'Ödeme kontrolü tamamlanamadı. Pencereyi yeniden açarak tekrar dene. Sorun sürerse destek ekibine yaz.';
                 }
             };
             const checkoutOrigin = 'https://www.' + window.location.hostname;
@@ -4269,6 +4358,13 @@
         });
         document.getElementById('questionCampForm').addEventListener('submit', startQuestionCamp);
         init();
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).catch(() => {});
+            });
+        }
     </script>
 </body>
 

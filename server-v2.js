@@ -251,7 +251,7 @@ async function redirectBrandingIcon(req, res, { key = 'site_favicon_url', fallba
 const cacheControlConfig = {
     maxAge: '86400000', // 1 day
     setHeaders: function (res, filePath) {
-        if (filePath.endsWith('.html')) {
+        if (filePath.endsWith('.html') || ['service-worker.js', 'manifest.json'].includes(path.basename(filePath))) {
             res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         } else if (
             filePath.endsWith('.css')
@@ -296,6 +296,9 @@ app.get(['/ai-catalog.json', '/.well-known/ai-catalog.json', '/.well-known/ard.j
     res.sendFile(path.join(publicDir, 'ai-catalog.json'));
 });
 
+app.get('/gecme-notu', (req, res) => res.sendFile(path.join(publicDir, 'grade-calculator.html')));
+app.get('/grade-calculator.html', (req,res) => res.redirect(301,'/gecme-notu'));
+app.use(require('./routes/archive'));
 app.use(express.static(publicDir, cacheControlConfig));
 
 app.get('/api/public/stats', async (req, res) => {
