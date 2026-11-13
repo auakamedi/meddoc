@@ -1103,7 +1103,18 @@
         .premium-payment-form button { width: 100%; margin-top: 14px; }
         .premium-payment-form button:disabled { opacity: 0.65; cursor: wait; }
         .premium-payment-error { color: #ff9aa9; font-size: 13px; margin: 12px 0 0; }
-        #premiumCheckoutFrame { width: 100%; height: 65vh; border: 0; border-radius: 16px; background: #fff; }
+        #premiumCheckoutFrame {
+            display: block;
+            width: 100%;
+            height: clamp(440px, 68vh, 660px);
+            height: clamp(440px, 68dvh, 660px);
+            margin-top: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #fff;
+        }
+        #premiumCheckoutFrame[hidden] { display: none; }
+        #premiumCheckoutStatus { margin-top: 12px; }
         @media (min-width: 500px) {
             .premium-payment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .premium-payment-address { grid-column: 1 / -1; }
@@ -1748,7 +1759,12 @@
                 <p id="premiumPaymentError" class="premium-payment-error" role="alert" hidden></p>
                 <button type="submit" class="btn-primary-custom" aria-describedby="premiumRenewalNote"><i class="bi bi-lock" aria-hidden="true"></i> iyzico ödeme adımına geç</button>
             </form>
-            <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden></iframe>
+            <section id="premiumCheckoutStep" class="premium-payment-form" aria-labelledby="premiumCheckoutTitle" hidden>
+                <span class="premium-payment-step">2 / 2 · Kartla ödeme</span>
+                <h3 id="premiumCheckoutTitle">Kart bilgileri</h3>
+                <p id="premiumCheckoutStatus" class="premium-payment-note" role="status"></p>
+                <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden></iframe>
+            </section>
             <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
                 <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
             </button>
@@ -4126,8 +4142,11 @@
             const form = document.getElementById('premiumPaymentForm');
             const notice = document.getElementById('premiumPaymentNotice');
             const frame = document.getElementById('premiumCheckoutFrame');
+            const checkoutStep = document.getElementById('premiumCheckoutStep');
+            const checkoutStatus = document.getElementById('premiumCheckoutStatus');
             refreshPremiumPayment = async () => {
                 if (!frame.hidden) return;
+                checkoutStep.hidden = true;
                 form.hidden = true;
                 notice.hidden = false;
                 notice.textContent = 'Ödeme durumu kontrol ediliyor…';
@@ -4154,8 +4173,9 @@
                 expectedOrder = result.orderId;
                 form.reset();
                 form.hidden = true;
-                notice.hidden = false;
-                notice.textContent = 'iyzico ödeme formu yükleniyor…';
+                notice.hidden = true;
+                checkoutStep.hidden = false;
+                checkoutStatus.textContent = 'iyzico kart formu yükleniyor…';
                 frame.onload = () => {
                     frame.onload = null;
                     frame.contentWindow.postMessage({ iyzicoCheckout: result.html }, checkoutOrigin);
@@ -4165,13 +4185,13 @@
                     frame.onload = null;
                     frame.hidden = true;
                     frame.removeAttribute('src');
-                    notice.textContent = 'Kart alanları yüklenemedi. ';
+                    checkoutStatus.textContent = 'Kart alanları yüklenemedi.';
                     const retry = document.createElement('button');
                     retry.type = 'button';
                     retry.className = 'btn-ghost';
                     retry.textContent = 'Ödeme formunu tekrar aç';
                     retry.onclick = refreshPremiumPayment;
-                    notice.append(retry);
+                    checkoutStatus.append(retry);
                 }, 15000);
                 frame.src = checkoutOrigin + '/iyzico-checkout.html';
                 frame.hidden = false;
@@ -4181,7 +4201,7 @@
                 if (event.source !== frame.contentWindow) return;
                 if (event.origin === checkoutOrigin && event.data?.iyzicoCheckoutLoaded === true) {
                     clearTimeout(checkoutTimer);
-                    notice.textContent = '2 / 2 · Kartla ödeme. iyzico formundaki abonelik onayını işaretleyin ve açılan cep telefonu alanını doldurun.';
+                    checkoutStatus.textContent = 'Kart bilgilerinizi iyzico formuna girin ve abonelik onayını tamamlayın.';
                 }
                 if (event.origin === window.location.origin && expectedOrder && event.data?.iyzicoOrder === expectedOrder) {
                     window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
