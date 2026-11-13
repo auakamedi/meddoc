@@ -1,6 +1,6 @@
 const express = require('express');
 const {rateLimit} = require('express-rate-limit');
-const {randomUUID, randomBytes, createCipheriv, createDecipheriv} = require('node:crypto');
+const {randomUUID} = require('node:crypto');
 const {query, pool} = require('../../db-v2');
 const {authMiddleware} = require('../../middleware/v2/auth');
 const iyzico = require('../../services/iyzico');
@@ -23,59 +23,6 @@ function configuration() {
 function enabled(config, req) {
     return Boolean(config && (config.mode === 'live' || req.user.role === 'admin'));
 }
-
-function billingFields(body) {
-    const {identityNumber,gsmNumber,address,city} = body || {};
-    if (typeof identityNumber !== 'string' || !/^\d{11}$/.test(identityNumber)
-        || typeof gsmNumber !== 'string' || !/^\+90\d{10}$/.test(gsmNumber)
-        || typeof address !== 'string' || address.trim().length < 5 || address.length > 250
-        || typeof city !== 'string' || !city.trim() || city.length > 60) return null;
-
-    return {identityNumber,gsmNumber,address:address.trim(),city:city.trim()};
-}
-
-function billingKey() {
-    const key = process.env.BILLING_PROFILE_KEY;
-    if (!/^[a-f0-9]{64}$/i.test(key || '')) throw new Error('Invalid billing encryption key');
-    return Buffer.from(key, 'hex');
-}
-
-router.get('/billing-profile', authMiddleware, async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    try {
-        const result = await query('SELECT encrypted_details FROM user_billing_profiles WHERE user_id=$1', [req.user.id]);
-        const encrypted = result.rows[0]?.encrypted_details;
-        if (!encrypted) return res.json({ billing: null });
-        const [iv, tag, content] = encrypted.split('.').map(part => Buffer.from(part, 'base64'));
-        const decipher = createDecipheriv('aes-256-gcm', billingKey(), iv);
-        decipher.setAAD(Buffer.from(req.user.id));
-        decipher.setAuthTag(tag);
-        return res.json({ billing: JSON.parse(Buffer.concat([decipher.update(content), decipher.final()]).toString('utf8')) });
-    } catch { return res.status(503).json({ error: 'Kayıtlı fatura bilgileri alınamadı.' }); }
-});
-
-router.put('/billing-profile', authMiddleware, async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    const billing = billingFields(req.body);
-    if (!billing) return res.status(400).json({ error: 'Fatura bilgilerini kontrol edin.' });
-    try {
-        const iv = randomBytes(12);
-        const cipher = createCipheriv('aes-256-gcm', billingKey(), iv);
-        cipher.setAAD(Buffer.from(req.user.id));
-        const content = Buffer.concat([cipher.update(JSON.stringify(billing)), cipher.final()]);
-        const encrypted = [iv, cipher.getAuthTag(), content].map(part => part.toString('base64')).join('.');
-        await query('INSERT INTO user_billing_profiles (user_id, encrypted_details) VALUES ($1,$2) ON CONFLICT (user_id) DO UPDATE SET encrypted_details=EXCLUDED.encrypted_details', [req.user.id, encrypted]);
-        return res.sendStatus(204);
-    } catch { return res.status(503).json({ error: 'Fatura bilgileri kaydedilemedi.' }); }
-});
-
-router.delete('/billing-profile', authMiddleware, async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    try {
-        await query('DELETE FROM user_billing_profiles WHERE user_id=$1', [req.user.id]);
-        return res.sendStatus(204);
-    } catch { return res.status(503).json({ error: 'Fatura bilgileri silinemedi.' }); }
-});
 
 router.get('/availability', authMiddleware, (req, res) => {
     res.set('Cache-Control', 'no-store').json({enabled: enabled(configuration(), req)});
@@ -168,9 +115,11 @@ async function settle(config, membership) {
 router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), async (req,res) => {
     const config = configuration();
     if (!enabled(config,req)) return res.status(503).json({error:'Premium aboneliği şu anda kullanılamıyor.'});
-    const billing = billingFields(req.body);
-    if (!billing) return res.status(400).json({error:'Fatura bilgilerini kontrol edin.'});
-    const {identityNumber,gsmNumber,address,city} = billing;
+    const {identityNumber,gsmNumber,address,city} = req.body || {};
+    if (typeof identityNumber !== 'string' || !/^\d{11}$/.test(identityNumber)
+        || typeof gsmNumber !== 'string' || !/^\+90\d{10}$/.test(gsmNumber)
+        || typeof address !== 'string' || address.trim().length < 5 || address.length > 250
+        || typeof city !== 'string' || !city.trim() || city.length > 60) return res.status(400).json({error:'Fatura bilgilerini kontrol edin.'});
 
     let reserved;
     try {

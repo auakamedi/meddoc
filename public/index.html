@@ -1597,31 +1597,6 @@
                     </div>
                 </div>
             </div>
-            <details class="info-ribbon" style="max-width:520px;margin-top:16px">
-                <summary style="cursor:pointer;font-weight:800">Fatura Bilgileri</summary>
-                <p class="premium-payment-note">İsterseniz bilgilerinizi sonraki ödemeleriniz için kaydedebilirsiniz.</p>
-                <form id="billingProfileForm">
-                <div class="premium-payment-fields">
-                    <label>T.C. kimlik numarası
-                        <input name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" placeholder="11 haneli numara" required>
-                    </label>
-                    <label>Cep telefonu
-                        <input name="gsmNumber" type="tel" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx" required>
-                    </label>
-                    <label class="premium-payment-address">Fatura adresi
-                        <input name="address" autocomplete="street-address" placeholder="Mahalle, sokak, bina numarası" minlength="5" maxlength="250" required>
-                    </label>
-                    <label>Şehir
-                        <input name="city" autocomplete="address-level2" placeholder="Örn. İstanbul" maxlength="60" required>
-                    </label>
-                </div>
-                    <p id="billingProfileStatus" role="status"></p>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <button type="submit" class="btn-primary-custom">Bilgileri kaydet</button>
-                        <button type="button" id="deleteBillingProfile" class="btn-ghost" hidden>Kayıtlı bilgileri sil</button>
-                    </div>
-                </form>
-            </details>
         </div>
 
         <!-- SETTINGS -->
@@ -4145,70 +4120,6 @@
             }
         }
 
-        const billingProfileUrl = '/api/payment/iyzico/billing-profile';
-
-        function readBillingFields(form) {
-            const payload = Object.fromEntries(new FormData(form));
-            const mobile = payload.gsmNumber.trim().replace(/[\s()-]/g, '');
-            const match = mobile.match(/^(?:\+90|0090|90|0)?(5\d{9})$/);
-            if (!match) {
-                form.elements.gsmNumber.focus();
-                throw new Error('Cep telefonunuzu 05xx xxx xx xx veya +90 5xx xxx xx xx biçiminde girin.');
-            }
-            payload.gsmNumber = '+90' + match[1];
-            payload.address = payload.address.trim();
-            payload.city = payload.city.trim();
-            if (payload.address.length < 5 || !payload.city) {
-                form.elements[payload.address.length < 5 ? 'address' : 'city'].focus();
-                throw new Error('Fatura adresinizi ve şehir bilgisini girin.');
-            }
-            return payload;
-        }
-
-        function fillBillingFields(form, billing) {
-            for (const field of ['identityNumber', 'gsmNumber', 'address', 'city']) {
-                form.elements[field].value = billing?.[field] || '';
-            }
-        }
-
-        function setupBillingProfile() {
-            const form = document.getElementById('billingProfileForm');
-            const status = document.getElementById('billingProfileStatus');
-            const remove = document.getElementById('deleteBillingProfile');
-            const save = form.querySelector('[type=submit]');
-
-            async function update(action) {
-                save.disabled = remove.disabled = true;
-                status.textContent = '';
-                try { await action(); }
-                catch (error) { status.textContent = error.message; }
-                finally { save.disabled = remove.disabled = false; }
-            }
-
-            form.closest('details').addEventListener('toggle', event => {
-                if (!event.currentTarget.open || save.disabled) return;
-                update(async () => {
-                    const {billing} = await API(billingProfileUrl, {noModal:true});
-                    fillBillingFields(form, billing);
-                    remove.hidden = !billing;
-                });
-            });
-            form.onsubmit = event => {
-                event.preventDefault();
-                update(async () => {
-                    await API(billingProfileUrl, {method:'PUT', body:JSON.stringify(readBillingFields(form)), noModal:true});
-                    remove.hidden = false;
-                    status.textContent = 'Fatura bilgileriniz kaydedildi.';
-                });
-            };
-            remove.onclick = () => update(async () => {
-                await API(billingProfileUrl, {method:'DELETE', noModal:true});
-                form.reset();
-                remove.hidden = true;
-                status.textContent = 'Kayıtlı fatura bilgileriniz silindi.';
-            });
-        }
-
         async function refreshPremiumPayment() {
             const form = document.getElementById('premiumPaymentForm');
             const notice = document.getElementById('premiumPaymentNotice');
@@ -4219,10 +4130,6 @@
             notice.textContent = 'Ödeme durumu kontrol ediliyor…';
             try {
                 const { enabled } = await API('/api/payment/iyzico/availability', { noModal: true });
-                if (enabled) {
-                    const saved = await API(billingProfileUrl, {noModal:true}).catch(() => null);
-                    fillBillingFields(form, saved?.billing);
-                }
                 form.hidden = !enabled;
                 notice.hidden = enabled;
                 notice.textContent = 'Premium aboneliği şu anda satın alınamıyor.';
@@ -4232,7 +4139,6 @@
         }
 
         function setupPremiumPayment() {
-            setupBillingProfile();
             const form = document.getElementById('premiumPaymentForm');
             const frame = document.getElementById('premiumCheckoutFrame');
             const notice = document.getElementById('premiumPaymentNotice');
@@ -4258,7 +4164,20 @@
                 button.disabled = true;
                 button.textContent = 'Ödeme formu hazırlanıyor…';
                 try {
-                    const payload = readBillingFields(form);
+                    const payload = Object.fromEntries(new FormData(form));
+                    const mobile = payload.gsmNumber.trim().replace(/[\s()-]/g, '');
+                    const match = mobile.match(/^(?:\+90|0090|90|0)?(5\d{9})$/);
+                    if (!match) {
+                        form.elements.gsmNumber.focus();
+                        throw new Error('Cep telefonunuzu 05xx xxx xx xx veya +90 5xx xxx xx xx biçiminde girin.');
+                    }
+                    payload.gsmNumber = '+90' + match[1];
+                    payload.address = payload.address.trim();
+                    payload.city = payload.city.trim();
+                    if (payload.address.length < 5 || !payload.city) {
+                        form.elements[payload.address.length < 5 ? 'address' : 'city'].focus();
+                        throw new Error('Fatura adresinizi ve şehir bilgisini girin.');
+                    }
                     const result = await API('/api/payment/iyzico/initialize', {method:'POST', body:JSON.stringify(payload)});
                     if (result.completed && result.orderId) {
                         window.location.assign('/?paymentOrder=' + encodeURIComponent(result.orderId));
