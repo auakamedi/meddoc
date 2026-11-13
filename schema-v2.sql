@@ -418,6 +418,7 @@ CREATE TABLE IF NOT EXISTS iyzico_memberships (
     closed_at TIMESTAMPTZ
 );
 ALTER TABLE iyzico_memberships ADD COLUMN IF NOT EXISTS paid_since TIMESTAMPTZ;
+ALTER TABLE iyzico_memberships ADD COLUMN IF NOT EXISTS checkout_form_html TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS iyzico_memberships_one_open
     ON iyzico_memberships(user_id,mode) WHERE closed_at IS NULL;
 

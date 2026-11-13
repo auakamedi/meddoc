@@ -61,7 +61,7 @@ async function sync(config, membership, detail) {
         const expiry = latest ? new Date(latest.endPeriod) : null;
         const row = (await client.query(`UPDATE iyzico_memberships SET reference_code=$2,customer_code=$3,provider_status=$4,
             paid_until=GREATEST(paid_until,$5::timestamptz),closed_at=CASE WHEN $6 THEN COALESCE(closed_at,NOW()) ELSE closed_at END,
-            paid_since=LEAST(paid_since,$7::timestamptz)
+            paid_since=LEAST(paid_since,$7::timestamptz),checkout_form_html=NULL
             WHERE id=$1 RETURNING *`, [membership.id,detail.referenceCode,detail.customerReferenceCode,status,expiry,closed,first ? new Date(first.startPeriod) : null])).rows[0];
 
         if (config.mode === 'live') {
@@ -132,10 +132,19 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
             if (current.paid_until && new Date(current.paid_until) > new Date()) {
                 return res.set('Cache-Control','no-store').json({orderId:current.id,completed:true});
             }
-            if (!current.closed_at && (current.reference_code || new Date(current.checkout_expires_at) > new Date())) {
-                return res.status(409).json({error:'Devam eden bir aboneliğiniz veya ödeme oturumunuz var.'});
+            if (!current.closed_at && current.reference_code) {
+                return res.status(409).json({error:'iyzico aboneliğinizin durumu henüz sonuçlanmadı. Profilinizden üyelik durumunu kontrol edin.'});
             }
-            if (!current.reference_code) await query('UPDATE iyzico_memberships SET closed_at=NOW() WHERE id=$1 AND reference_code IS NULL AND checkout_expires_at<=NOW()',[current.id]);
+            if (!current.closed_at && new Date(current.checkout_expires_at) > new Date()) {
+                if (current.token && current.checkout_form_html) {
+                    return res.set('Cache-Control','no-store').json({html:current.checkout_form_html,orderId:current.id});
+                }
+                const minutes = Math.max(1, Math.ceil((new Date(current.checkout_expires_at) - Date.now()) / 60000));
+                return res.status(409).json({error:current.token
+                    ? 'Önceki ödeme formu hâlâ açık. Yaklaşık ' + minutes + ' dakika sonra yeniden deneyebilirsiniz.'
+                    : 'Ödeme formunuz hazırlanıyor. Birkaç saniye sonra tekrar deneyin.'});
+            }
+            if (!current.reference_code) await query('UPDATE iyzico_memberships SET closed_at=NOW(),checkout_form_html=NULL WHERE id=$1 AND reference_code IS NULL AND checkout_expires_at<=NOW()',[current.id]);
         }
         const settings = (await query("SELECT p.id,s.value FROM subscription_plans p JOIN settings s ON s.key='monthly_price' WHERE LOWER(p.name)='premium' AND p.is_active=true ORDER BY p.created_at,p.id LIMIT 1")).rows[0];
         const price = iyzico.amount(settings?.value);
@@ -157,8 +166,8 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
         if(result.status!=='success'||result.conversationId!==id||typeof result.token!=='string'||!tokenPattern.test(result.token)
             ||typeof result.checkoutFormContent!=='string'||!result.checkoutFormContent) throw new Error('Checkout initialization failed');
         const duration=Number(result.tokenExpireTime);
-        await query('UPDATE iyzico_memberships SET token=$2,checkout_expires_at=NOW()+make_interval(secs=>$3) WHERE id=$1',
-            [id,result.token,Number.isFinite(duration)&&duration>0?duration:3600]);
+        await query('UPDATE iyzico_memberships SET token=$2,checkout_expires_at=NOW()+make_interval(secs=>$3),checkout_form_html=$4 WHERE id=$1',
+            [id,result.token,Number.isFinite(duration)&&duration>0?duration:3600,result.checkoutFormContent]);
         reserved = null;
         return res.set('Cache-Control','no-store').json({html:result.checkoutFormContent,orderId:id});
     } catch {
