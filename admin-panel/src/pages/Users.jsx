@@ -320,10 +320,14 @@ export default function UserManagement() {
                                 <option value="user">Kullanıcı</option>
                                 <option value="admin">Admin</option>
                             </select>
-                            <select disabled={form.payment_managed} value={form.plan || 'free'} onChange={e => setForm(f => ({ ...f, plan: e.target.value }))} className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none">
-                                <option value="free">Free</option>
-                                <option value="premium">Premium</option>
+                            <label htmlFor="user-membership-type" className="block text-sm font-semibold">Üyelik tipi</label>
+                            <select id="user-membership-type" disabled={form.payment_managed} value={form.plan || 'free'} onChange={e => setForm(f => ({ ...f, plan: e.target.value }))} className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none">
+                                <option value="free">Ücretsiz</option>
+                                <option value="premium">{form.payment_managed ? 'Premium' : 'Admin tarafından Premium'}</option>
                             </select>
+                            {!form.payment_managed && form.plan === 'premium' && form.originalPlan !== 'premium' && (
+                                <p className="text-sm text-gray-400">Premium erişimi bir ay sürer. Otomatik yenileme ve ödeme yapılmaz.</p>
+                            )}
                             {form.payment_managed && <Link to={`/subscriptions?search=${encodeURIComponent(form.email)}`} className="block text-sm text-primary">iyzico aboneliğini görüntüle</Link>}
                             <select value={form.university_id || ''} onChange={e => handleUniChange(e.target.value)} className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none">
                                 <option value="">Üniversite Seçin</option>

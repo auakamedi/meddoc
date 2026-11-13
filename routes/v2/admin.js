@@ -255,22 +255,9 @@ async function syncUserPlanWithClient(client, userId, planInput) {
         }
 
         await client.query(`
-            INSERT INTO subscriptions (user_id, plan, status, start_date, end_date)
-            VALUES ($1, 'premium', 'active', NOW(), NOW() + INTERVAL '1 month')
+            INSERT INTO subscriptions (user_id, plan, status, start_date, end_date, provider, auto_renew)
+            VALUES ($1, 'premium', 'active', NOW(), NOW() + INTERVAL '1 month', 'admin', false)
         `, [userId]);
-
-        await client.query(`
-            UPDATE subscriptions
-            SET auto_renew = false,
-                cancelled_at = NULL
-            WHERE id IN (
-                SELECT id
-                FROM subscriptions
-                WHERE user_id = $1 AND status = 'active'
-                ORDER BY created_at DESC
-                LIMIT 1
-            )
-        `, [userId]).catch(() => { });
 
         await client.query(`
             INSERT INTO user_subscriptions (user_id, plan_id, status, starts_at, expires_at)
@@ -698,14 +685,16 @@ router.get('/subscriptions', async (req, res) => {
         const subscriptions = `
             WITH records AS (
                 SELECT s.id, s.user_id, s.plan, s.status, s.start_date, s.end_date, s.created_at,
-                       'legacy' AS source, NULL::text AS mode, false AS auto_renew
+                       'legacy' AS source, NULL::text AS mode, false AS auto_renew,
+                       CASE WHEN s.provider = 'admin' OR (s.provider IS NULL AND LOWER(s.plan) = 'premium'
+                         AND s.provider_subscription_id IS NULL) THEN 'admin' ELSE s.provider END AS provider
                 FROM subscriptions s
                 WHERE NOT EXISTS (
                     SELECT 1 FROM iyzico_memberships m WHERE m.reference_code::text = s.provider_subscription_id
                 )
                 UNION ALL
                 SELECT s.id, s.user_id, p.name, s.status, s.starts_at, s.expires_at, s.created_at,
-                       'v2', NULL, false
+                       'v2', NULL, false, NULL::text
                 FROM user_subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
                 WHERE NOT EXISTS (
                     SELECT 1 FROM iyzico_memberships m WHERE m.reference_code::text = s.payment_provider_id
@@ -719,7 +708,7 @@ router.get('/subscriptions', async (req, res) => {
                             WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) = 'active'
                             THEN 'expired' ELSE LOWER(m.provider_status) END,
                        COALESCE(m.paid_since, mirror.start_date), LEAST(m.paid_until, m.access_revoked_at),
-                       m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL
+                       m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL, 'iyzico'
                 FROM iyzico_memberships m JOIN subscription_plans p ON p.id = m.plan_id
                 LEFT JOIN LATERAL (
                     SELECT s.start_date FROM subscriptions s WHERE s.provider_subscription_id = m.reference_code::text

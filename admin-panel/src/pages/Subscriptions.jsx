@@ -57,7 +57,9 @@ export default function Subscriptions() {
     }
 
     function paymentLabel(subscription) {
-        return subscription.source === 'iyzico' ? subscription.plan + ' · iyzico' : subscription.plan
+        if (subscription.source === 'iyzico') return 'iyzico Premium'
+        if (subscription.provider === 'admin') return 'Admin tarafından Premium'
+        return subscription.plan
     }
 
     function paymentActions(subscription) {
