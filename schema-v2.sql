@@ -425,3 +425,8 @@ CREATE TABLE IF NOT EXISTS iyzico_membership_orders (
     reference_code UUID PRIMARY KEY,
     membership_id UUID NOT NULL REFERENCES iyzico_memberships(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS user_billing_profiles (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    encrypted_details TEXT NOT NULL
+);
