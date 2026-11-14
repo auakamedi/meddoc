@@ -114,6 +114,32 @@
                 align-items: flex-start;
             }
         }
+        .policy-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+            gap: 10px;
+            list-style: none;
+            padding: 0;
+            margin: 16px 0 0;
+        }
+        .policy-links a {
+            display: flex;
+            align-items: center;
+            min-height: 46px;
+            padding: 10px 14px;
+            border: 1px solid #344664;
+            border-radius: 10px;
+            background: #18263e;
+            color: #c9d8ff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .policy-links a:hover, .policy-links a:focus-visible {
+            border-color: #829ce0;
+            background: #233652;
+            text-decoration: underline;
+        }
+        .support-address { color: #c9d8ff; overflow-wrap: anywhere; }
     </style>
 </head>
 <body>
@@ -131,7 +157,9 @@
                 <a href="#hakkimizda">Hakkimizda</a>
                 <a href="#gizlilik-politikasi">Gizlilik Politikasi</a>
                 <a href="#teslimat-ve-iade">Teslimat ve Iade</a>
-                <a href="#iptal-ve-iade">Iptal ve Iade</a>
+                <a href="#iptal-ve-iade">İptal ve İade</a>
+                <a href="#abonelik-ve-odeme">Abonelik ve Ödeme</a>
+                <a href="#iletisim">İletişim</a>
             </div>
             <p><strong>Acik ve Uzaktan Akademi</strong>, AUZEF cikmis sorular, Anadolu Universitesi cikmis sorular, Ataturk Universitesi cikmis sorular ve acik universite sinav arsivi ihtiyacina odaklanan sinav hazirlik platformudur. Amacimiz, cikmis soru, ders ve sinav arsivlerine duzenli, hizli ve guvenilir erisim saglamaktir.</p>
         </section>
@@ -161,7 +189,19 @@
                 <li>Inceleme sonunda uygun bulunan durumlarda iade sureci baslatilabilir.</li>
             </ul>
         </section>
-        <section id="iletisim"><h2>İletişim</h2><p>Sorularınız ve destek talepleriniz için bize yazın: <a href="mailto:destek@xn--akveuzaktan-m9a67g.com" style="color:inherit;text-decoration:underline;overflow-wrap:anywhere">destek@açıkveuzaktan.com</a></p></section>
+        <section id="abonelik-ve-odeme" aria-labelledby="paymentInfoTitle">
+            <h2 id="paymentInfoTitle">Abonelik ve ödeme</h2>
+            <p>Premium abonelik ödemeleri iyzico üzerinden işlenir. Aboneliğine ilişkin koşulları aşağıdaki belgelerden inceleyebilirsin.</p>
+            <ul class="policy-links">
+                <li><a href="/refund-policy.html">İptal ve iade koşulları</a></li>
+                <li><a href="/distance-selling.html">Mesafeli satış sözleşmesi</a></li>
+                <li><a href="/privacy-policy.html">KVKK ve gizlilik politikası</a></li>
+            </ul>
+        </section>
+        <section id="iletisim">
+            <h2>İletişim ve destek</h2>
+            <p>Ödeme, abonelik ve diğer destek talepleri için <a class="support-address" href="mailto:destek@xn--akveuzaktan-m9a67g.com">destek@açıkveuzaktan.com</a> adresine yazabilirsin.</p>
+        </section>
 <footer class="footer">
             <div class="footer-brand">
                 <img src="/uploads/logo-1772830172406.png" alt="Acik ve Uzaktan Akademi logo">
