@@ -229,7 +229,8 @@ async function syncUserPlanWithClient(client, userId, planInput) {
     await client.query(`
         UPDATE subscriptions
         SET status = CASE WHEN $2 = 'free' THEN 'cancelled' ELSE 'expired' END,
-            auto_renew = false, cancelled_at = COALESCE(cancelled_at, NOW())
+            auto_renew = false, cancelled_at = COALESCE(cancelled_at, NOW()),
+            end_date = CASE WHEN $2 = 'free' THEN LEAST(end_date, NOW()) ELSE end_date END
         WHERE user_id = $1 AND status = 'active'
     `, [userId, plan]);
 
@@ -681,7 +682,9 @@ router.get('/subscriptions', async (req, res) => {
         const search = String(req.query.search || '').trim();
         const subscriptions = `
             WITH records AS (
-                SELECT s.id, s.user_id, s.plan, s.status, s.start_date, s.end_date, s.created_at,
+                SELECT s.id, s.user_id, s.plan, s.status, s.start_date,
+                       CASE WHEN LOWER(s.status) IN ('cancelled', 'canceled') AND s.provider IS DISTINCT FROM 'iyzico'
+                            THEN LEAST(s.end_date, s.cancelled_at) ELSE s.end_date END AS end_date, s.created_at,
                        'legacy' AS source, NULL::text AS mode, false AS auto_renew,
                        CASE WHEN s.provider = 'admin' OR (s.provider IS NULL AND LOWER(s.plan) = 'premium'
                          AND s.provider_subscription_id IS NULL) THEN 'admin' ELSE s.provider END AS provider
@@ -810,7 +813,8 @@ router.put('/subscriptions/:id', async (req, res) => {
                 UPDATE subscriptions s
                 SET status = $2::text,
                     start_date = CASE WHEN $2 = 'active' THEN NOW() ELSE s.start_date END,
-                    end_date = CASE WHEN $2 = 'active' THEN NOW() + INTERVAL '1 month' ELSE s.end_date END,
+                    end_date = CASE WHEN $2 = 'active' THEN NOW() + INTERVAL '1 month'
+                                    ELSE LEAST(s.end_date, COALESCE(s.cancelled_at, NOW())) END,
                     auto_renew = false,
                     user_cancelled = $2 = 'cancelled',
                     cancelled_at = CASE WHEN $2 = 'cancelled' THEN COALESCE(s.cancelled_at, NOW()) END

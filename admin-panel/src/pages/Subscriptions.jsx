@@ -252,7 +252,7 @@ export default function Subscriptions() {
                                     </div>
                                     <div className="rounded-xl bg-black/20 border border-white/5 px-3 py-3">
                                         <div className="text-gray-500 text-xs mb-1">BitiÅŸ</div>
-                                        <div>{subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('tr-TR') : 'â€”'}</div>
+                                        <div>{subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : 'â€”'}</div>
                                     </div>
                                 </div>
                                 <div className="flex flex-wrap gap-3">
@@ -321,7 +321,7 @@ export default function Subscriptions() {
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 text-sm text-gray-400">{subscription.start_date ? new Date(subscription.start_date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '—'}</td>
-                                    <td className="px-6 py-4 text-sm text-gray-400">{subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('tr-TR') : '—'}</td>
+                                    <td className="px-6 py-4 text-sm text-gray-400">{subscription.end_date ? new Date(subscription.end_date).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '—'}</td>
                                     <td className="px-6 py-4 text-right">
                                         {paymentActions(subscription)}
                                         {subscription.source === 'legacy' && effectiveStatus === 'active' && (
