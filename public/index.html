@@ -1184,6 +1184,32 @@
 
         .sidebar .nav-link-custom > .icon { flex: 0 0 20px; text-align: center; }
         .mistake-preview-text { filter: blur(1.5px); overflow-wrap: anywhere; }
+        .quiz-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            max-width: 420px;
+            margin-top: 16px;
+        }
+        .quiz-actions button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-width: 0;
+            min-height: 44px;
+            padding: 5px;
+            color: var(--text);
+            background: var(--primary-soft);
+            text-align: center;
+            line-height: 1.2;
+        }
+        .quiz-actions button[hidden] { display: none; }
+        .quiz-actions:has(button[hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .quiz-actions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        @media (max-width: 420px) {
+            .quiz-actions button { flex-direction: column; gap: 3px; min-height: 48px; font-size: 12px; }
+        }
     </style>
 </head>
 
@@ -1562,11 +1588,11 @@
                     <div id="optionsContainer"></div>
                     <div id="explanationArea"></div>
                     <div id="quizLearningArea"></div>
-                    <div class="d-flex flex-wrap gap-2 mt-3">
-                        <button type="button" class="btn-ghost-custom" id="quizSkipBtn" onclick="skipStudyQuestion()">Boş Geç</button>
-                        <button type="button" class="btn-ghost-custom" onclick="openStudyNote()"><i class="bi bi-pencil" aria-hidden="true"></i> Soru Notu</button>
+                    <div class="quiz-actions" role="group" aria-label="Soru işlemleri">
+                        <button type="button" class="btn-ghost-custom" id="quizSkipBtn" onclick="skipStudyQuestion()"><i class="bi bi-skip-forward" aria-hidden="true"></i><span>Boş Geç</span></button>
+                        <button type="button" class="btn-ghost-custom" onclick="openStudyNote()"><i class="bi bi-pencil" aria-hidden="true"></i><span>Soru Notu</span></button>
+                        <button type="button" class="btn-ghost-custom" onclick="reportStudyQuestion()"><i class="bi bi-flag" aria-hidden="true"></i><span>Hatalı soru bildir</span></button>
                     </div>
-                    <button type="button" class="btn-ghost-custom mt-2" onclick="reportStudyQuestion()">Hatal&#305; soru bildir</button>
                     <div id="quizNoteEditor" class="mt-3" hidden>
                         <label for="quizNoteText">Bu soruyla ilgili notun</label>
                         <textarea class="form-input mt-1" id="quizNoteText" rows="3" maxlength="1000"></textarea>
