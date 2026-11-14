@@ -801,9 +801,21 @@ router.get('/subscriptions', async (req, res) => {
                 WHERE m.mode = 'live'
                   AND m.reference_code IS NOT NULL
                   AND m.paid_until IS NOT NULL
+            ), ranked_admin AS (
+                SELECT r.id, row_number() OVER (
+                    PARTITION BY r.user_id
+                    ORDER BY COALESCE(LOWER(r.status) = 'active' AND r.end_date > NOW(), false) DESC,
+                             COALESCE(r.start_date, r.created_at) DESC NULLS LAST,
+                             r.created_at DESC NULLS LAST, r.id
+                ) AS position
+                FROM records r WHERE r.provider = 'admin'
+            ), current_records AS (
+                SELECT r.* FROM records r
+                LEFT JOIN ranked_admin a ON a.id = r.id
+                WHERE a.position = 1 OR a.id IS NULL
             )
         `;
-        const from = `FROM records r JOIN users u ON u.id = r.user_id
+        const from = `FROM current_records r JOIN users u ON u.id = r.user_id
             WHERE u.email ILIKE $1 OR concat_ws(' ', u.first_name, u.last_name) ILIKE $1`;
         const [list, count] = await Promise.all([
             query(`${subscriptions}
