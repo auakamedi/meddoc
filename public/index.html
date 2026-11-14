@@ -2967,10 +2967,64 @@
                     card.className = 'study-plan-card mb-2';
                     const title = document.createElement('h3'), question = document.createElement('p'), note = document.createElement('p');
                     title.textContent = item.course || 'Soru notu';
-                    question.textContent = item.question_text;
-                    note.textContent = item.note;
+                    question.textContent = item.locked ? 'Bu sorunun notu Premium ile açılır.' : item.question_text;
+                    note.textContent = item.locked ? '█████ █████ █████ █████' : item.note;
                     note.style.whiteSpace = 'pre-wrap';
                     card.append(title, question, note);
+                    const actions = document.createElement('div');
+                    actions.className = 'd-flex flex-wrap gap-2 mt-3';
+                    const action = (label, run) => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn-ghost-custom';
+                        button.textContent = label;
+                        button.onclick = async () => {
+                            button.disabled = true;
+                            try { await run(); }
+                            catch (error) { if (error.status !== 402) showToast(error.message, 'warning'); }
+                            finally { button.disabled = false; }
+                        };
+                        actions.append(button);
+                        return button;
+                    };
+                    const url = '/api/quiz/notes/' + encodeURIComponent(item.question_id);
+                    if (item.locked) {
+                        note.className = 'mistake-preview-text';
+                        note.setAttribute('aria-hidden', 'true');
+                        const open = action('Notu Aç', openUpgradeModal);
+                        card.onclick = event => { if (!event.target.closest('button')) open.click(); };
+                        card.style.cursor = 'pointer';
+                    } else if (result.premium) {
+                        const open = action('Soruya Git', async () => {
+                            const question = await API(url + '/question');
+                            if (!document.getElementById('page-notes').classList.contains('active')) return;
+                            quizQuestions = [question];
+                            quizIdx = 0; quizCorrect = 0; quizWrong = 0;
+                            showPage('quiz');
+                            document.getElementById('quizActive').style.display = 'block';
+                            document.getElementById('quizResult').style.display = 'none';
+                            document.getElementById('qTotal').textContent = '1';
+                            beginQuizSession({ mode: 'note', returnPage: 'notes', label: 'Notlu Soru' });
+                            showQuestion();
+                        });
+                        card.onclick = event => { if (!event.target.closest('button')) open.click(); };
+                        card.style.cursor = 'pointer';
+                        action('Düzenle', async () => {
+                            const updated = window.prompt('Soru notunu düzenle', item.note);
+                            if (updated === null) return;
+                            if (!updated.trim() || updated.length > 1000) {
+                                return showToast('Not 1–1000 karakter olmalı.', 'warning');
+                            }
+                            await API('/api/quiz/study-mark', { method: 'POST', body: JSON.stringify({ question_id: item.question_id, note: updated }) });
+                            await loadNotebook(page);
+                        });
+                    }
+                    action('Sil', async () => {
+                        if (!window.confirm('Bu soru notu silinsin mi?')) return;
+                        await API(url, { method: 'DELETE' });
+                        await loadNotebook(result.notes.length === 1 ? Math.max(1, page - 1) : page);
+                    });
+                    card.append(actions);
                     list.append(card);
                 }
                 prev.hidden = page <= 1;

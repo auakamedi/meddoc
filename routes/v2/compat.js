@@ -1124,27 +1124,64 @@ router.get('/quiz/frequency/:id', authMiddleware, async (req, res) => {
     }
 });
 
+const noteQuestionId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 router.get('/quiz/notes', authMiddleware, async (req, res) => {
     try {
         const term = String(req.query.q || '').trim().slice(0, 100);
         const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
+        const premium = await hasPremiumStudyAccess(req.user.id);
         const { rows } = await query(`
-            SELECT m.question_id, m.note, m.updated_at, q.question_text, c.name AS course
-            FROM study_question_marks m
-            JOIN questions q ON q.id = m.question_id
-            LEFT JOIN exams e ON e.id = q.exam_id
-            LEFT JOIN courses c ON c.id = e.course_id
-            WHERE m.user_id = $1 AND m.note <> ''
-              AND ($2 = '' OR strpos(lower(m.note), lower($2)) > 0
-                   OR strpos(lower(q.question_text), lower($2)) > 0
-                   OR strpos(lower(c.name), lower($2)) > 0)
-            ORDER BY m.updated_at DESC, m.question_id
+            WITH ranked AS (
+                SELECT m.*, row_number() OVER (ORDER BY COALESCE(m.note_created_at, m.updated_at), m.question_id) AS position
+                FROM study_question_marks m WHERE m.user_id = $1 AND m.note <> ''
+            )
+            SELECT m.question_id, m.updated_at, c.name AS course,
+                   NOT ($4 OR m.position <= 5) AS locked,
+                   CASE WHEN $4 OR m.position <= 5 THEN m.note END AS note,
+                   CASE WHEN $4 OR m.position <= 5 THEN q.question_text END AS question_text
+            FROM ranked m JOIN questions q ON q.id = m.question_id
+            LEFT JOIN exams e ON e.id = q.exam_id LEFT JOIN courses c ON c.id = e.course_id
+            WHERE $2 = '' OR strpos(lower(c.name), lower($2)) > 0
+                  OR (($4 OR m.position <= 5) AND (strpos(lower(m.note), lower($2)) > 0
+                      OR strpos(lower(q.question_text), lower($2)) > 0))
+            ORDER BY m.position
             LIMIT 21 OFFSET $3
-        `, [req.user.id, term, (page - 1) * 20]);
-        res.json({ notes: rows.slice(0, 20), has_more: rows.length > 20 });
+        `, [req.user.id, term, (page - 1) * 20, premium]);
+        res.set('Cache-Control', 'no-store').json({ notes: rows.slice(0, 20), has_more: rows.length > 20, premium });
     } catch (err) {
         console.error('Notebook error:', err);
-        res.status(500).json({ error: 'Notlar yuklenemedi.' });
+        res.status(500).json({ error: 'Notlar yüklenemedi.' });
+    }
+});
+
+router.delete('/quiz/notes/:id', authMiddleware, async (req, res) => {
+    if (!noteQuestionId.test(req.params.id)) return res.status(400).json({ error: 'Geçersiz soru.' });
+    try {
+        await query("UPDATE study_question_marks SET note = '', note_created_at = NULL, updated_at = NOW() WHERE user_id=$1 AND question_id=$2 AND note <> ''",
+            [req.user.id, req.params.id]);
+        res.json({ success: true });
+    } catch {
+        res.status(500).json({ error: 'Not silinemedi.' });
+    }
+});
+
+router.get('/quiz/notes/:id/question', authMiddleware, async (req, res) => {
+    if (!noteQuestionId.test(req.params.id)) return res.status(400).json({ error: 'Geçersiz soru.' });
+    try {
+        if (!await hasPremiumStudyAccess(req.user.id)) {
+            return res.status(402).json({ error: 'Soruya geçmek için Premium gerekli.' });
+        }
+        const { rows: [question] } = await query(`
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
+                   q.correct_option, q.source_content
+            FROM study_question_marks m JOIN questions q ON q.id=m.question_id
+            WHERE m.user_id=$1 AND m.question_id=$2 AND m.note <> ''
+        `, [req.user.id, req.params.id]);
+        if (!question) return res.status(404).json({ error: 'Notlu soru bulunamadı.' });
+        res.set('Cache-Control', 'no-store').json(formatQuestionForClient(question));
+    } catch {
+        res.status(500).json({ error: 'Soru yüklenemedi.' });
     }
 });
 
@@ -1153,7 +1190,14 @@ router.get('/quiz/study-mark/:id', authMiddleware, async (req, res) => {
         return res.status(400).json({ error: 'Geçersiz soru.' });
     }
     try {
-        const { rows } = await query('SELECT note FROM study_question_marks WHERE user_id=$1 AND question_id=$2', [req.user.id, req.params.id]);
+        const premium = await hasPremiumStudyAccess(req.user.id);
+        const { rows } = await query(`
+            SELECT note FROM study_question_marks m WHERE m.user_id=$1 AND m.question_id=$2
+              AND ($3 OR m.note = '' OR m.question_id IN (
+                  SELECT question_id FROM study_question_marks WHERE user_id=$1 AND note <> ''
+                  ORDER BY COALESCE(note_created_at, updated_at), question_id LIMIT 5
+              ))
+        `, [req.user.id, req.params.id, premium]);
         res.set('Cache-Control', 'no-store').json({ note: rows[0]?.note || '' });
     } catch (error) {
         res.status(500).json({ error: 'Not yüklenemedi.' });
@@ -1168,16 +1212,27 @@ router.post('/quiz/study-mark', authMiddleware, async (req, res) => {
         return res.status(400).json({ error: 'Soru ve not bilgilerini kontrol edin.' });
     }
     try {
+        const premium = hasNote && note.trim() ? await hasPremiumStudyAccess(req.user.id) : false;
         const saved = await query(`
-            INSERT INTO study_question_marks (user_id, question_id, skipped_at, note)
-            SELECT $1, id, CASE WHEN $3 THEN NOW() END, COALESCE($4, '')
+            INSERT INTO study_question_marks (user_id, question_id, skipped_at, note, note_created_at)
+            SELECT $1, id, CASE WHEN $3 THEN NOW() END, COALESCE($4, ''), CASE WHEN $4 <> '' THEN NOW() END
             FROM questions WHERE id = $2
             ON CONFLICT (user_id, question_id) DO UPDATE SET
                 skipped_at = CASE WHEN $3 THEN NOW() ELSE study_question_marks.skipped_at END,
-                note = COALESCE($4, study_question_marks.note), updated_at = NOW()
+                note = COALESCE($4, study_question_marks.note),
+                note_created_at = CASE WHEN $4 = '' THEN NULL
+                                       WHEN $4 IS NOT NULL THEN COALESCE(study_question_marks.note_created_at, CASE WHEN study_question_marks.note <> '' THEN study_question_marks.updated_at ELSE NOW() END)
+                                       ELSE COALESCE(study_question_marks.note_created_at,
+                                           CASE WHEN study_question_marks.note <> '' THEN study_question_marks.updated_at END) END,
+                updated_at = NOW()
+            WHERE $5 OR COALESCE($4, '') = '' OR study_question_marks.note = ''
             RETURNING note
-        `, [req.user.id, question_id, skipped === true, hasNote ? note.trim() : null]);
-        if (!saved.rowCount) return res.status(404).json({ error: 'Soru bulunamadı.' });
+        `, [req.user.id, question_id, skipped === true, hasNote ? note.trim() : null, premium]);
+        if (!saved.rowCount) {
+            const exists = await query('SELECT 1 FROM questions WHERE id=$1', [question_id]);
+            if (!exists.rowCount) return res.status(404).json({ error: 'Soru bulunamadı.' });
+            return res.status(402).json({ error: 'Not düzenlemek için Premium gerekli.' });
+        }
         res.json({ note: saved.rows[0].note });
     } catch (error) {
         res.status(500).json({ error: 'Soru kaydı güncellenemedi.' });
@@ -1550,7 +1605,7 @@ router.post('/quiz/answer', async (req, res) => {
     }
 });
 
-async function hasMistakeReviewAccess(userId) {
+async function hasPremiumStudyAccess(userId) {
     const active = await query(`
         SELECT 1 FROM subscriptions
         WHERE user_id = $1 AND end_date > NOW()
@@ -1583,7 +1638,7 @@ router.get('/quiz/mistakes', async (req, res) => {
             LIMIT 50
         `, [decoded.id]);
 
-        const premium = await hasMistakeReviewAccess(decoded.id);
+        const premium = await hasPremiumStudyAccess(decoded.id);
         const mistakes = result.rows.map(m => {
             if (!premium) {
                 return {
@@ -1617,7 +1672,7 @@ router.get('/quiz/mistakes/review', async (req, res) => {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
-        if (!await hasMistakeReviewAccess(decoded.id)) {
+        if (!await hasPremiumStudyAccess(decoded.id)) {
             return res.status(402).json({ error: 'Hataları tekrar etmek için Premium gerekli.' });
         }
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));

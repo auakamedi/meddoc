@@ -276,6 +276,8 @@ CREATE TABLE IF NOT EXISTS study_question_marks (
     PRIMARY KEY (user_id, question_id)
 );
 
+ALTER TABLE study_question_marks ADD COLUMN IF NOT EXISTS note_created_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS user_question_attempts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
