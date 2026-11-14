@@ -62,32 +62,11 @@
         (function () {
             document.documentElement.setAttribute('data-preboot', 'true');
             const BRANDING_CACHE_KEY = 'meddoc_branding_cache_v1';
-            function applyFavicon(url) {
-                if (!url) return;
-                const specs = [
-                    { rel: 'icon', sizes: '32x32' },
-                    { rel: 'shortcut icon' },
-                    { rel: 'apple-touch-icon', sizes: '180x180' }
-                ];
-                specs.forEach((spec) => {
-                    let el = document.querySelector(`link[rel="${spec.rel}"]`);
-                    if (!el) {
-                        el = document.createElement('link');
-                        el.rel = spec.rel;
-                        document.head.appendChild(el);
-                    }
-                    if (spec.sizes) el.sizes = spec.sizes;
-                    el.href = url;
-                });
-            }
             try {
                 const branding = JSON.parse(localStorage.getItem(BRANDING_CACHE_KEY) || 'null');
                 if (!branding) return;
                 if (branding.site_name) {
                     document.title = branding.site_name;
-                }
-                if (branding.site_favicon_url) {
-                    applyFavicon(branding.site_favicon_url);
                 }
                 window.__brandingCache = branding;
             } catch (e) { }
@@ -105,9 +84,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap"
         rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="icon" sizes="32x32" href="/favicon.ico">
-    <link rel="shortcut icon" href="/favicon.ico">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
     <link href="/css/style.css" rel="stylesheet">
     <script defer src="/js/security-shield.js"></script>
 
@@ -2844,23 +2821,6 @@
                     document.title = settings.site_name;
                     const topTitle = document.querySelector('.topbar-title strong');
                     if (topTitle) topTitle.textContent = settings.site_name;
-                }
-                if (settings.site_favicon_url) {
-                    const specs = [
-                        { rel: 'icon', sizes: '32x32' },
-                        { rel: 'shortcut icon' },
-                        { rel: 'apple-touch-icon', sizes: '180x180' }
-                    ];
-                    specs.forEach((spec) => {
-                        let el = document.querySelector(`link[rel="${spec.rel}"]`);
-                        if (!el) {
-                            el = document.createElement('link');
-                            el.rel = spec.rel;
-                            document.head.appendChild(el);
-                        }
-                        if (spec.sizes) el.sizes = spec.sizes;
-                        el.href = settings.site_favicon_url;
-                    });
                 }
                 if (settings.site_logo_url) {
                     document.querySelectorAll('.brand-icon').forEach(el => {

@@ -49,8 +49,8 @@
         .container { padding-top: 40px; padding-bottom: 80px; position: relative; z-index: 1; }
         h1 { font-size: 38px; line-height: 1.15; letter-spacing: -.8px; margin-bottom: 10px; background: linear-gradient(135deg, #fff 0%, #a8c0ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .lead { color: #9ba8c7; font-size: 15px; margin-bottom: 24px; }
-        .toc { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
-        .toc a { color: #ccd6f6; text-decoration: none; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-weight: 700; font-size: 14px; }
+        .toc { display: flex; align-items: stretch; gap: 6px; margin-bottom: 28px; }
+        .toc a { color: #ccd6f6; text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; flex: 1 1 auto; white-space: nowrap; min-height: 42px; padding: 8px 9px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-weight: 700; font-size: 13px; }
         section { background: rgba(17,34,64,.5); border: 1px solid rgba(100,149,220,.12); border-radius: 16px; padding: 28px; margin-bottom: 20px; scroll-margin-top: 90px; }
         h2 { font-size: 20px; margin-bottom: 14px; color: #fff; }
         p, li { color: #9ba8c7; font-size: 14px; }
@@ -108,6 +108,13 @@
         .footer-links a:hover {
             color: #ffffff;
         }
+        @media (max-width: 680px) {
+            .toc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .toc a { white-space: normal; }
+        }
+        @media (max-width: 360px) {
+            .toc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
         @media (max-width: 640px) {
             .footer {
                 flex-direction: column;
@@ -141,6 +148,7 @@
         }
         .support-address { color: #c9d8ff; overflow-wrap: anywhere; }
     </style>
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
 </head>
 <body>
     <nav class="nav">

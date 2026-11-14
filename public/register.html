@@ -65,31 +65,10 @@
                     return null;
                 }
             }
-            function applyFavicon(url) {
-                if (!url) return;
-                const specs = [
-                    { rel: 'icon', sizes: '32x32' },
-                    { rel: 'shortcut icon' },
-                    { rel: 'apple-touch-icon', sizes: '180x180' }
-                ];
-                specs.forEach((spec) => {
-                    let el = document.querySelector(`link[rel="${spec.rel}"]`);
-                    if (!el) {
-                        el = document.createElement('link');
-                        el.rel = spec.rel;
-                        document.head.appendChild(el);
-                    }
-                    if (spec.sizes) el.sizes = spec.sizes;
-                    el.href = url;
-                });
-            }
             function applyHeadBranding(branding) {
                 if (!branding) return;
                 if (branding.site_name) {
                     document.title = branding.site_name + ' - Kayıt Ol';
-                }
-                if (branding.site_favicon_url) {
-                    applyFavicon(branding.site_favicon_url);
                 }
                 if (branding.site_logo_url) {
                     const metaTargets = [
@@ -108,9 +87,8 @@
         })();
     </script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="icon" sizes="32x32" href="/favicon.ico">
-    <link rel="shortcut icon" href="/favicon.ico">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
     <link href="/css/style.css" rel="stylesheet">
     <script defer src="/js/security-shield.js"></script>
 
@@ -1090,24 +1068,6 @@
             document.documentElement.removeAttribute('data-preboot');
         }
 
-        function applyFavicon(url) {
-            if (!url) return;
-            const specs = [
-                { rel: 'icon', sizes: '32x32' },
-                { rel: 'shortcut icon' },
-                { rel: 'apple-touch-icon', sizes: '180x180' }
-            ];
-            specs.forEach((spec) => {
-                let el = document.querySelector(`link[rel="${spec.rel}"]`);
-                if (!el) {
-                    el = document.createElement('link');
-                    el.rel = spec.rel;
-                    document.head.appendChild(el);
-                }
-                if (spec.sizes) el.sizes = spec.sizes;
-                el.href = url;
-            });
-        }
 
         function applyCachedBrandingToDom() {
             const branding = window.__brandingCache || null;
@@ -1169,9 +1129,6 @@
                     document.title = s.site_name + ' - Kayıt Ol';
                     const titleEl = document.querySelector('.brand-logo h1');
                     if (titleEl) titleEl.innerHTML = formatBrandHeading(s.site_name);
-                }
-                if (s.site_favicon_url) {
-                    applyFavicon(s.site_favicon_url);
                 }
                 if (s.site_logo_url) {
                     const logoIcon = document.querySelector('.brand-logo .logo-icon');
