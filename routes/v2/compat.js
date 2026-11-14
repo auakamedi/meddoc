@@ -724,7 +724,7 @@ router.get('/quiz/exam/:examId', authMiddleware, async (req, res) => {
         }
 
         const questions = await query(`
-            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content
+            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, admin_answer_corrected_at, source_content
             FROM questions
             WHERE exam_id = $1 AND EXISTS (SELECT 1 FROM exams WHERE id=$1 AND is_active)
             ORDER BY question_no NULLS LAST, id${limitClause}
@@ -775,7 +775,7 @@ router.post('/quiz/camp', authMiddleware, async (req, res) => {
         if (!course.rowCount) return res.status(404).json({ error: 'Ders bölümünüzde bulunamadı.' });
 
         const { rows } = await query(`
-            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option,
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at,
                    COALESCE(NULLIF(e.source_url, ''), e.id::text) AS exam_key,
                    jsonb_strip_nulls(jsonb_build_object(
                        'choices', q.source_content->'choices', 'media', q.source_content->'media',
@@ -972,7 +972,7 @@ router.get('/quiz/review-queue', async (req, res) => {
                 SELECT picked.*, c.name AS course_name
                 FROM selected_courses c CROSS JOIN LATERAL (
                     SELECT candidate.*, row_number() OVER () AS sample_order FROM (
-                        SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
+                        SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content
                         FROM exams e JOIN questions q ON q.exam_id = e.id
                         WHERE e.course_id = c.id AND e.is_active AND q.correct_option IS NOT NULL
                         ORDER BY RANDOM() LIMIT 8
@@ -997,7 +997,7 @@ router.get('/quiz/review-queue', async (req, res) => {
                     SELECT question_id, answered_at FROM latest WHERE $3 = 'mistakes_notes' AND NOT is_correct
                 )
                 SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
-                       q.correct_option, q.source_content, c.name AS course_name
+                       q.correct_option, q.admin_answer_corrected_at, q.source_content, c.name AS course_name
                 FROM (SELECT question_id, MAX(activity_at) AS activity_at FROM targets GROUP BY question_id) t
                 JOIN questions q ON q.id = t.question_id JOIN exams e ON e.id = q.exam_id JOIN courses c ON c.id = e.course_id
                 WHERE e.is_active AND c.is_active
@@ -1006,7 +1006,7 @@ router.get('/quiz/review-queue', async (req, res) => {
             rows = result.rows;
         } else if (scenario === 'mistakes_7d') {
             const result = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content
                 FROM (
                     SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
                     FROM user_answers ua
@@ -1042,7 +1042,7 @@ router.get('/quiz/review-queue', async (req, res) => {
             }
             if (names.length > 0) {
                 const result = await query(`
-                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content, c.name AS course_name
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content, c.name AS course_name
                     FROM users u JOIN courses c ON c.department_id = u.department_id
                     JOIN exams e ON e.course_id = c.id
                     JOIN questions q ON q.exam_id = e.id
@@ -1054,7 +1054,7 @@ router.get('/quiz/review-queue', async (req, res) => {
             }
         } else {
             const result = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content
                 FROM user_question_reviews r
                 JOIN questions q ON q.id = r.question_id
                 WHERE r.user_id = $1
@@ -1066,7 +1066,7 @@ router.get('/quiz/review-queue', async (req, res) => {
 
             if (rows.length === 0 && scenario !== 'quick_review') {
                 const fallback = await query(`
-                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
+                    SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content
                     FROM (
                         SELECT DISTINCT ON (ua.question_id) ua.question_id, ua.is_correct, ua.answered_at
                         FROM user_answers ua
@@ -1174,7 +1174,7 @@ router.get('/quiz/notes/:id/question', authMiddleware, async (req, res) => {
         }
         const { rows: [question] } = await query(`
             SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
-                   q.correct_option, q.source_content
+                   q.correct_option, q.admin_answer_corrected_at, q.source_content
             FROM study_question_marks m JOIN questions q ON q.id=m.question_id
             WHERE m.user_id=$1 AND m.question_id=$2 AND m.note <> ''
         `, [req.user.id, req.params.id]);
@@ -1522,7 +1522,7 @@ router.post('/quiz/answer', async (req, res) => {
 
         // Get question
         const qResult = await query(`
-            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content
+            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, admin_answer_corrected_at, source_content
             FROM questions
             WHERE id = $1
         `, [question_id]);
@@ -1678,7 +1678,7 @@ router.get('/quiz/mistakes/review', async (req, res) => {
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
 
         const result = await query(`
-            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content
             FROM (
                 SELECT DISTINCT ON (ua.question_id)
                        ua.question_id, ua.is_correct, ua.answered_at, ua.id
@@ -1714,13 +1714,13 @@ router.get('/quiz/questions', async (req, res) => {
         let questions;
         if (uniId) {
             questions = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content FROM questions q
+                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content FROM questions q
                 JOIN exams e ON e.id = q.exam_id JOIN courses c ON c.id = e.course_id
                 JOIN departments d ON d.id = c.department_id
                 WHERE d.university_id = $1 ORDER BY RANDOM() LIMIT $2
             `, [uniId, limit]);
         } else {
-            questions = await query('SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, source_content FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
+            questions = await query('SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, admin_answer_corrected_at, source_content FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
         }
 
         const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);
@@ -1984,7 +1984,7 @@ router.post('/quiz/report', async (req, res) => {
             FROM users u CROSS JOIN questions q
             WHERE u.id = $1 AND q.id = $2
             RETURNING id
-        `, [decoded.id, id, '[question] Hatali soru #' + id, reason]);
+        `, [decoded.id, id, '[question] Hatali soru #' + id.toLowerCase(), reason]);
         if (!result.rowCount) return res.status(404).json({ error: 'Soru bulunamadi.' });
         return res.status(201).json({ success: true });
     } catch (err) {

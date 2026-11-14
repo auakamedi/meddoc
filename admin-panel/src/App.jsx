@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
-import { LayoutDashboard, Users, CreditCard, DownloadCloud, Mail, Settings, LogOut, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Users, CreditCard, DownloadCloud, Mail, Flag, Settings, LogOut, Menu, X } from 'lucide-react'
 import axios from 'axios'
 
 import Dashboard from './pages/Dashboard'
@@ -8,6 +8,7 @@ import UserManagement from './pages/Users'
 import Subscriptions from './pages/Subscriptions'
 import Scraper from './pages/Scraper'
 import Messages from './pages/Messages'
+import QuestionReports from './pages/QuestionReports'
 import SettingsPage from './pages/Settings'
 
 function AdminLogin({ onLogin }) {
@@ -209,6 +210,7 @@ function AdminLayout({ children, user, onLogout }) {
         <SidebarLink to="/scraper" icon={DownloadCloud} onNavigate={closeMobileNav}>Veri Cekme</SidebarLink>
 
         <div className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 mt-6 px-2">Sistem</div>
+        <SidebarLink to="/question-reports" icon={Flag} onNavigate={closeMobileNav}>Hatalı Soru Bildirimleri</SidebarLink>
         <SidebarLink to="/messages" icon={Mail} onNavigate={closeMobileNav}>Iletisim Formlari</SidebarLink>
         <SidebarLink to="/settings" icon={Settings} onNavigate={closeMobileNav}>Ayarlar</SidebarLink>
       </nav>
@@ -310,6 +312,7 @@ function App() {
           <Route path="/users" element={<UserManagement />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="/scraper" element={<Scraper />} />
+          <Route path="/question-reports" element={<QuestionReports />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" />} />

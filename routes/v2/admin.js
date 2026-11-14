@@ -32,6 +32,8 @@ const {
     writeAdminAuditLog
 } = require('../../services/admin-security');
 
+const { normalizeStoredQuestion } = require('../../services/question-presentation');
+
 const STALE_SCRAPER_RUN_MESSAGE = 'Scraper runtime oturumu bulunamadi; kosu stale olarak kapatildi.';
 
 function generateTemporaryPassword(length = 10) {
@@ -285,6 +287,83 @@ async function getEffectivePlan(client, userId) {
 }
 
 // DASHBOARD
+const reportPattern = '^\\[question\\] Hatali soru #([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$';
+const reportJoin = `FROM contact_messages m
+    LEFT JOIN questions q ON q.id = substring(m.subject from $1)::uuid
+    LEFT JOIN exams e ON e.id=q.exam_id
+    LEFT JOIN courses c ON c.id=e.course_id
+    LEFT JOIN departments d ON d.id=c.department_id
+    LEFT JOIN universities u ON u.id=d.university_id`;
+
+router.get('/question-reports', async (req, res) => {
+    try {
+        const page = Math.min(10000, parsePage(req.query.page, 1));
+        const { rows } = await query(`
+            SELECT m.id, m.message, m.sender_name, m.created_at, m.question_reviewed_at,
+                   q.id AS question_id, q.question_no, q.question_text, q.correct_option, q.updated_at::text AS version,
+                   q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.source_content,
+                   e.title AS exam,c.name AS course,d.name AS department,u.name AS university
+            ${reportJoin} WHERE m.subject ~ $1
+            ORDER BY m.question_reviewed_at IS NOT NULL,m.created_at DESC,m.id LIMIT 21 OFFSET $2
+        `, [reportPattern,(page-1)*20]);
+        const reports = rows.slice(0,20).map(row => {
+            const { source_content, option_a, option_b, option_c, option_d, option_e, ...report } = row;
+            const { options, labels, media } = normalizeStoredQuestion(row);
+            return { ...report, options: options.map((text,index) => ({
+                text, label: labels[index],
+                selectable: /^[A-Z]$/.test(labels[index]) &&
+                    normalizeStoredQuestion({ ...row, admin_answer_corrected_at: true, correct_option: labels[index] }).answerKnown
+            })), media };
+        });
+        res.set('Cache-Control','no-store').json({ reports, has_more: rows.length > 20 });
+    } catch (err) {
+        console.error('Question reports list:',err);
+        res.status(500).json({ error: 'Bildirimler yüklenemedi.' });
+    }
+});
+
+router.put('/question-reports/:id', async (req, res) => {
+    const { answer, version } = req.body || {};
+    if (answer !== undefined && (typeof answer !== 'string' || !/^[A-Z]$/.test(answer) || typeof version !== 'string')) {
+        return res.status(400).json({ error: 'Geçerli bir cevap seçin.' });
+    }
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const { rows: [report] } = await client.query(`
+            SELECT q.*, q.id AS question_id ${reportJoin} WHERE m.subject ~ $1 AND m.id=$2 FOR UPDATE OF m
+        `, [reportPattern,req.params.id]);
+        if (!report) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'Bildirim bulunamadı.' });
+        }
+        if (answer !== undefined) {
+            const candidate = normalizeStoredQuestion({ ...report, admin_answer_corrected_at: true, correct_option: answer });
+            if (!report.question_id || !candidate.answerKnown) {
+                await client.query('ROLLBACK');
+                return res.status(400).json({ error: 'Bu seçenek cevap olarak kullanılamıyor.' });
+            }
+            const update = await client.query(`
+                UPDATE questions SET correct_option=$2,admin_answer_corrected_at=NOW(),updated_at=NOW()
+                WHERE id=$1 AND updated_at::text=$3
+            `, [report.question_id,answer,version]);
+            if (!update.rowCount) {
+                await client.query('ROLLBACK');
+                return res.status(409).json({ error: 'Soru değişti. Listeyi yenileyip tekrar inceleyin.' });
+            }
+        }
+        await client.query("UPDATE contact_messages SET question_reviewed_at=NOW(),status='read' WHERE id=$1",[req.params.id]);
+        await client.query('COMMIT');
+        res.json({ success: true });
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('Question report review:',err);
+        res.status(500).json({ error: 'İnceleme kaydedilemedi.' });
+    } finally {
+        client.release();
+    }
+});
+
 router.get('/dashboard/metrics', async (req, res) => {
     try {
         const [totalUsers, activePremium, todayRegs, totalQuestions, totalExams, unreadMessages] = await Promise.all([
@@ -1624,9 +1703,3 @@ router.post('/scraper/clear', async (req, res) => {
 });
 
 module.exports = router;
-
-
-
-
-
-

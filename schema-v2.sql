@@ -429,3 +429,6 @@ CREATE TABLE IF NOT EXISTS iyzico_membership_orders (
     reference_code UUID PRIMARY KEY,
     membership_id UUID NOT NULL REFERENCES iyzico_memberships(id) ON DELETE CASCADE
 );
+
+ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS question_reviewed_at TIMESTAMPTZ;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS admin_answer_corrected_at TIMESTAMPTZ;

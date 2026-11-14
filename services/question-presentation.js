@@ -9,7 +9,7 @@ function normalizeStoredQuestion(row) {
     const correctIdx=row.correct_option && matches.length===1 ? choices.indexOf(matches[0]) : -1;
     const choiceIdentity=index=>choices[index].text.trim().toLocaleLowerCase('tr-TR')+'|'+JSON.stringify(media.filter(m=>m.choice_index!=null?m.choice_index===index:m.option===choices[index].label).map(m=>m.url).sort());
     const duplicateAnswer=correctIdx>=0 && choices.some((c,i)=>i!==correctIdx && choiceIdentity(i)===choiceIdentity(correctIdx));
-    const answerKnown=!duplicateAnswer && !row.source_content?.quality_issues?.includes('RICH_CONTENT_SOURCE_ONLY') && !row.source_content?.retained_from_previous_source && correctIdx>=0 && choices.length>=2 && !row.source_content?.quality_issues?.includes('AMBIGUOUS_ANSWER');
-    return {options:choices.map(c=>c.text),labels,correctIdx:answerKnown?correctIdx:-1,correctLetter:answerKnown?row.correct_option:null,answerKnown,media};
+    const answerKnown=!duplicateAnswer && !row.source_content?.quality_issues?.includes('RICH_CONTENT_SOURCE_ONLY') && !row.source_content?.retained_from_previous_source && correctIdx>=0 && choices.length>=2 && (row.admin_answer_corrected_at || !row.source_content?.quality_issues?.includes('AMBIGUOUS_ANSWER'));
+    return {options:choices.map(c=>c.text),labels,correctIdx:answerKnown?correctIdx:-1,correctLetter:answerKnown?row.correct_option:null,answerKnown:Boolean(answerKnown),media};
 }
 module.exports={normalizeStoredQuestion};

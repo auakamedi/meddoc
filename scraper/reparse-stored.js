@@ -10,6 +10,7 @@ async function reparseStoredQuestions(query,{apply=false}={}) {
         if(!rows.length)break;
         for(const row of rows){
             after=row.id;report.examined++;
+            if (row.admin_answer_corrected_at) continue;
             const parsed=parseSourceQuestions(row.source_content.html);
             if(parsed.length!==1){report.ambiguous_source++;continue;}
             const q=parsed[0];q.question_no=row.question_no;

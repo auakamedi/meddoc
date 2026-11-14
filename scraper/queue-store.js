@@ -146,7 +146,15 @@ async function saveExam(courseId, exam, result) {
             await client.query(`INSERT INTO questions(id,exam_id,question_no,question_text,options,option_a,option_b,option_c,option_d,option_e,correct_option,source_hash,source_content,updated_at)
                 VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,NOW()) ON CONFLICT(id)
                 DO UPDATE SET question_no=EXCLUDED.question_no,question_text=EXCLUDED.question_text,options=EXCLUDED.options,option_a=EXCLUDED.option_a,option_b=EXCLUDED.option_b,
-                option_c=EXCLUDED.option_c,option_d=EXCLUDED.option_d,option_e=EXCLUDED.option_e,correct_option=EXCLUDED.correct_option,source_hash=EXCLUDED.source_hash,source_content=EXCLUDED.source_content,updated_at=NOW()`,
+                option_c=EXCLUDED.option_c,option_d=EXCLUDED.option_d,option_e=EXCLUDED.option_e,correct_option=CASE WHEN questions.admin_answer_corrected_at IS NOT NULL
+                    AND questions.question_text=EXCLUDED.question_text AND questions.options=EXCLUDED.options
+                    AND questions.source_content->'choices' IS NOT DISTINCT FROM EXCLUDED.source_content->'choices'
+                    AND questions.source_content->'media' IS NOT DISTINCT FROM EXCLUDED.source_content->'media'
+                    THEN questions.correct_option ELSE EXCLUDED.correct_option END,
+                admin_answer_corrected_at=CASE WHEN questions.question_text=EXCLUDED.question_text AND questions.options=EXCLUDED.options
+                    AND questions.source_content->'choices' IS NOT DISTINCT FROM EXCLUDED.source_content->'choices'
+                    AND questions.source_content->'media' IS NOT DISTINCT FROM EXCLUDED.source_content->'media'
+                    THEN questions.admin_answer_corrected_at END,source_hash=EXCLUDED.source_hash,source_content=EXCLUDED.source_content,updated_at=NOW()`,
             [id,examId,q.question_no,q.question_text,JSON.stringify(options),q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,hashText(JSON.stringify(q)),JSON.stringify(q.source_content||null)]);
         }
         if(planned.length){

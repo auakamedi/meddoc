@@ -49,7 +49,7 @@ router.get('/arsiv',route(async(req,res)=>{
         body:'<ul>'+data.slice(0,100).map(x=>'<li>'+a(href('ders',x),x.name)+' · '+escape(x.university)+' · '+escape(x.department)+'</li>').join('')+'</ul>'+
         (n>1?a('/arsiv?sayfa='+(n-1),'Önceki')+' ':'')+(data.length>100?a('/arsiv?sayfa='+(n+1),'Sonraki'):'')});
 }));
-const fields='q.question_text,q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,q.source_content';
+const fields='q.question_text,q.option_a,q.option_b,q.option_c,q.option_d,q.option_e,q.correct_option,q.admin_answer_corrected_at,q.source_content';
 router.get('/arsiv/:kind/:slug/:id',route(async(req,res)=>{
     const {kind,id}=req.params;
     if(!['ders','sinav'].includes(kind)||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))return res.sendStatus(404);
