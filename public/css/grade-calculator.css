@@ -1,0 +1,52 @@
+:root {
+    color-scheme: dark;
+    font-family: system-ui, sans-serif;
+    color: #eaf0ff;
+    background: #0d1b2a;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 80% 0%, #1d345c 0%, transparent 55%);
+}
+main { width: min(56rem, 100%); margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+.back-link { color: #bacbff; display: inline-flex; align-items: center; min-height: 44px; }
+header { margin: 1.25rem 0 1.75rem; }
+h1 { font-size: clamp(1.9rem, 6vw, 3.25rem); line-height: 1.1; margin: 0; letter-spacing: -.04em; }
+p { color: #b6c3da; line-height: 1.55; }
+.calculator { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; }
+.panel {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    border: 1px solid #334c73;
+    border-radius: 1.25rem;
+    background: #14253f;
+    box-shadow: 0 14px 32px #060e2052;
+}
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+label { font-size: .9rem; font-weight: 600; }
+label span { color: #b6c3da; font-weight: 400; }
+.wide { grid-column: 1 / -1; }
+input, button { width: 100%; min-height: 46px; border-radius: .65rem; font: inherit; }
+input { margin-top: .45rem; padding: .65rem; border: 1px solid #52678a; background: #0d1b30; color: inherit; }
+input::placeholder { color: #9baaca; }
+button {
+    margin-top: 1.2rem;
+    border: 0;
+    background: linear-gradient(120deg, #3a55cc, #644bbb);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+button:hover { filter: brightness(1.14); }
+:focus-visible { outline: 2px solid #b9caff; outline-offset: 3px; }
+.result-panel { display: flex; flex-direction: column; }
+h2 { margin: 0; font-size: 1.15rem; }
+.score { display: block; margin-top: .55rem; font-size: clamp(2.5rem, 8vw, 4rem); line-height: 1; color: #c1d2ff; }
+.status { font-weight: 700; color: #ffe0a0; }
+.status.passed { color: #8be8c9; }
+.note { margin: auto 0 0; padding-top: 1rem; border-top: 1px solid #334c73; font-size: .85rem; }
+@media (max-width: 640px) {
+    .calculator { grid-template-columns: 1fr; }
+}

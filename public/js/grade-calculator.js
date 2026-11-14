@@ -1,14 +1,32 @@
-document.getElementById('gradeForm').addEventListener('submit', event => {
+const form = document.getElementById('gradeForm');
+const prompt = document.getElementById('gradePrompt');
+const details = document.getElementById('gradeDetails');
+const score = document.getElementById('gradeScore');
+const status = document.getElementById('gradeStatus');
+const target = document.getElementById('gradeTarget');
+const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+
+form.addEventListener('submit', event => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const [vize, final, oran, hedef, baraj] = ['midterm','final','weight','target','minimum'].map(key => Number(data.get(key)));
-    if (![vize,final,oran,hedef,baraj].every(n => Number.isFinite(n) && n >= 0 && n <= 100) || oran >= 100) return;
-    const ağırlık = oran / 100;
-    const not = vize*ağırlık + final*(1-ağırlık);
-    const finalHedefi = Math.max(baraj, (hedef-vize*ağırlık)/(1-ağırlık));
-    const format = n => n.toLocaleString('tr-TR',{maximumFractionDigits:2});
-    document.getElementById('gradeResult').textContent =
-        'Ağırlıklı not: ' + format(not) + '. Girdiğin kurallara göre ' +
-        (not+1e-8 >= hedef && final >= baraj ? 'geçiyorsun.' : 'geçme şartları karşılanmadı.') +
-        (finalHedefi > 100 ? ' Bu hedef mevcut vize notuyla ulaşılamaz.' : ' Hedef için gereken en düşük final: '+format(Math.ceil(finalHedefi*100-1e-8)/100)+'.');
+    const data = new FormData(form);
+    const [midterm, final, weight, goal, minimum] = ['midterm', 'final', 'weight', 'target', 'minimum']
+        .map(name => Number(data.get(name)));
+
+    const midtermRatio = weight / 100;
+    const finalRatio = 1 - midtermRatio;
+    const weightedScore = midterm * midtermRatio + final * finalRatio;
+    const requiredFinal = Math.max(minimum, (goal - midterm * midtermRatio) / finalRatio);
+    const passed = weightedScore + 1e-8 >= goal && final >= minimum;
+
+    score.textContent = format.format(weightedScore);
+    status.textContent = passed ? 'Girdiğin koşullara göre geçiyorsun.' : 'Geçme koşulları karşılanmadı.';
+    status.classList.toggle('passed', passed);
+    target.textContent = requiredFinal > 100 + 1e-8
+        ? 'Bu vize notuyla hedefe ulaşmak mümkün değil.'
+        : 'Hedef için gereken final notu: ' + format.format(Math.ceil(requiredFinal * 100 - 1e-8) / 100) + '.';
+    prompt.hidden = true;
+    details.hidden = false;
+    if (window.matchMedia('(max-width: 640px)').matches) {
+        details.scrollIntoView({ block: 'nearest' });
+    }
 });

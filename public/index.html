@@ -1167,6 +1167,7 @@
                 class="bi bi-heart icon"></i> Favoriler</button>
         <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
                 class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
+        <a class="nav-link-custom" href="/gecme-notu"><i class="bi bi-calculator icon" aria-hidden="true"></i> Geçme Notu Hesaplama</a>
         <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text" aria-hidden="true"></i> Notlarım</button>
         <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
                 class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
@@ -1228,12 +1229,10 @@
 
         <!-- HOME PAGE -->
         <div class="page active" id="page-home">
-            <p class="small"><a href="/arsiv">Açıköğretim çıkmış soru arşivi</a> · <a href="/gecme-notu">Geçme notu hesapla</a></p>
             <section id="examCountdown" class="study-plan-card mb-3" hidden>
                 <div class="study-plan-content">
                     <h3 id="examCountdownTitle"></h3>
                     <p id="examCountdownDates"></p>
-                    <a id="examCountdownSource" target="_blank" rel="noopener noreferrer">Resmî sınav takvimi</a>
                 </div>
             </section>
             <!-- Hero Section -->
@@ -2865,7 +2864,7 @@
             const box = document.getElementById('examCountdown');
             box.hidden = !school;
             if (!school) return;
-            const [url, entries] = catalog[school];
+            const [, entries] = catalog[school];
             const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date());
             const upcoming = entries.map(item => {
                 const [start, endDay] = item.slice(0, 13).split('/');
@@ -2873,7 +2872,6 @@
             }).find(event => event.end >= today);
             const title = document.getElementById('examCountdownTitle');
             const dates = document.getElementById('examCountdownDates');
-            document.getElementById('examCountdownSource').href = url;
             if (!upcoming) {
                 title.textContent = 'Yaklaşan sınav tarihi';
                 dates.textContent = 'Yeni dönem için resmî takvimi kontrol et.';
