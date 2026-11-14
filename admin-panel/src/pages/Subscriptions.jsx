@@ -42,6 +42,7 @@ export default function Subscriptions() {
     async function managePayment(subscription, action) {
         const messages = {
             'cancel-renewal': 'Otomatik yenileme durdurulsun mu? Premium erişim ödenen dönemin sonuna kadar devam eder.',
+            'restore-access': 'Kalan ücretli süre için Premium erişimi geri açılacak. Devam edilsin mi?',
             'cancel-access': 'Otomatik yenileme durdurulacak ve Premium erişim hemen sona erecek. Bu işlem ödeme iadesi başlatmaz. Devam edilsin mi?'
         }
         if (messages[action] && !window.confirm(messages[action])) return
@@ -57,6 +58,8 @@ export default function Subscriptions() {
     }
 
     function paymentLabel(subscription) {
+        const status = getSubscriptionStatus(subscription)
+        if (status === 'cancelled' || status === 'revoked' || status === 'expired') return '—'
         if (subscription.source === 'iyzico') return 'iyzico Premium'
         if (subscription.provider === 'admin') return 'Admin tarafından Premium'
         return subscription.plan
@@ -68,6 +71,7 @@ export default function Subscriptions() {
             <div className="flex flex-wrap justify-end gap-3 text-xs">
                 <span className="text-gray-400">{subscription.auto_renew ? 'Yenileme açık' : 'Yenileme kapalı'}</span>
                 <button disabled={busy} onClick={() => managePayment(subscription, 'sync')} className="text-primary disabled:opacity-50">iyzico ile Eşitle</button>
+                {subscription.can_restore && <button disabled={busy} onClick={() => managePayment(subscription, 'restore-access')} className="text-emerald-400 disabled:opacity-50">Erişimi Geri Aç</button>}
                 {subscription.can_cancel && <button disabled={busy} onClick={() => managePayment(subscription, 'cancel-renewal')} className="text-amber-400 disabled:opacity-50">Yenilemeyi Durdur</button>}
                 {getSubscriptionStatus(subscription) === 'active' && <button disabled={busy} onClick={() => managePayment(subscription, 'cancel-access')} className="text-red-400 disabled:opacity-50">Aboneliği Hemen İptal Et</button>}
             </div>
@@ -113,7 +117,7 @@ export default function Subscriptions() {
         try {
             await api.put(`/subscriptions/${id}`, updates)
             if (updates.status === 'cancelled') {
-                alert('Abonelik iptal edildi. Erişim bitiş tarihine kadar devam eder.')
+                alert('Abonelik iptal edildi.')
             } else if (updates.status === 'active') {
                 alert('Abonelik güncellendi.')
             }
@@ -128,8 +132,7 @@ export default function Subscriptions() {
         if (!window.confirm('Bu kullanıcı için premium abonelik bugünden itibaren 1 ay daha devam ettirilecek. Onaylıyor musunuz?')) return
         try {
             await updateSubscription(id, {
-                status: 'active',
-                end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+                status: 'active'
             })
         } catch (err) {
             console.error(err)
@@ -147,7 +150,9 @@ export default function Subscriptions() {
     }
 
     function getSubscriptionStatus(subscription) {
-        if (subscription?.status === 'revoked') return 'revoked'
+        const status = String(subscription?.status || '').toLowerCase()
+        if (status === 'revoked' || status === 'expired') return status
+        if (subscription.source !== 'iyzico' && ['cancelled', 'canceled'].includes(status)) return 'cancelled'
         const endDate = subscription?.end_date ? new Date(subscription.end_date).getTime() : null
         if (endDate && endDate <= Date.now()) {
             return 'expired'
@@ -155,11 +160,11 @@ export default function Subscriptions() {
         if (endDate && endDate > Date.now()) {
             return 'active'
         }
-        return subscription?.status || 'cancelled'
+        return status || 'cancelled'
     }
 
     function statusLabel(status) {
-        return { active: 'Aktif', expired: 'Süresi dolmuş', pending: 'Ödeme bekleniyor', revoked: 'Erişim iptal edildi' }[status] || 'İptal'
+        return { active: 'Aktif', expired: 'Süresi dolmuş', pending: 'Ödeme bekleniyor', cancelled: 'İptal edildi', revoked: 'Erişim iptal edildi' }[status] || 'İptal'
     }
 
     if (loading) {
@@ -258,8 +263,8 @@ export default function Subscriptions() {
                                         </button>
                                     )}
                                     {subscription.source === 'legacy' && !isExpired && effectiveStatus !== 'active' && (
-                                        <button onClick={() => updateSubscription(subscription.id, { status: 'active', end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() })} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
-                                            Aktif Et
+                                        <button onClick={() => continueSubscription(subscription.id)} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
+                                            Devam Ettir
                                         </button>
                                     )}
                                     {subscription.source === 'legacy' && isExpired && (
@@ -325,8 +330,8 @@ export default function Subscriptions() {
                                             </button>
                                         )}
                                         {subscription.source === 'legacy' && !isExpired && effectiveStatus !== 'active' && (
-                                            <button onClick={() => updateSubscription(subscription.id, { status: 'active', end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() })} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
-                                                Aktif Et
+                                            <button onClick={() => continueSubscription(subscription.id)} className="text-xs text-emerald-400 hover:text-emerald-300 transition-all">
+                                                Devam Ettir
                                             </button>
                                         )}
                                         {subscription.source === 'legacy' && isExpired && (

@@ -228,17 +228,10 @@ async function syncUserPlanWithClient(client, userId, planInput) {
 
     await client.query(`
         UPDATE subscriptions
-        SET status = 'expired'
+        SET status = CASE WHEN $2 = 'free' THEN 'cancelled' ELSE 'expired' END,
+            auto_renew = false, cancelled_at = COALESCE(cancelled_at, NOW())
         WHERE user_id = $1 AND status = 'active'
-    `, [userId]);
-
-    // Legacy/optional columns may not exist in every deployed schema.
-    await client.query(`
-        UPDATE subscriptions
-        SET auto_renew = false,
-            cancelled_at = COALESCE(cancelled_at, NOW())
-        WHERE user_id = $1 AND status <> 'active'
-    `, [userId]).catch(() => { });
+    `, [userId, plan]);
 
     await client.query(`
         UPDATE user_subscriptions
@@ -728,7 +721,10 @@ router.get('/subscriptions', async (req, res) => {
         const [list, count] = await Promise.all([
             query(`${subscriptions}
                 SELECT r.*, u.first_name, u.last_name, u.email,
-                       r.source = 'iyzico' AND r.auto_renew AND r.mode = $4 AS can_cancel
+                       r.source = 'iyzico' AND r.auto_renew AND r.mode = $4 AS can_cancel,
+                       r.status = 'revoked' AND r.mode = $4 AND EXISTS (
+                           SELECT 1 FROM iyzico_memberships m WHERE m.id = r.id AND m.paid_until > NOW()
+                       ) AS can_restore
                 ${from} ORDER BY r.created_at DESC NULLS LAST, r.id LIMIT $2 OFFSET $3
             `, [`%${search}%`, limit, offset, iyzico.getConfig()?.mode || null]),
             query(`${subscriptions} SELECT COUNT(*)::int AS count ${from}`, [`%${search}%`])
@@ -746,7 +742,7 @@ router.get('/subscriptions', async (req, res) => {
     }
 });
 
-router.post(['/subscriptions/:id/cancel-renewal', '/subscriptions/:id/cancel-access', '/subscriptions/:id/sync'], async (req, res) => {
+router.post(['/subscriptions/:id/cancel-renewal', '/subscriptions/:id/cancel-access', '/subscriptions/:id/restore-access', '/subscriptions/:id/sync'], async (req, res) => {
     try {
         const { rows: [membership] } = await query(`
             SELECT * FROM iyzico_memberships
@@ -758,6 +754,25 @@ router.post(['/subscriptions/:id/cancel-renewal', '/subscriptions/:id/cancel-acc
         }
         if (req.path.endsWith('/sync')) {
             await settle(iyzico.getConfig(), membership);
+            return res.json({ success: true });
+        }
+        if (req.path.endsWith('/restore-access')) {
+            const restored = await query(`
+                WITH restored AS (
+                    UPDATE iyzico_memberships SET access_revoked_at = NULL
+                    WHERE id = $1 AND access_revoked_at IS NOT NULL AND paid_until > NOW()
+                    RETURNING user_id, reference_code, paid_until
+                ), legacy AS (
+                    UPDATE subscriptions s SET status = 'active', end_date = r.paid_until, auto_renew = false
+                    FROM restored r WHERE s.user_id = r.user_id AND s.provider = 'iyzico'
+                      AND s.provider_subscription_id = r.reference_code::text
+                ), mirror AS (
+                    UPDATE user_subscriptions s SET status = 'active', expires_at = r.paid_until
+                    FROM restored r WHERE s.user_id = r.user_id AND s.payment_provider_id = r.reference_code::text
+                )
+                SELECT 1 FROM restored
+            `, [membership.id]);
+            if (!restored.rowCount) return res.status(409).json({ error: 'Geri açılabilecek ücretli erişim süresi kalmadı.' });
             return res.json({ success: true });
         }
         const cancelled = await cancelMembership(membership.user_id, membership.reference_code, membership.mode);
@@ -782,38 +797,39 @@ router.post(['/subscriptions/:id/cancel-renewal', '/subscriptions/:id/cancel-acc
 
 router.put('/subscriptions/:id', async (req, res) => {
     try {
-        const id = req.params.id;
-        const { status, end_date } = req.body || {};
+        const { status } = req.body || {};
+        if (!['active', 'cancelled'].includes(status)) {
+            return res.status(400).json({ error: 'Geçersiz abonelik durumu.' });
+        }
         const updated = await query(`
-            UPDATE subscriptions
-            SET status = COALESCE($2, status),
-                start_date = CASE
-                    WHEN $2 = 'active' AND $3::timestamptz IS NOT NULL THEN NOW()
-                    ELSE start_date
-                END,
-                end_date = COALESCE($3::timestamptz, end_date),
-                auto_renew = CASE
-                    WHEN $2 = 'cancelled' THEN false
-                    WHEN $2 = 'active' THEN true
-                    ELSE auto_renew
-                END,
-                user_cancelled = CASE
-                    WHEN $2 = 'cancelled' THEN true
-                    WHEN $2 = 'active' THEN false
-                    ELSE user_cancelled
-                END,
-                cancelled_at = CASE
-                    WHEN $2 = 'cancelled' THEN COALESCE(cancelled_at, NOW())
-                    WHEN $2 = 'active' THEN NULL
-                    ELSE cancelled_at
-                END
-            WHERE id = $1 AND COALESCE(provider, '') <> 'iyzico'
-        `, [id, status || null, end_date || null]);
+            WITH original AS MATERIALIZED (
+                SELECT id, user_id, start_date FROM subscriptions
+                WHERE id = $1 AND COALESCE(provider, '') <> 'iyzico'
+                FOR UPDATE
+            ), changed AS (
+                UPDATE subscriptions s
+                SET status = $2::text,
+                    start_date = CASE WHEN $2 = 'active' THEN NOW() ELSE s.start_date END,
+                    end_date = CASE WHEN $2 = 'active' THEN NOW() + INTERVAL '1 month' ELSE s.end_date END,
+                    auto_renew = false,
+                    user_cancelled = $2 = 'cancelled',
+                    cancelled_at = CASE WHEN $2 = 'cancelled' THEN COALESCE(s.cancelled_at, NOW()) END
+                FROM original o WHERE s.id = o.id
+                RETURNING s.user_id, s.start_date, s.end_date, o.start_date AS previous_start
+            ), mirror AS (
+                UPDATE user_subscriptions us
+                SET status = $2::text, starts_at = c.start_date, expires_at = c.end_date
+                FROM changed c
+                WHERE us.user_id = c.user_id AND us.starts_at = c.previous_start
+                  AND us.payment_provider_id IS NULL
+            )
+            SELECT 1 FROM changed
+        `, [req.params.id, status]);
         if (!updated.rowCount) return res.status(404).json({ error: 'Düzenlenebilir abonelik bulunamadı.' });
         res.json({ success: true });
     } catch (err) {
         console.error('Update subscription error:', err);
-        res.status(500).json({ error: 'Abonelik guncellenemedi.' });
+        res.status(500).json({ error: 'Abonelik güncellenemedi.' });
     }
 });
 
