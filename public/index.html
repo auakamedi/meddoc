@@ -1184,6 +1184,8 @@
     #page-grade .calculator { grid-template-columns: 1fr; }
 }
 
+        .sidebar .nav-link-custom > .icon { flex: 0 0 20px; text-align: center; }
+        .mistake-preview-text { filter: blur(1.5px); overflow-wrap: anywhere; }
     </style>
 </head>
 
@@ -1207,7 +1209,7 @@
         <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
                 class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
         <button type="button" class="nav-link-custom" data-page="grade" onclick="showPage('grade')"><i class="bi bi-calculator icon" aria-hidden="true"></i> Geçme Notu Hesaplama</button>
-        <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text" aria-hidden="true"></i> Notlarım</button>
+        <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text icon" aria-hidden="true"></i> Notlarım</button>
         <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
                 class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
                 style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></button>
@@ -1655,11 +1657,6 @@
         </div>
 
         <div class="page" id="page-mistakes">
-            <section id="mistakesPremiumGate" class="study-plan-card mb-3" hidden>
-                <h3>Hatalı Sorular · Premium</h3>
-                <p>Yanlış yaptığın soruları tek ekranda gör ve tekrar çöz.</p>
-                <button type="button" class="btn-primary-custom" onclick="openUpgradeModal()">Premium’u incele</button>
-            </section>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
                 <div>
                     <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">Hatal&#305; Sorular</h2>
@@ -3963,9 +3960,6 @@
         }
 
         async function loadMistakes() {
-            const gate = document.getElementById('mistakesPremiumGate');
-            if (gate) gate.hidden = isUnlimited;
-            if (!isUnlimited) return;
             const mistakes = await API('/api/quiz/mistakes');
             document.getElementById('mistakeCount').textContent = mistakes.length;
             if (!mistakes.length) {
@@ -3975,16 +3969,20 @@
             const letters = ['A', 'B', 'C', 'D', 'E'];
             document.getElementById('mistakesList').innerHTML = mistakes.map((m, i) => `
                 <div class="mistake-item" style="animation-delay:${i * 0.05}s">
-                    <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="tag primary">${m.course_name}</span><span style="font-size:11px;color:var(--text-dim)">${new Date(m.answered_at).toLocaleDateString('tr-TR')}</span></div>
-                    <p style="font-size:14px;font-weight:600;margin-bottom:10px">${m.question_text}</p>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px">${m.options.map((o, j) => `<span style="font-size:12px;padding:4px 10px;border-radius:8px;background:${j === m.correct_idx ? 'var(--secondary-soft)' : j === m.selected_idx ? 'var(--danger-soft)' : 'rgba(255,255,255,0.04)'};color:${j === m.correct_idx ? 'var(--secondary)' : j === m.selected_idx ? 'var(--danger)' : 'var(--text-dim)'}">${letters[j]}) ${o}</span>`).join('')}</div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="tag primary">${escapeHtml(m.course_name || '')}</span><span style="font-size:11px;color:var(--text-dim)">${new Date(m.answered_at).toLocaleDateString('tr-TR')}</span></div>
+                    <p style="font-size:14px;font-weight:600;margin-bottom:10px" class="${m.preview ? 'mistake-preview-text' : ''}">${escapeHtml(m.question_text || '')}</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">${(m.options || []).map((o, j) => `<span style="font-size:12px;padding:4px 10px;border-radius:8px;background:${j === m.correct_idx ? 'var(--secondary-soft)' : j === m.selected_idx ? 'var(--danger-soft)' : 'rgba(255,255,255,0.04)'};color:${j === m.correct_idx ? 'var(--secondary)' : j === m.selected_idx ? 'var(--danger)' : 'var(--text-dim)'}">${letters[j]}) ${escapeHtml(o)}</span>`).join('')}</div>
                 </div>
             `).join('');
         }
 
         async function startMistakeReview() {
-            if (blockExpiredQuiz()) return;
-            const questions = await API('/api/quiz/mistakes/review?limit=10');
+            if (!isUnlimited) { openUpgradeModal(); return; }
+            const questions = await API('/api/quiz/mistakes/review?limit=10').catch(error => {
+                if (error.status !== 402) showToast(error.message, 'warning');
+                return null;
+            });
+            if (!questions) return;
             if (blockExpiredQuiz()) return;
             quizQuestions = questions;
             if (!quizQuestions.length) { showToast('Tekrar edilecek hatal\u0131 soru yok!', 'warning'); return; }

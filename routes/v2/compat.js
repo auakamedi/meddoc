@@ -1550,6 +1550,16 @@ router.post('/quiz/answer', async (req, res) => {
     }
 });
 
+async function hasMistakeReviewAccess(userId) {
+    const active = await query(`
+        SELECT 1 FROM subscriptions
+        WHERE user_id = $1 AND end_date > NOW()
+          AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
+        LIMIT 1
+    `, [userId]);
+    return Boolean(active.rowCount || await getSandboxPremium(userId));
+}
+
 // GET /api/quiz/mistakes - wrong answers
 router.get('/quiz/mistakes', async (req, res) => {
     try {
@@ -1573,7 +1583,16 @@ router.get('/quiz/mistakes', async (req, res) => {
             LIMIT 50
         `, [decoded.id]);
 
+        const premium = await hasMistakeReviewAccess(decoded.id);
         const mistakes = result.rows.map(m => {
+            if (!premium) {
+                return {
+                    preview: true,
+                    course_name: m.course_name,
+                    answered_at: m.answered_at,
+                    question_text: String(m.question_text || '').replace(/[^\s]/gu, '•').slice(0, 180)
+                };
+            }
             const normalized = normalizeQuestionOptions(m);
             return {
                 question_id: m.question_id,
@@ -1584,7 +1603,7 @@ router.get('/quiz/mistakes', async (req, res) => {
                 course_name: m.course_name,
                 answered_at: m.answered_at
             };
-        }).filter(m => m.options.length >= 2);
+        }).filter(m => m.preview || m.options.length >= 2);
         res.json(mistakes);
     } catch (err) {
         console.error('Mistakes error:', err);
@@ -1598,7 +1617,10 @@ router.get('/quiz/mistakes/review', async (req, res) => {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
-        const limit = req.query.limit || 10;
+        if (!await hasMistakeReviewAccess(decoded.id)) {
+            return res.status(402).json({ error: 'Hataları tekrar etmek için Premium gerekli.' });
+        }
+        const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
 
         const result = await query(`
             SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.source_content
