@@ -1145,6 +1145,45 @@
             #timerPill .timer-icon { display: none; }
             #optionsContainer .quiz-option { min-height: 44px; }
         }
+#page-grade header { margin: 0 0 1.5rem; }
+#page-grade h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); margin: 0 0 .45rem; }
+#page-grade p { color: #b6c3da; line-height: 1.55; }
+#page-grade .calculator { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; max-width: 56rem; }
+#page-grade .panel {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    border: 1px solid #334c73;
+    border-radius: 1.25rem;
+    background: #14253f;
+    box-shadow: 0 14px 32px #060e2052;
+}
+#page-grade .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+#page-grade label { font-size: .9rem; font-weight: 600; }
+#page-grade label span { color: #b6c3da; font-weight: 400; }
+#page-grade .wide { grid-column: 1 / -1; }
+#page-grade input, #page-grade button { width: 100%; min-height: 46px; border-radius: .65rem; font: inherit; }
+#page-grade input { margin-top: .45rem; padding: .65rem; border: 1px solid #52678a; background: #0d1b30; color: inherit; }
+#page-grade input::placeholder { color: #9baaca; }
+#page-grade button {
+    margin-top: 1.2rem;
+    border: 0;
+    background: linear-gradient(120deg, #3a55cc, #644bbb);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+#page-grade button:hover { filter: brightness(1.14); }
+#page-grade :focus-visible { outline: 2px solid #b9caff; outline-offset: 3px; }
+#page-grade .grade-summary { display: flex; flex-direction: column; }
+#page-grade h2 { margin: 0; font-size: 1.15rem; }
+#page-grade .score { display: block; margin-top: .55rem; font-size: clamp(2.5rem, 8vw, 4rem); line-height: 1; color: #c1d2ff; }
+#page-grade .status { font-weight: 700; color: #ffe0a0; }
+#page-grade .status.passed { color: #8be8c9; }
+#page-grade .note { margin: auto 0 0; padding-top: 1rem; border-top: 1px solid #334c73; font-size: .85rem; }
+@media (max-width: 640px) {
+    #page-grade .calculator { grid-template-columns: 1fr; }
+}
+
     </style>
 </head>
 
@@ -1167,7 +1206,7 @@
                 class="bi bi-heart icon"></i> Favoriler</button>
         <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
                 class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
-        <a class="nav-link-custom" href="/gecme-notu"><i class="bi bi-calculator icon" aria-hidden="true"></i> Geçme Notu Hesaplama</a>
+        <button type="button" class="nav-link-custom" data-page="grade" onclick="showPage('grade')"><i class="bi bi-calculator icon" aria-hidden="true"></i> Geçme Notu Hesaplama</button>
         <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text" aria-hidden="true"></i> Notlarım</button>
         <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
                 class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
@@ -1571,6 +1610,37 @@
         </div>
 
         <!-- MISTAKES -->
+        <div class="page" id="page-grade">
+            <header>
+                <h1>Geçme notu hesaplama</h1>
+                <p>Vize ve final notlarını gir. Ortalamanı ve hedefine ulaşmak için gereken final notunu gör.</p>
+            </header>
+            <div class="calculator">
+                <form id="gradeForm" class="panel">
+                    <div class="fields">
+                        <label>Vize notu <input name="midterm" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="60" required></label>
+                        <label>Final notu <input name="final" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="75" required></label>
+                        <label>Vize ağırlığı (%) <input name="weight" type="number" min="0" max="99" step="any" inputmode="decimal" value="30" required></label>
+                        <label>Geçme eşiği <input name="target" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="50" required></label>
+                        <label class="wide">Final barajı <span>(isteğe bağlı)</span><input name="minimum" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="Baraj yoksa boş bırak"></label>
+                    </div>
+                    <button type="submit">Hesapla</button>
+                </form>
+                <section class="panel grade-summary" aria-labelledby="gradeResultTitle">
+                    <h2 id="gradeResultTitle">Sonucun</h2>
+                    <div id="gradeResult" role="status" aria-atomic="true">
+                        <p id="gradePrompt">Hesapladığında ağırlıklı notun burada görünecek.</p>
+                        <div id="gradeDetails" hidden>
+                            <strong id="gradeScore" class="score"></strong>
+                            <p id="gradeStatus" class="status"></p>
+                            <p id="gradeTarget"></p>
+                        </div>
+                    </div>
+                    <p class="note">Bağıl değerlendirme ve üniversitenin geçme kuralları resmî sonucu etkileyebilir.</p>
+                </section>
+            </div>
+        </div>
+
         <div class="page" id="page-notes">
             <h2>Notlarım</h2>
             <form class="d-flex gap-2 mb-3" onsubmit="event.preventDefault();loadNotebook(1)">
@@ -4362,6 +4432,7 @@
             });
         }
     </script>
+    <script type="module" src="/js/grade-calculator.js?v=2"></script>
 </body>
 
 </html>
