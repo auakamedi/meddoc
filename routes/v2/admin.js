@@ -339,6 +339,9 @@ router.get('/dashboard/metrics', async (req, res) => {
 });
 
 // USERS
+const managedIyzicoMembership = `m.reference_code IS NOT NULL
+    AND (m.closed_at IS NULL OR m.paid_until > NOW())`;
+
 router.get('/users', async (req, res) => {
     try {
         const page = parsePage(req.query.page, 1);
@@ -381,8 +384,7 @@ router.get('/users', async (req, res) => {
                 SELECT COALESCE(bool_or(m.access_revoked_at IS NULL AND m.paid_until > NOW()), false) AS premium,
                        COUNT(*) > 0 AS managed
                 FROM iyzico_memberships m
-                WHERE m.user_id = u.id AND m.reference_code IS NOT NULL
-                  AND (m.closed_at IS NULL OR m.paid_until > NOW())
+                WHERE m.user_id = u.id AND ${managedIyzicoMembership}
                   AND (m.mode = 'live' OR ($1 AND u.role = 'admin' AND u.is_active))
             ) s_iyzico
             ${where}
@@ -510,9 +512,11 @@ router.put('/users/:id', async (req, res) => {
 
         if (plan !== undefined) {
             const managed = await client.query(`
-                SELECT 1 FROM iyzico_memberships WHERE user_id = $1 AND reference_code IS NOT NULL
-                  AND (closed_at IS NULL OR paid_until > NOW()) LIMIT 1
-            `, [id]);
+                SELECT 1 FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
+                WHERE m.user_id = $1 AND ${managedIyzicoMembership}
+                  AND (m.mode = 'live' OR ($2 AND u.role = 'admin' AND u.is_active))
+                LIMIT 1
+            `, [id, process.env.IYZICO_MODE === 'sandbox']);
             if (managed.rowCount) {
                 await client.query('ROLLBACK');
                 return res.status(409).json({ error: 'Bu hesabın iyzico aboneliğini Abonelikler ekranından yönetin.' });
