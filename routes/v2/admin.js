@@ -290,20 +290,25 @@ router.get('/dashboard/metrics', async (req, res) => {
         const [totalUsers, activePremium, todayRegs, totalQuestions, totalExams, unreadMessages] = await Promise.all([
             query('SELECT COUNT(*)::int AS count FROM users'),
             query(`
-                SELECT COUNT(DISTINCT premium_users.user_id)::int AS count
-                FROM (
-                    SELECT user_id
-                    FROM subscriptions
+                SELECT COUNT(*)::int AS count
+                FROM users u
+                JOIN (
+                    SELECT user_id FROM subscriptions
                     WHERE end_date > NOW()
-                      AND COALESCE(LOWER(status), 'active') <> 'expired'
+                      AND COALESCE(LOWER(status), 'active') = 'active'
 
                     UNION
 
-                    SELECT user_id
-                    FROM user_subscriptions
-                    WHERE expires_at > NOW()
-                      AND COALESCE(LOWER(status), 'active') <> 'expired'
-                ) premium_users
+                    SELECT user_id FROM user_subscriptions
+                    WHERE expires_at > NOW() AND status = 'active'
+
+                    UNION
+
+                    SELECT user_id FROM iyzico_memberships
+                    WHERE mode = 'live' AND reference_code IS NOT NULL
+                      AND paid_until > NOW() AND access_revoked_at IS NULL
+                ) premium_users ON premium_users.user_id = u.id
+                WHERE u.is_active
             `),
             query(`
                 SELECT COUNT(*)::int AS count
@@ -318,7 +323,7 @@ router.get('/dashboard/metrics', async (req, res) => {
             query("SELECT COUNT(*)::int AS count FROM contact_messages WHERE status = 'unread'")
         ]);
 
-        res.json({
+        res.set('Cache-Control', 'no-store').json({
             totalUsers: totalUsers.rows[0].count,
             activePremium: activePremium.rows[0].count,
             todayRegistrations: todayRegs.rows[0].count,
