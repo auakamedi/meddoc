@@ -1072,39 +1072,64 @@
             .quiz-option { padding: 12px; gap: 8px; }
             .quiz-stat-bar .qstat-item { min-width: 0; flex: 1 1 42px; }
             .quiz-stat-bar .quiz-progress-stat { flex-basis: 100% !important; }
-            #upgradeModal .glass-modal { width: 100% !important; padding: 18px !important; }
-            #upgradeModal { padding: 12px; }
         }
-        .premium-payment-form {
-            text-align: left;
-            padding: clamp(16px, 4vw, 24px);
-            border: 1px solid var(--border);
+        #upgradeModal { padding: 8px; }
+        .premium-card {
+            position: relative;
+            width: min(100%, 440px);
+            max-height: calc(100dvh - 16px);
+            overflow: auto;
+            padding: clamp(14px, 4vw, 22px);
+            border: 1px solid #51558b;
             border-radius: 20px;
-            background: rgba(255, 255, 255, 0.04);
+            background: radial-gradient(ellipse at top right, #2c2958, transparent 70%), #151d34;
+            color: #eff2ff;
+            box-shadow: 0 18px 60px #080b1abc;
         }
-
-        .premium-payment-form h3 { margin: 4px 0 6px; font-size: 19px; font-weight: 800; }
-        .premium-payment-step { color: var(--secondary); font-size: 12px; font-weight: 800; }
-        .premium-payment-note { color: var(--text-muted); font-size: 13px; line-height: 1.5; margin: 0; }
-        .premium-payment-fields { display: grid; gap: 14px; margin: 18px 0; }
-        .premium-payment-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+        .premium-card [hidden] { display: none !important; }
+        .premium-close {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 44px;
+            height: 44px;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: #e0e5fa;
+            font-size: 22px;
+            cursor: pointer;
+        }
+        .premium-close:hover { background: #ffffff16; }
+        .premium-intro { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-right: 36px; }
+        .premium-brand { font-size: 14px; font-weight: 900; color: #d7ceff; }
+        .premium-price { white-space: nowrap; color: #c0c9e6; font-size: 12px; }
+        #pwPrice { color: #fff; font-size: clamp(18px, 5vw, 25px); font-weight: 900; }
+        #premiumLimitTitle { font-size: clamp(17px, 4.5vw, 22px); line-height: 1.15; margin: 6px 0 4px; }
+        #premiumDaySummary, .premium-payment-note { color: #bfc9e4; font-size: 12px; line-height: 1.35; margin: 0; }
+        .premium-payment-form { border-top: 1px solid #a7adf23b; margin-top: 10px; padding-top: 8px; }
+        .premium-payment-form h3 { font-size: 14px; line-height: 1.3; margin: 0; }
+        .premium-payment-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 7px 0; }
+        .premium-payment-fields label { display: grid; align-content: end; gap: 3px; font-size: 12px; font-weight: 700; }
         .premium-payment-fields input {
             width: 100%;
-            min-height: 46px;
-            padding: 10px 12px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: rgba(0, 0, 0, 0.24);
-            color: inherit;
+            min-height: 42px;
+            padding: 6px 8px;
+            border: 1px solid #515d85;
+            border-radius: 8px;
+            background: #10182c;
+            color: #f3f5ff;
             font: inherit;
             font-size: 16px;
-            font-weight: 500;
         }
-
-        .premium-payment-fields input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
-        .premium-payment-form button { width: 100%; margin-top: 14px; }
+        .premium-payment-fields input::placeholder { color: #9aa7c7; font-size: 13px; }
+        .premium-card :focus-visible { outline: 2px solid #bdb6ff; outline-offset: 2px; }
+        .premium-payment-form button { width: 100%; min-height: 44px; margin-top: 7px; }
+        #premiumPaymentForm button[type="submit"] { background: linear-gradient(110deg, #484ed9, #7748c2); }
         .premium-payment-form button:disabled { opacity: 0.65; cursor: wait; }
-        .premium-payment-error { color: #ff9aa9; font-size: 13px; margin: 12px 0 0; }
+        .premium-payment-error { color: #ffb0bc; font-size: 12px; margin-top: 6px; }
+        #premiumPaymentNotice { margin-top: 8px; }
+
         #premiumCheckoutFrame {
             display: block;
             width: 100%;
@@ -1117,10 +1142,6 @@
         }
         #premiumCheckoutFrame[hidden] { display: none; }
         #premiumCheckoutStatus { margin-top: 12px; }
-        @media (min-width: 500px) {
-            .premium-payment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .premium-payment-address { grid-column: 1 / -1; }
-        }
 
         .camp-form {
             display: grid;
@@ -1818,27 +1839,17 @@
         </div>
     </div>
     <div class="modal-overlay" id="upgradeModal">
-        <div class="glass-modal"
-            style="background:rgba(20,25,40,0.95);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:32px;width:90%;max-width:480px;max-height:92vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,0.5);position:relative;text-align:center">
-            <div style="font-size:48px;margin-bottom:16px;line-height:1">
-                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        <div class="premium-card" role="dialog" aria-modal="true" aria-labelledby="premiumLimitTitle">
+            <button type="button" id="closeModalBtn" class="premium-close" aria-label="Kapat">×</button>
+            <div class="premium-intro">
+                <span class="premium-brand">Premium</span>
+                <span class="premium-price"><strong id="pwPrice">&#8378;49.99</strong> / ay</span>
             </div>
-            <h2 id="premiumLimitTitle">Premium ile çalışmaya devam et</h2>
-            <p id="premiumDaySummary" role="status"></p>
-            <p>Yanlışlarını yeniden çöz ve hangi konulara odaklanacağını gör.</p>
-            <p><i class="bi bi-lock" aria-hidden="true"></i> Hatalı Sorular ve Performans Analizi · Premium</p>
-
-            <div
-                style="background:rgba(255,255,255,0.05);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);margin-bottom:20px">
-                <div style="font-size:14px;color:var(--text-muted)">Ayl&#305;k Sadece</div>
-                <div style="font-size:32px;font-weight:900;color:#fff;margin:4px 0" id="pwPrice">&#8378;49.99</div>
-            </div>
-
-            <p id="premiumPaymentNotice" role="status" style="color:var(--text-muted);margin:0 0 12px">Ödeme durumu kontrol ediliyor…</p>
+            <h2 id="premiumLimitTitle">Sınırsız soru çöz, eksiklerine odaklan</h2>
+            <p id="premiumDaySummary" role="status">Yanlışlarını tekrar çöz ve ilerlemeni analiz et.</p>
+            <p id="premiumPaymentNotice" class="premium-payment-note" role="status">Ödeme durumu kontrol ediliyor…</p>
             <form id="premiumPaymentForm" class="premium-payment-form" aria-labelledby="premiumBillingTitle" hidden>
-                <span class="premium-payment-step">1 / 2 · Fatura bilgileri</span>
-                <h3 id="premiumBillingTitle">Premium aboneliğini başlat</h3>
-                <p class="premium-payment-note">Fatura bilgileri iyzico’ya iletilir. Kart bilgilerinizi sonraki adımda iyzico’nun ödeme formuna girersiniz.</p>
+                <h3 id="premiumBillingTitle">Fatura bilgileri</h3>
                 <div class="premium-payment-fields">
                     <label>T.C. kimlik numarası
                         <input name="identityNumber" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" placeholder="11 haneli numara" required>
@@ -1846,26 +1857,22 @@
                     <label>Cep telefonu
                         <input name="gsmNumber" type="tel" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx" required>
                     </label>
-                    <label class="premium-payment-address">Fatura adresi
-                        <input name="address" autocomplete="street-address" placeholder="Mahalle, sokak, bina numarası" minlength="5" maxlength="250" required>
+                    <label>Fatura adresi
+                        <input name="address" autocomplete="street-address" placeholder="Mahalle, sokak, no" minlength="5" maxlength="250" required>
                     </label>
                     <label>Şehir
                         <input name="city" autocomplete="address-level2" placeholder="Örn. İstanbul" maxlength="60" required>
                     </label>
                 </div>
-                <p class="premium-payment-note" id="premiumRenewalNote">Aylık yenilemeyi Profilim’den istediğin zaman durdurabilirsin. Onaylanan ödemenin özeti e-postana gönderilir.</p>
+                <p class="premium-payment-note" id="premiumRenewalNote">Aylık yenilemeyi Profilim’den durdurabilirsin.</p>
                 <p id="premiumPaymentError" class="premium-payment-error" role="alert" hidden></p>
-                <button type="submit" class="btn-primary-custom" aria-describedby="premiumRenewalNote"><i class="bi bi-lock" aria-hidden="true"></i> iyzico ödeme adımına geç</button>
+                <button type="submit" class="btn-primary-custom" aria-describedby="premiumRenewalNote"><i class="bi bi-lock" aria-hidden="true"></i> iyzico ile ödemeye geç</button>
             </form>
             <section id="premiumCheckoutStep" class="premium-payment-form" aria-labelledby="premiumCheckoutTitle" hidden>
-                <span class="premium-payment-step">2 / 2 · Kartla ödeme</span>
                 <h3 id="premiumCheckoutTitle">Kart bilgileri</h3>
                 <p id="premiumCheckoutStatus" class="premium-payment-note" role="status"></p>
                 <iframe id="premiumCheckoutFrame" title="iyzico abonelik ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden></iframe>
             </section>
-            <button id="closeModalBtn" class="btn-ghost" style="width:100%;margin-top:10px;padding:12px;font-size:14px">
-                <i class="bi bi-calendar-check"></i> Yar&#305;n Tekrar Dene
-            </button>
         </div>
     </div>
 
@@ -3134,8 +3141,7 @@
             pill.classList.toggle('warning', remaining > 0 && remaining <= 3);
             pill.classList.toggle('expired', remaining === 0);
             const summary = document.getElementById('premiumDaySummary');
-            summary.textContent = 'Bugün ' + dailyQuiz.answered + ' soru çözdün, ' + dailyQuiz.wrong + ' yanlışın var.';
-            document.getElementById('premiumLimitTitle').textContent = remaining ? 'Premium ile çalışmaya devam et' : 'Bugünkü ücretsiz soru hakkın doldu';
+            summary.textContent = remaining ? 'Yanlışlarını tekrar çöz ve ilerlemeni analiz et.' : 'Günlük hakkın doldu. Premium ile kaldığın yerden devam et.';
             if (warn && remaining > 0 && remaining <= 3 && !dailyWarningShown) {
                 dailyWarningShown = true;
                 showToast('Bugünkü hakkının sonuna yaklaşıyorsun: ' + remaining + ' sorun kaldı.', 'warning');
