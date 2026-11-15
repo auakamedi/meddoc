@@ -83,7 +83,7 @@ function AdminLogin({ onLogin }) {
     <div className="min-h-screen bg-dark flex items-center justify-center px-4 py-6">
       <div className="bg-dark-2 rounded-2xl border border-white/10 p-6 sm:p-8 w-full max-w-sm">
         <div className="flex items-center gap-3 mb-8 justify-center">
-          <img src="/admin/logo-transparent.png?v=3" alt="Logo" className="w-12 h-12 object-contain" />
+          <img src="/icons/icon-192x192.png" alt="Logo" className="w-12 h-12 object-contain" />
           <div>
             <div className="font-bold text-xl leading-tight">Acik ve Uzaktan<br />Akademi</div>
             <div className="text-xs text-primary font-mono tracking-widest uppercase mt-1">Admin Panel</div>
@@ -190,7 +190,7 @@ function AdminLayout({ children, user, onLogout }) {
       <div className="p-5 sm:p-6 border-b border-white/10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img src="/admin/logo-transparent.png?v=3" alt="Logo" className="w-10 h-10 object-contain" />
+            <img src="/icons/icon-192x192.png" alt="Logo" className="w-10 h-10 object-contain" />
             <div>
               <div className="font-bold text-lg leading-tight tracking-tight">Acik ve<br />Uzaktan Akademi</div>
               <div className="text-[10px] text-primary font-mono tracking-widest uppercase mt-1">Admin V2</div>

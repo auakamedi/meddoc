@@ -30,8 +30,8 @@
     <meta property="og:locale" content="tr_TR">
     <meta property="og:url" content="https://xn--akveuzaktan-m9a67g.com/">
     <meta property="og:site_name" content="A&ccedil;&#305;k ve Uzaktan Akademi">
-    <meta property="og:image" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
-    <meta property="og:image:secure_url" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
+    <meta property="og:image" content="https://xn--akveuzaktan-m9a67g.com/icons/icon-192x192.png">
+    <meta property="og:image:secure_url" content="https://xn--akveuzaktan-m9a67g.com/icons/icon-192x192.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/png">
@@ -40,7 +40,7 @@
     <meta name="twitter:title" content="AUZEF &Ccedil;&#305;km&#305;&#351; Sorular ve A&ccedil;&#305;k &Uuml;niversite Soru Ar&#351;ivi">
     <meta name="twitter:description"
         content="AUZEF &ccedil;&#305;km&#305;&#351; sorular, Anadolu &Uuml;niversitesi &ccedil;&#305;km&#305;&#351; sorular ve a&ccedil;&#305;k &uuml;niversite denemeleri tek platformda.">
-    <meta name="twitter:image" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
+    <meta name="twitter:image" content="https://xn--akveuzaktan-m9a67g.com/icons/icon-192x192.png">
     <link rel="canonical" href="https://xn--akveuzaktan-m9a67g.com/">
     <script type="application/ld+json">
         {
@@ -1218,7 +1218,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-            <div class="brand-icon">&#127891;</div>
+            <div class="brand-icon"><img src="/icons/icon-192x192.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit"></div>
             <div class="brand-text">A&ccedil;&#305;k ve Uzaktan Akademi<small id="schoolLabel">Y&uuml;kleniyor...</small></div>
         </div>
         <div class="nav-section-title">Platform</div>
@@ -1899,12 +1899,6 @@
                 if (topTitle) topTitle.textContent = branding.site_name;
             }
 
-            if (branding.site_logo_url) {
-                document.querySelectorAll('.brand-icon').forEach(el => {
-                    el.style.background = 'transparent';
-                    el.innerHTML = `<img src="${branding.site_logo_url}" alt="Logo" style="width:100%;height:100%;object-fit:contain">`;
-                });
-            }
         }
 
         function normalizeStoredToken(rawToken) {
@@ -2847,12 +2841,6 @@
                     document.title = settings.site_name;
                     const topTitle = document.querySelector('.topbar-title strong');
                     if (topTitle) topTitle.textContent = settings.site_name;
-                }
-                if (settings.site_logo_url) {
-                    document.querySelectorAll('.brand-icon').forEach(el => {
-                        el.style.background = 'transparent';
-                        el.innerHTML = `<img src="${settings.site_logo_url}" alt="Logo" style="width:100%;height:100%;object-fit:contain">`;
-                    });
                 }
 
                 // Settings page

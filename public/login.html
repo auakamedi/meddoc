@@ -26,8 +26,8 @@
     <meta property="og:url" content="https://xn--akveuzaktan-m9a67g.com/login.html">
     <meta property="og:site_name" content="Açık ve Uzaktan Akademi">
     <meta property="og:locale" content="tr_TR">
-    <meta property="og:image" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
-    <meta property="og:image:secure_url" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
+    <meta property="og:image" content="https://xn--akveuzaktan-m9a67g.com/icons/icon-192x192.png">
+    <meta property="og:image:secure_url" content="https://xn--akveuzaktan-m9a67g.com/icons/icon-192x192.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/png">
@@ -35,7 +35,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AUZEF Çıkmış Sorular ve Açık Üniversite Sınav Arşivi">
     <meta name="twitter:description" content="Açık üniversite çıkmış sorularını çözmek ve sınavlara hazırlanmak için giriş yapın.">
-    <meta name="twitter:image" content="https://xn--akveuzaktan-m9a67g.com/uploads/logo-1772830172406.png">
+    <meta name="twitter:image" content="https://xn--akveuzaktan-m9a67g.com/icons/icon-192x192.png">
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
     <link rel="dns-prefetch" href="//www.googletagmanager.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -71,17 +71,6 @@
                 if (!branding) return;
                 if (branding.site_name) {
                     document.title = branding.site_name + ' - Giris Yap';
-                }
-                if (branding.site_logo_url) {
-                    const metaTargets = [
-                        ['meta[property="og:image"]', 'content'],
-                        ['meta[property="og:image:secure_url"]', 'content'],
-                        ['meta[name="twitter:image"]', 'content']
-                    ];
-                    metaTargets.forEach(([selector, attr]) => {
-                        const el = document.querySelector(selector);
-                        if (el) el.setAttribute(attr, branding.site_logo_url);
-                    });
                 }
                 window.__brandingCache = branding;
             }
@@ -634,7 +623,7 @@
     <main style="display: contents;">
     <div class="login-left">
         <div class="brand-logo">
-            <div class="logo-icon" aria-hidden="true"></div>
+            <div class="logo-icon" aria-hidden="true"><img src="/icons/icon-192x192.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit"></div>
             <h1>Açık ve Uzaktan <span>Akademi</span></h1>
         </div>
         <div class="hero-text">
@@ -781,18 +770,6 @@
         setTimeout(revealPage, 1500);
 
 
-        function renderBrandLogo(logoUrl) {
-            const logoIcon = document.querySelector('.brand-logo .logo-icon');
-            if (!logoIcon) return false;
-
-            if (!logoUrl) {
-                logoIcon.textContent = '🎓';
-                return false;
-            }
-
-            logoIcon.innerHTML = `<img src="${logoUrl}" alt="Logo" loading="eager" decoding="async" fetchpriority="high" style="width:100%;height:100%;object-fit:contain">`;
-            return true;
-        }
 
         function applyCachedBrandingToDom() {
             const branding = window.__brandingCache || null;
@@ -804,9 +781,6 @@
                 if (titleEl) titleEl.textContent = branding.site_name;
             }
 
-            if (branding.site_logo_url) {
-                renderBrandLogo(branding.site_logo_url);
-            }
             return true;
         }
 
@@ -856,7 +830,6 @@
                     const titleEl = document.querySelector('.brand-logo h1');
                     if (titleEl) titleEl.textContent = s.site_name;
                 }
-                renderBrandLogo(s.site_logo_url);
             } catch (e) { }
             finally { revealPage(); }
         })();
