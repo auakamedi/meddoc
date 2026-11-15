@@ -13,7 +13,7 @@ const active = ' c.is_active AND d.is_active AND u.is_active';
 const exam = ' FROM exams e JOIN courses c ON c.id=e.course_id JOIN departments d ON d.id=c.department_id JOIN universities u ON u.id=d.university_id';
 const eligible = active+' AND e.is_active AND e.question_count>0';
 const rows = async (sql,args) => (await query(sql,args)).rows;
-const a = (path,text) => '<a href="'+escape(path)+'">'+escape(text)+'</a>';
+const a = (path,text,button = false) => '<a'+(button ? ' class="card-button"' : '')+' href="'+escape(path)+'">'+escape(text)+'</a>';
 const sample = (data) => {
     const seen = new Set(), result = [];
     for(const item of data){
@@ -32,13 +32,13 @@ function page(res,{ title, desc, path, body, trail=[], questions=[], detail=fals
     if(questions.length) nodes.push({'@type':'Quiz',name:title,hasPart:questions.map(q=>({'@type':'Question',name:q.text,acceptedAnswer:{'@type':'Answer',text:q.answer}}))});
     const faq = detail ? {question:'Örnek soruları görmek için hesap gerekiyor mu?',answer:'Bu sayfada yayımlanan örnekler herkese açıktır. Sınavın tamamını çözmek için giriş yap.'} : null;
     if(faq) nodes.push({'@type':'FAQPage',mainEntity:[{'@type':'Question',name:faq.question,acceptedAnswer:{'@type':'Answer',text:faq.answer}}]});
-    const preview = questions.length ? '<h2>Örnek sorular ve cevapları</h2>'+questions.map(q=>'<article><h3>'+escape(q.text)+'</h3><ol type="A">'+q.options.map(o=>'<li>'+escape(o)+'</li>').join('')+'</ol><details><summary>Cevabı göster</summary><p>'+escape(q.answer)+'</p></details></article>').join('') : '';
+    const preview = questions.length ? '<h2>Örnek sorular ve cevapları</h2>'+questions.map(q=>'<article><h3>'+escape(q.text)+'</h3><ol type="A">'+q.options.map(o=>'<li>'+escape(o)+'</li>').join('')+'</ol><details><summary class="archive-answer">Cevabı göster</summary><p>'+escape(q.answer)+'</p></details></article>').join('') : '';
     const meta = '<title>'+escape(title)+' | Açık ve Uzaktan Akademi</title><meta name="description" content="'+escape(desc)+'"><link rel="canonical" href="'+origin+escape(path)+'">';
     const search = detail && questions.length<3 ? '<meta name="robots" content="noindex,follow">' : '';
     res.set('Cache-Control','public, max-age=60, s-maxage=300').send('<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+meta+search+
-       '<meta property="og:image" content="'+origin+'/icons/icon-512x512.png"><link rel="stylesheet" href="/css/archive.css"><script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':nodes}).replace(/</g,'\\u003c')+'</script></head>'+
-       '<body><header>'+a('/','Açık ve Uzaktan Akademi')+' · '+a('/arsiv','Ders arşivi')+'</header><main><h1>'+escape(title)+'</h1><p>'+escape(desc)+'</p>' +body+preview+(faq?'<h2>Sık sorulan soru</h2><details><summary>'+escape(faq.question)+'</summary><p>'+escape(faq.answer)+'</p></details>':'')+
-       (detail?'<p>'+a('/login.html','Tüm soruları çözmek için giriş yap')+' · '+a('/register.html','Ücretsiz kayıt ol')+'</p>':'')+'</main></body></html>');
+       '<meta property="og:image" content="'+origin+'/icons/icon-512x512.png"><link rel="stylesheet" href="/css/archive.css"><link rel="stylesheet" href="/css/action-cards.v1.css"><script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':nodes}).replace(/</g,'\\u003c')+'</script></head>'+
+       '<body><header>'+a('/','Açık ve Uzaktan Akademi')+' · '+a('/arsiv','Ders arşivi')+'</header><main><h1>'+escape(title)+'</h1><p>'+escape(desc)+'</p>' +body+preview+(faq?'<h2>Sık sorulan soru</h2><details><summary class="archive-answer">'+escape(faq.question)+'</summary><p>'+escape(faq.answer)+'</p></details>':'')+
+       (detail?'<p>'+a('/login.html','Tüm soruları çözmek için giriş yap',true)+' · '+a('/register.html','Ücretsiz kayıt ol',true)+'</p>':'')+'</main></body></html>');
 }
 router.get('/arsiv',route(async(req,res)=>{
     const n=Math.max(1,Math.min(10000,parseInt(req.query.sayfa,10)||1));

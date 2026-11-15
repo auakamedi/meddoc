@@ -623,6 +623,7 @@
     <link rel="stylesheet" href="/css/auth-landing.css?v=5">
     <script defer src="/js/auth-space.js?v=2"></script>
     <script defer src="/js/auth-type.js?v=2"></script>
+    <link rel="stylesheet" href="/css/action-cards.v1.css">
 </head>
 
 <body>
@@ -675,7 +676,7 @@
                 <label class="remember-me">
                     <input type="checkbox" id="rememberMe"> Beni hatırla
                 </label>
-                <a href="#" class="forgot-link" onclick="forgotPassword(event)">Şifremi Unuttum</a>
+                <a href="#" class="forgot-link card-button" onclick="forgotPassword(event)">Şifremi Unuttum</a>
             </div>
 
             <button type="submit" class="login-btn" id="submitBtn">
@@ -743,7 +744,7 @@
         </div>
 
         <div class="register-link">
-            Hesabın yok mu? <a href="/register.html">Ücretsiz Kayıt Ol</a>
+            Hesabın yok mu? <a class="card-button" href="/register.html">Ücretsiz Kayıt Ol</a>
         </div>
         </div>
 

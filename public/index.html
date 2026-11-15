@@ -1429,44 +1429,16 @@
         @media (max-width: 340px) {
             :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) { grid-template-columns: minmax(0, 1fr); }
         }
-        :is(#courseTermFilters, #examTypeFilters) {
-            gap: 8px;
-        }
-        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill) {
-            --filter-accent: #a9b8ff;
-            min-height: 44px;
-            padding: 8px 14px;
-            border: 1px solid color-mix(in srgb, var(--filter-accent) 32%, transparent);
-            border-radius: 11px;
-            background: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--filter-accent) 20%, #17213a), #17213a 80%);
-            color: #e0e7ff;
-            box-shadow: none;
-        }
-        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):nth-child(4n+2) { --filter-accent: #8dd9ff; }
-        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):nth-child(4n+3) { --filter-accent: #ffdc91; }
-        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):nth-child(4n+4) { --filter-accent: #83edcc; }
-        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):is(:hover, :focus-visible, .active) {
-            border-color: var(--filter-accent);
-        }
-        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill).active {
-            background: var(--filter-accent);
-            color: #141b30;
-        }
         #examCourseFilter {
             min-height: 44px;
             border-color: #526488;
             border-radius: 11px;
             background-color: #17213a;
         }
-        @media (max-width: 767px) {
-            :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill) {
-                flex: 0 1 auto;
-                padding-inline: 10px;
-            }
-        }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
+    <link rel="stylesheet" href="/css/action-cards.v1.css">
 </head>
 
 <body>
@@ -1704,7 +1676,7 @@
                 <div class="section-title">T&uuml;m <span>Dersler</span></div>
                 <button class="btn-ghost" onclick="refreshCourses()"><i class="bi bi-arrow-clockwise"></i> Yenile</button>
             </div>
-            <div class="d-flex gap-2 flex-wrap mb-4" id="courseTermFilters">
+            <div class="filter-card-group d-flex gap-2 flex-wrap mb-4" id="courseTermFilters">
                 <button class="tab-pill active" onclick="filterCourses('all', this)">T&uuml;m&uuml;</button>
             </div>
             <div id="coursesCardsGrid" class="row g-3">
@@ -1750,7 +1722,7 @@
                     <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Yenile
                 </button>
             </div>
-            <div class="d-flex gap-2 flex-wrap mb-4" id="examTypeFilters">
+            <div class="filter-card-group d-flex gap-2 flex-wrap mb-4" id="examTypeFilters">
                 <button class="cat-pill active" onclick="filterExams('all',this)">T&uuml;m&uuml;</button>
                 <button class="cat-pill" onclick="filterExams('Vize',this)">Vize</button>
                 <button class="cat-pill" onclick="filterExams('Final',this)">Final</button>
@@ -1777,7 +1749,7 @@
                     <i class="bi bi-arrow-repeat"></i> Yenile
                 </button>
             </div>
-            <div class="d-flex gap-2 flex-wrap mb-4" id="favoritesTypeFilters">
+            <div class="filter-card-group d-flex gap-2 flex-wrap mb-4" id="favoritesTypeFilters">
                 <button class="tab-pill active" onclick="setFavoritesFilter('all', this)">T&uuml;m Favoriler</button>
                 <button class="tab-pill" onclick="setFavoritesFilter('course', this)">Favori Dersler</button>
                 <button class="tab-pill" onclick="setFavoritesFilter('exam', this)">Favori S&#305;navlar</button>
@@ -2272,7 +2244,7 @@
                 premiumDaysRow.style.display = 'none';
                 premiumStartRow.style.display = 'none';
                 premiumCancelRow.style.display = me.subscription_auto_renews ? 'block' : 'none';
-                if (me.subscription_auto_renews) cancelInfo.innerHTML = '<button class="btn-ghost" onclick="cancelSubscription()">Otomatik yenilemeyi durdur</button>';
+                if (me.subscription_auto_renews) cancelInfo.innerHTML = '<button class="btn-ghost danger-button" onclick="cancelSubscription()">Otomatik yenilemeyi durdur</button>';
                 return;
             }
 
@@ -2319,7 +2291,7 @@
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap">
                         ${manualRenewButton}
-                        <button class="btn-ghost" onclick="cancelSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--danger);border-color:rgba(239,71,111,0.3)">
+                        <button class="btn-ghost danger-button" onclick="cancelSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--danger);border-color:rgba(239,71,111,0.3)">
                             <i class="bi bi-x-circle" style="margin-right:4px"></i>\u0130ptal Et
                         </button>
                     </div>
@@ -2353,7 +2325,7 @@
         }
 
         function getFavoriteButtonMarkup({ active = false, onclick = '', compact = false } = {}) {
-            return `<button type="button" onclick="${onclick}" aria-label="Favori" title="Favori" style="width:${compact ? '32px' : '36px'};height:${compact ? '32px' : '36px'};border-radius:999px;border:1px solid ${active ? 'rgba(239,71,111,0.35)' : 'rgba(255,255,255,0.08)'};background:${active ? 'rgba(239,71,111,0.16)' : 'rgba(255,255,255,0.04)'};color:${active ? 'var(--danger)' : 'var(--text-dim)'};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+            return `<button type="button" onclick="${onclick}" class="favorite-button" aria-pressed="${active}" aria-label="Favori" title="Favori" style="width:${compact ? '32px' : '36px'};height:${compact ? '32px' : '36px'};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
                 <i class="bi ${active ? 'bi-heart-fill' : 'bi-heart'}"></i>
             </button>`;
         }
@@ -4519,7 +4491,7 @@
                                 <div style="font-size:11px;color:var(--text-dim);margin-top:4px">Son hareket: ${getFeedbackThreadLastEntry(activeThread)?.created_at ? new Date(getFeedbackThreadLastEntry(activeThread).created_at).toLocaleString('tr-TR') : new Date(activeThread.created_at).toLocaleString('tr-TR')}</div>
                             </div>
                             <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
-                                <button onclick="deleteFeedbackThread('${activeThread.id}')" title="Konuşmayı sil" aria-label="Konuşmayı sil" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(239,71,111,0.22);background:rgba(239,71,111,0.08);color:var(--danger);display:flex;align-items:center;justify-content:center;cursor:pointer">
+                                <button onclick="deleteFeedbackThread('${activeThread.id}')" class="danger-button" title="Konuşmayı sil" aria-label="Konuşmayı sil" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(239,71,111,0.22);background:rgba(239,71,111,0.08);color:var(--danger);display:flex;align-items:center;justify-content:center;cursor:pointer">
                                     <i class="bi bi-trash3"></i>
                                 </button>
                                 <div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(67,97,238,0.18),rgba(67,97,238,0.10));border:1px solid rgba(67,97,238,0.22);color:#fff;font-weight:800">A</div>
