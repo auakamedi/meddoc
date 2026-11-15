@@ -1320,6 +1320,117 @@
         }
         [data-theme="light"] #page-home .hero-section h1 { -webkit-text-fill-color: #f5f7ff; }
         [data-theme="light"] #page-home .hero-section p { color: #c4cde4; }
+        .sidebar button.nav-link-custom[data-page] {
+            width: calc(100% - 20px);
+            min-height: 44px;
+            margin: 2px 10px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding-inline: 12px;
+        }
+        .sidebar button.nav-link-custom[data-page]:is(.active, :hover, :focus-visible) {
+            border-color: color-mix(in srgb, var(--card-accent, #a9b8ff) 42%, transparent);
+            background: linear-gradient(110deg, color-mix(in srgb, var(--card-accent, #a9b8ff) 22%, #17213a), #17213a);
+            color: #f2f5ff;
+        }
+        .sidebar button.nav-link-custom[data-page] > .icon { color: var(--card-accent, #a9b8ff); }
+        [data-page="courses"], #page-grade { --card-accent: #83edcc; }
+        [data-page="favorites"], [data-page="mistakes"], #page-mistakes { --card-accent: #ffa5be; }
+        [data-page="camp"], #page-camp { --card-accent: #8dd9ff; }
+        [data-page="grade"] { --card-accent: #83edcc; }
+        [data-page="notes"], #page-notes { --card-accent: #ffdc91; }
+
+        :is(.catalog-card, #page-camp .camp-form, #page-grade .panel, #page-notes .study-plan-card,
+            #page-mistakes .mistake-item, #page-quiz #questionCard, #page-quiz .result-panel,
+            .course-exam-table tbody tr) {
+            border: 1px solid color-mix(in srgb, var(--card-accent, #a9b8ff) 34%, transparent);
+            border-radius: 14px;
+            background: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--card-accent, #a9b8ff) 24%, #17213a), #17213a 75%);
+        }
+        :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
+            gap: 12px;
+            margin: 0;
+        }
+        :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) > * {
+            width: 100%;
+            max-width: none;
+            min-width: 0;
+            padding-inline: 0;
+            margin-top: 0;
+        }
+        :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) > .col-12 { grid-column: 1 / -1; }
+        .catalog-card {
+            width: 100%;
+            min-width: 0;
+            border-top-width: 2px;
+            animation-delay: 0s !important;
+        }
+        .catalog-card .card-top-stripe { display: none; }
+        .catalog-card .card-body-custom {
+            align-items: flex-start !important;
+            justify-content: flex-start !important;
+            gap: 5px;
+            padding: 11px 12px;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+        .catalog-card .catalog-icon {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+            font-size: 17px !important;
+        }
+        .catalog-card .card-body-custom > div { margin-bottom: 0 !important; }
+        .catalog-card .catalog-meta { color: #b6c6df !important; }
+        .catalog-card .catalog-footer {
+            justify-content: flex-start !important;
+            margin-top: auto;
+            padding-top: 5px;
+        }
+        .catalog-card:is(:hover, :focus-within) { border-color: var(--card-accent, #a9b8ff); }
+        .catalog-card:focus-visible { outline: 2px solid var(--card-accent, #a9b8ff); outline-offset: 2px; }
+
+        .course-exam-table { overflow: visible; }
+        .course-exam-table thead { display: none; }
+        .course-exam-table table { display: block; }
+        .course-exam-table tbody, #notebookList, #mistakesList {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+            gap: 12px;
+        }
+        .course-exam-table tbody tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: end;
+            min-width: 0;
+            gap: 10px;
+            padding: 12px;
+        }
+        .course-exam-table .table-custom td { padding: 0; border: 0; }
+        .course-exam-table td:first-child { grid-column: 1 / -1; }
+        .course-exam-actions .btn-primary-custom { min-height: 44px; white-space: nowrap; }
+
+        #page-camp .camp-form { max-width: 720px; }
+        #page-grade .calculator { max-width: 920px; }
+        :is(#page-camp .camp-form, #page-grade .panel, #page-notes .study-plan-card, #page-mistakes .mistake-item) {
+            min-width: 0;
+            padding: clamp(12px, 2vw, 20px);
+            overflow-wrap: anywhere;
+        }
+        #notebookList .study-plan-card { margin-bottom: 0 !important; }
+        #mistakesList .mistake-item { margin: 0; }
+        #page-mistakes .mistakes-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        #page-quiz #questionCard { padding: clamp(12px, 2.4vw, 24px); }
+        #page-quiz .quiz-option:not(.quiz-correct):not(.quiz-wrong):not(.quiz-highlight) { border-color: #526488; }
+        @media (max-width: 767px) {
+            :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .catalog-card .card-body-custom { padding: 8px; }
+        }
+        @media (max-width: 340px) {
+            :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -1576,7 +1687,7 @@
                 <h2 style="font-size:22px;font-weight:900;margin:0" id="detailCourseTitle">Ders Ad&#305;</h2>
             </div>
 
-            <div class="course-exam-table" tabindex="0" role="region" aria-label="Ders sınavları" style="background:var(--dark2);border:1px solid var(--border);border-radius:16px">
+            <div class="course-exam-table" tabindex="0" role="region" aria-label="Ders sınavları">
                 <table style="width:100%;text-align:left;border-collapse:collapse" class="table-custom" role="table" aria-label="Ders sınavları">
                     <thead>
                         <tr style="background:rgba(255,255,255,0.02)">
@@ -1694,8 +1805,7 @@
                         </div>
                     </div>
                 </div>
-                <div style="background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:28px;position:relative"
-                    id="questionCard">
+                <div id="questionCard" style="position:relative">
                     <p style="font-size:15px;font-weight:600;line-height:1.7;margin-bottom:20px" id="questionText"></p>
                     <p id="questionFrequency" class="small" hidden></p>
                     <div id="optionsContainer"></div>
@@ -1794,7 +1904,7 @@
         </div>
 
         <div class="page" id="page-mistakes">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+            <div class="mistakes-heading">
                 <div>
                     <h2 style="font-size:22px;font-weight:900;margin-bottom:4px">Hatal&#305; Sorular</h2>
                     <p style="color:var(--text-muted);font-size:14px">Yanl&#305;&#351; yapt&#305;&#287;&#305;n sorular&#305; burada tekrar &ccedil;&ouml;z</p>
@@ -2414,17 +2524,17 @@
 
                     return `
                         <div class="col-6 col-md-3">
-                            <div class="card-custom" onclick="showCourseExams(decodeURIComponent('${encodedName}'))" style="cursor:pointer;animation-delay:${index * 0.05}s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+                            <div class="card-custom catalog-card" onclick="showCourseExams(decodeURIComponent('${encodedName}'))" style="--card-accent:${color};cursor:pointer;animation-delay:${index * 0.05}s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
                                 <div class="card-top-stripe" style="background:linear-gradient(90deg,${color},${color}88)"></div>
                                 <div class="card-body-custom" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;">
                                     <div style="display:flex;justify-content:flex-end;width:100%;margin-bottom:8px">
                                         ${getFavoriteButtonMarkup({ active: true, compact: true, onclick: `event.stopPropagation();toggleCourseFavorite(decodeURIComponent('${encodedName}'))` })}
                                     </div>
-                                    <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg, ${color}44, ${color}11);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;box-shadow:inset 0 0 0 1px ${color}33, 0 8px 16px ${color}11">${getIcon(index)}</div>
+                                    <div class="catalog-icon" style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg, ${color}44, ${color}11);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;box-shadow:inset 0 0 0 1px ${color}33, 0 8px 16px ${color}11">${getIcon(index)}</div>
                                     <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;color:var(--text-muted);padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:6px;border:1px solid rgba(255,255,255,0.03)">${escapeHtml(semLabel)}</div>
                                     <div title="${escapeHtml(item.name)}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;">${escapeHtml(item.name)}</div>
-                                    <div title="${escapeHtml(courseInfo)}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${escapeHtml(courseInfo)}</div>
-                                    <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
+                                    <div class="catalog-meta" title="${escapeHtml(courseInfo)}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${escapeHtml(courseInfo)}</div>
+                                    <div class="catalog-footer" style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                         <span style="font-size:10px;font-weight:800;padding:4px 10px;border-radius:10px;background:${color}33;color:${color}ee;border:1px solid ${color}44;box-shadow:0 2px 8px ${color}11">${Number(item.examCount || 0)} Sinav Acik -></span>
                                     </div>
                                 </div>
@@ -2457,15 +2567,15 @@
 
                 return `
                     <div class="col-6 col-md-3" style="display:flex">
-                        <div class="card-custom" data-exam-id="${item.id}" role="button" tabindex="0" onclick="startExamQuiz('${item.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();startExamQuiz('${item.id}')}" style="animation-delay:${index * 0.03}s;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;touch-action:pan-y;">
+                        <div class="card-custom catalog-card" data-exam-id="${item.id}" role="button" tabindex="0" onclick="startExamQuiz('${item.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();startExamQuiz('${item.id}')}" style="--card-accent:${tc.color};animation-delay:${index * 0.03}s;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;touch-action:pan-y;">
                             <div class="card-body-custom" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;">
                                 <div style="display:flex;justify-content:flex-end;width:100%;margin-bottom:8px">
                                     ${getFavoriteButtonMarkup({ active: true, compact: true, onclick: `event.stopPropagation();toggleExamFavorite('${item.id}')` })}
                                 </div>
-                                <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg, ${bc}44, ${bc}11);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;box-shadow:inset 0 0 0 1px ${bc}33">${icon}</div>
-                                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(item.course_name || 'Sinav')}</div>
+                                <div class="catalog-icon" style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg, ${bc}44, ${bc}11);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;box-shadow:inset 0 0 0 1px ${bc}33">${icon}</div>
+                                <div class="catalog-meta" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(item.course_name || 'Sinav')}</div>
                                 <div style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:16px">${escapeHtml(title)}</div>
-                                <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
+                                <div class="catalog-footer" style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                     <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:${tc.bg};color:${tc.color};box-shadow:0 2px 8px ${tc.bg}">${escapeHtml(typeLabel)}</span>
                                     <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.08);color:var(--text-muted);border:1px solid rgba(255,255,255,0.05)">${item.question_count} Soru</span>
                                 </div>
@@ -3447,16 +3557,16 @@
                 const { title, year } = formatExamCardHeading(e, typeLabel);
 
                 return `<div class="col-6 col-md-3" style="display:flex">
-                    <div class="card-custom" data-exam-id="${e.id}" role="button" tabindex="0" onclick="startExamQuiz('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();startExamQuiz('${e.id}')}" style="animation-delay:${i * 0.03}s;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;touch-action:pan-y;">
+                    <div class="card-custom catalog-card" data-exam-id="${e.id}" role="button" tabindex="0" onclick="startExamQuiz('${e.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();startExamQuiz('${e.id}')}" style="--card-accent:${tc.color};animation-delay:${i * 0.03}s;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;touch-action:pan-y;">
                         <div class="card-body-custom" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;">
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;width:100%;margin-bottom:8px">
                                 <span style="font-size:10px;font-weight:700;color:var(--text-muted);text-align:left;overflow-wrap:anywhere">${year ? escapeHtml(year) : 'Yıl belirtilmemiş'}</span>
                                 ${getFavoriteButtonMarkup({ active: isExamFavorite(e.id), compact: true, onclick: `event.stopPropagation();toggleExamFavorite('${e.id}')` })}
                             </div>
-                            <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg, ${bc}44, ${bc}11);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;box-shadow:inset 0 0 0 1px ${bc}33">${icon}</div>
-                            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${e.course_name}</div>
+                            <div class="catalog-icon" style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg, ${bc}44, ${bc}11);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;box-shadow:inset 0 0 0 1px ${bc}33">${icon}</div>
+                            <div class="catalog-meta" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${e.course_name}</div>
                             <div title="${escapeHtml(title)}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:16px;overflow-wrap:anywhere">${escapeHtml(title)}</div>
-                            <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
+                            <div class="catalog-footer" style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                 <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:${tc.bg};color:${tc.color};box-shadow:0 2px 8px ${tc.bg}">${typeLabel}</span>
                                 <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.08);color:var(--text-muted);border:1px solid rgba(255,255,255,0.05)">${Number(e.question_count)>0 ? e.question_count+' Soru' : 'Sorular hazırlanıyor'}</span>
                             </div>
@@ -3669,17 +3779,17 @@
 
                 return `
                     <div class="col-6 col-md-3">
-                        <div class="card-custom" onclick="showCourseExams('${c.name.replace(/'/g, "\\'")}')" style="cursor:pointer;animation-delay:${i * 0.05}s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+                        <div class="card-custom catalog-card" onclick="showCourseExams('${c.name.replace(/'/g, "\\'")}')" style="--card-accent:${color};cursor:pointer;animation-delay:${i * 0.05}s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
                             <div class="card-top-stripe" style="background:linear-gradient(90deg,${color},${color}88)"></div>
                             <div class="card-body-custom" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;">
                                 <div style="display:flex;justify-content:flex-end;width:100%;margin-bottom:8px">
                                     ${getFavoriteButtonMarkup({ active: isCourseFavorite(c.name), compact: true, onclick: `event.stopPropagation();toggleCourseFavorite(decodeURIComponent('${encodeURIComponent(c.name)}'))` })}
                                 </div>
-                                <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg, ${color}44, ${color}11);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;box-shadow:inset 0 0 0 1px ${color}33, 0 8px 16px ${color}11">${getIcon(i)}</div>
+                                <div class="catalog-icon" style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg, ${color}44, ${color}11);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;box-shadow:inset 0 0 0 1px ${color}33, 0 8px 16px ${color}11">${getIcon(i)}</div>
                                 <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;color:var(--text-muted);padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:6px;border:1px solid rgba(255,255,255,0.03)">${semLabel}</div>
                                 <div title="${c.name}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;">${c.name}</div>
-                                <div title="${courseInfo}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${courseInfo}</div>
-                                <div style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
+                                <div class="catalog-meta" title="${courseInfo}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${courseInfo}</div>
+                                <div class="catalog-footer" style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                     <span style="font-size:10px;font-weight:800;padding:4px 10px;border-radius:10px;background:${color}33;color:${color}ee;border:1px solid ${color}44;box-shadow:0 2px 8px ${color}11">${examCount} Sinav Acik -></span>
                                 </div>
                             </div>
@@ -3723,7 +3833,7 @@
                 const tc = typeColors[typeName] || typeColors[typeLabel] || typeColors['Vize'] || { bg: 'rgba(67,97,238,0.15)', color: '#4361ee' };
 
                 return `
-                    <tr role="row">
+                    <tr role="row" style="--card-accent:${tc.color}">
                         <td role="cell">
                             <div style="font-weight:800;color:#fff">${title}</div>
                             <div style="font-size:12px;color:var(--text-dim);margin-top:4px">${e.question_count} Soru</div>
