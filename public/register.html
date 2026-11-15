@@ -354,50 +354,41 @@
             gap: 12px;
         }
 
-        .school-card {
+        :root .school-card {
+            --button-accent: #a9b8ff;
             display: flex;
             align-items: center;
-            gap: 16px;
-            padding: 16px 20px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
+            gap: 14px;
+            min-height: 76px;
+            padding: 12px 14px;
+            border-radius: 14px !important;
+            font: inherit;
+            text-align: left;
             cursor: pointer;
-            transition: all 0.2s;
         }
 
-        .school-card:hover {
-            border-color: rgba(67, 97, 238, 0.3);
-            background: rgba(67, 97, 238, 0.05);
-        }
-
-        .school-card.selected {
-            border-color: #4361ee;
-            background: rgba(67, 97, 238, 0.08);
-            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
-        }
+        :root .school-card[data-school="ANADOLU_AOF" i] { --button-accent: #8dd9ff; }
+        :root .school-card[data-school="ANKUZEF" i] { --button-accent: #83edcc; }
+        :root .school-card[data-school="ATATURK_AOF" i] { --button-accent: #ffdc91; }
 
         .school-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 22px;
             flex-shrink: 0;
+            background: color-mix(in srgb, var(--button-accent) 30%, #17213a);
         }
 
-        .school-info h4 {
-            font-size: 15px;
-            font-weight: 700;
+        .school-card[aria-pressed="true"] .school-icon {
+            background: rgba(23, 33, 58, .18);
         }
 
-        .school-info p {
-            font-size: 12px;
-            color: #a0abc0;
-            margin-top: 2px;
-        }
+        .school-info { min-width: 0; overflow-wrap: anywhere; }
+        .school-name { display: block; font-size: 15px; font-weight: 750; }
+        .school-departments { display: block; font-size: 12px; margin-top: 2px; }
 
         .dept-search {
             width: 100%;
@@ -1123,8 +1114,6 @@
         let selectedDeptIdx = null;
         let currentStep = 1;
 
-        const schoolIcons = {};
-
         async function loadSchools() {
             try {
                 const res = await fetch('/api/data/schools');
@@ -1141,19 +1130,23 @@
             grid.innerHTML = '';
             if (!schoolsData || Object.keys(schoolsData).length === 0) { return; }
             for (const [key, school] of Object.entries(schoolsData)) {
-                const si = schoolIcons[key] || { icon: '🏫', bg: 'linear-gradient(135deg,#666,#999)' };
-                const card = document.createElement('div');
+                const card = document.createElement('button');
+                card.type = 'button';
                 card.className = 'school-card';
+                card.dataset.school = key;
+                card.setAttribute('aria-pressed', String(selectedSchool === key));
                 card.innerHTML = `
-                    <div class="school-icon" style="background:${si.bg};color:#fff">${si.icon}</div>
-                    <div class="school-info">
-                        <h4>${school.name}</h4>
-                        <p>${school.departments.length} bölüm</p>
-                    </div>
+                    <span class="school-icon" aria-hidden="true">🏫</span>
+                    <span class="school-info">
+                        <span class="school-name"></span>
+                        <span class="school-departments"></span>
+                    </span>
                 `;
+                card.querySelector('.school-name').textContent = school.name;
+                card.querySelector('.school-departments').textContent = `${school.departments.length} bölüm`;
                 card.addEventListener('click', () => {
-                    document.querySelectorAll('.school-card').forEach(c => c.classList.remove('selected'));
-                    card.classList.add('selected');
+                    grid.querySelector('.school-card[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+                    card.setAttribute('aria-pressed', 'true');
                     selectedSchool = key;
                     document.getElementById('next1').disabled = false;
                 });
