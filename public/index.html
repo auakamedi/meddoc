@@ -1341,7 +1341,7 @@
         [data-page="notes"], #page-notes { --card-accent: #ffdc91; }
 
         :is(.catalog-card, #page-camp .camp-form, #page-grade .panel, #page-notes .study-plan-card,
-            #page-mistakes .mistake-item, #page-quiz #questionCard, #page-quiz .result-panel,
+            #page-mistakes .mistake-item,
             .course-exam-table tbody tr) {
             border: 1px solid color-mix(in srgb, var(--card-accent, #a9b8ff) 34%, transparent);
             border-radius: 14px;
@@ -1422,14 +1422,47 @@
         #notebookList .study-plan-card { margin-bottom: 0 !important; }
         #mistakesList .mistake-item { margin: 0; }
         #page-mistakes .mistakes-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
-        #page-quiz #questionCard { padding: clamp(12px, 2.4vw, 24px); }
-        #page-quiz .quiz-option:not(.quiz-correct):not(.quiz-wrong):not(.quiz-highlight) { border-color: #526488; }
         @media (max-width: 767px) {
             :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
             .catalog-card .card-body-custom { padding: 8px; }
         }
         @media (max-width: 340px) {
             :is(#coursesCardsGrid, #examCardsGrid, #favoritesGrid) { grid-template-columns: minmax(0, 1fr); }
+        }
+        :is(#courseTermFilters, #examTypeFilters) {
+            gap: 8px;
+        }
+        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill) {
+            --filter-accent: #a9b8ff;
+            min-height: 44px;
+            padding: 8px 14px;
+            border: 1px solid color-mix(in srgb, var(--filter-accent) 32%, transparent);
+            border-radius: 11px;
+            background: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--filter-accent) 20%, #17213a), #17213a 80%);
+            color: #e0e7ff;
+            box-shadow: none;
+        }
+        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):nth-child(4n+2) { --filter-accent: #8dd9ff; }
+        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):nth-child(4n+3) { --filter-accent: #ffdc91; }
+        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):nth-child(4n+4) { --filter-accent: #83edcc; }
+        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill):is(:hover, :focus-visible, .active) {
+            border-color: var(--filter-accent);
+        }
+        :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill).active {
+            background: var(--filter-accent);
+            color: #141b30;
+        }
+        #examCourseFilter {
+            min-height: 44px;
+            border-color: #526488;
+            border-radius: 11px;
+            background-color: #17213a;
+        }
+        @media (max-width: 767px) {
+            :is(#courseTermFilters .tab-pill, #examTypeFilters .cat-pill) {
+                flex: 0 1 auto;
+                padding-inline: 10px;
+            }
         }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
@@ -1805,7 +1838,8 @@
                         </div>
                     </div>
                 </div>
-                <div id="questionCard" style="position:relative">
+                <div style="background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:28px;position:relative"
+                    id="questionCard">
                     <p style="font-size:15px;font-weight:600;line-height:1.7;margin-bottom:20px" id="questionText"></p>
                     <p id="questionFrequency" class="small" hidden></p>
                     <div id="optionsContainer"></div>
