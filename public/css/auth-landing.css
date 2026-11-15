@@ -1,17 +1,27 @@
-.auth-layout { display: contents; }
-.auth-layout, .auth-landing {
+.auth-layout {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    position: relative;
+    isolation: isolate;
     --auth-sky:
         radial-gradient(ellipse at 84% 16%, #383271 0%, transparent 54%),
         radial-gradient(ellipse at 10% 95%, #12454c 0%, transparent 52%),
         #11172d;
+    background: var(--auth-sky);
 }
 .auth-landing {
     color: #f5f3ff;
-    isolation: isolate;
-    background: var(--auth-sky);
+    position: static;
+    isolation: auto;
+    overflow: visible;
+    background: transparent;
     padding: clamp(30px, 5vw, 82px);
 }
-.auth-landing::before {
+.auth-layout::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
     inset: 0;
     width: auto;
     height: auto;
@@ -21,11 +31,13 @@
     background-size: 23px 23px;
     mask-image: linear-gradient(145deg, #000, transparent 80%);
 }
-.auth-landing::after { display: none; }
+.auth-landing::before, .auth-landing::after { display: none; }
 .auth-space { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 .auth-landing-inner { width: min(100%, 640px); margin: auto; }
 .auth-landing .brand-logo { display: flex; align-items: center; gap: 12px; margin: 0 0 clamp(24px, 5vh, 52px); }
 .auth-landing .auth-landing-brand { font-size: clamp(15px, 2vw, 22px); margin: 0; color: #eef0ff; font-weight: 800; }
+.auth-landing .auth-landing-brand span { color: inherit; }
+.login-right#auth-form, .reg-right#auth-form { background: transparent; border-left: 0; }
 .auth-landing .brand-logo .logo-icon { width: 42px; height: 42px; border-radius: 12px; flex: 0 0 42px; }
 .auth-landing .logo-icon img { display: block; width: 100%; height: 100%; border-radius: inherit; }
 .auth-landing-title {
@@ -47,7 +59,7 @@
 }
 .auth-type-word { white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
-    .auth-type-letter { animation: auth-letter 1ms step-end var(--type-delay) both; }
+    .auth-type-letter { animation: auth-letter 80ms step-start var(--type-delay) both; }
 }
 @keyframes auth-letter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -60,9 +72,6 @@
     .auth-layout {
         display: block;
         flex: 1 0 auto;
-        position: relative;
-        isolation: isolate;
-        background: var(--auth-sky);
     }
     body .auth-landing {
         display: block;

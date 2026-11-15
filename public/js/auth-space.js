@@ -70,7 +70,7 @@ for (const canvas of document.querySelectorAll('.auth-space')) {
     }
 
     function resize() {
-        const bounds = mobile.matches ? layout : panel;
+        const bounds = layout;
         width = bounds.clientWidth;
         height = bounds.clientHeight;
         const scale = Math.min(devicePixelRatio || 1, 1.5);
@@ -81,20 +81,19 @@ for (const canvas of document.querySelectorAll('.auth-space')) {
     }
 
     const observer = new ResizeObserver(resize);
-    observer.observe(panel);
     observer.observe(layout);
     mobile.addEventListener('change', resize);
     function updateScroll() { scrollPosition = Math.max(0, window.scrollY); }
     window.addEventListener('scroll', updateScroll, { passive: true });
     updateScroll();
 
-    panel.addEventListener('pointermove', event => {
+    layout.addEventListener('pointermove', event => {
         if (event.pointerType !== 'mouse' || motion.matches) return;
-        const bounds = panel.getBoundingClientRect();
+        const bounds = layout.getBoundingClientRect();
         targetX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 48;
         targetY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 34;
     });
-    panel.addEventListener('pointerleave', () => { targetX = targetY = 0; });
+    layout.addEventListener('pointerleave', () => { targetX = targetY = 0; });
     motion.addEventListener('change', syncMotion);
     document.addEventListener('visibilitychange', syncMotion);
     syncMotion();

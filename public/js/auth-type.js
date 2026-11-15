@@ -26,5 +26,10 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         accessible.className = 'auth-type-accessible';
         accessible.textContent = text;
         paragraph.replaceChildren(accessible, animated);
+        // Restore the original text after the reveal so it no longer depends on animation state.
+        const finish = () => { paragraph.textContent = text; };
+        const letters = animated.querySelectorAll('.auth-type-letter');
+        letters[letters.length - 1]?.addEventListener('animationend', finish, { once: true });
+        setTimeout(finish, 1250 + index * 16);
     }
 }
