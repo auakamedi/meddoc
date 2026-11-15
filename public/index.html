@@ -1210,6 +1210,51 @@
         @media (max-width: 420px) {
             .quiz-actions button { flex-direction: column; gap: 3px; min-height: 48px; font-size: 12px; }
         }
+        .study-quick-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .study-quick-item {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            border-radius: 14px;
+            border-color: color-mix(in srgb, var(--study-accent) 25%, transparent);
+            background: radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--study-accent) 24%, #17213a), #17213a 74%);
+            padding: clamp(10px, 1.3vw, 17px);
+            gap: 8px;
+        }
+        .study-action-icon {
+            flex-basis: 43px;
+            height: 43px;
+            font-size: 22px;
+        }
+        .study-action-title { font-size: clamp(14px, 1.4vw, 18px); }
+        .study-quick-item p { font-size: 12px; }
+        .study-action-button {
+            width: auto;
+            align-self: flex-start;
+            min-height: 44px;
+            gap: 4px;
+            padding: 6px 12px;
+            background: var(--study-accent);
+            color: #141b30;
+            box-shadow: none;
+        }
+        .study-action-button:hover { filter: brightness(1.09); }
+        .study-action-button:disabled { opacity: .56; }
+        @media (max-width: 1100px) {
+            .study-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 480px) {
+            .study-quick-grid { gap: 8px; }
+            .study-action-icon { flex-basis: 30px; height: 30px; font-size: 16px; }
+            .study-action-button { padding-inline: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .study-quick-item, .study-action-button { transition: none; }
+            .study-quick-item:hover, .study-action-button:hover { transform: none; }
+        }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -2448,7 +2493,7 @@
                         </div>
                         <h4 class="study-action-title">${escapeHtml(item.title || 'Çalışma')}</h4>
                         <p>${escapeHtml(item.description || '')}</p>
-                        <button type="button" class="btn-primary-custom study-action-button" ${item.count === 0 ? 'disabled' : ''} onclick="startReviewScenario('${key}')">${escapeHtml(item.cta || 'Başla')}</button>
+                        <button type="button" class="btn-primary-custom study-action-button" aria-label="${escapeHtml(item.cta || item.title || 'Başla')}" ${item.count === 0 ? 'disabled' : ''} onclick="startReviewScenario('${key}')"><i class="bi bi-play-fill" aria-hidden="true"></i><span>Başla</span></button>
                     </article>
                 `;
             }).join('');
