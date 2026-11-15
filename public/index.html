@@ -1255,6 +1255,71 @@
             .study-quick-item, .study-action-button { transition: none; }
             .study-quick-item:hover, .study-action-button:hover { transform: none; }
         }
+        #page-home {
+            --home-card-base: #17213a;
+            --home-accent: #a9b8ff;
+            --home-teal: #83edcc;
+            --home-amber: #ffdc91;
+            --home-blue: #8dd9ff;
+        }
+        #page-home #examCountdown,
+        #page-home .hero-stats .stat-box,
+        #page-home .progress-tracking .info-ribbon {
+            border: 1px solid color-mix(in srgb, var(--home-accent) 25%, transparent);
+            border-radius: 14px;
+            background: radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--home-accent) 23%, var(--home-card-base)), var(--home-card-base) 76%);
+            box-shadow: none;
+            color: #eef1ff;
+        }
+        #page-home #examCountdown { --home-accent: var(--home-amber); padding: 14px 16px; }
+        #examCountdown[hidden] { display: none; }
+        #examCountdown .study-plan-content { display: flex; align-items: center; gap: 12px; }
+        #examCountdown h3 { font-size: 16px; margin: 0 0 3px; }
+        #examCountdown p { color: #c4cde4; }
+        .home-countdown-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 40px;
+            height: 40px;
+            border: 1px solid #ffdc9150;
+            border-radius: 11px;
+            color: var(--home-accent);
+            background: #ffdc911a;
+        }
+        #page-home .hero-section {
+            padding: clamp(14px, 2vw, 24px);
+            border-radius: 16px;
+            background: linear-gradient(125deg, #192342, #142039);
+            margin-bottom: 20px;
+        }
+        #page-home .hero-section::after { pointer-events: none; }
+        #page-home .hero-section h1 { margin-bottom: 6px; }
+        #page-home .hero-section p { margin-bottom: 14px; }
+        #page-home .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        #page-home .hero-stats .stat-box { padding: 12px 8px; height: 100%; min-height: 66px; }
+        .hero-stats > :nth-child(2), .progress-tracking-main > :nth-child(2) { --home-accent: var(--home-blue); }
+        .hero-stats > :nth-child(3), .progress-tracking-terms > :first-child { --home-accent: var(--home-amber); }
+        .hero-stats > :nth-child(4), .progress-tracking-main > :nth-child(3),
+        .progress-tracking-terms > :last-child { --home-accent: var(--home-teal); }
+        #page-home .hero-stats .num { color: var(--home-accent); background: none; -webkit-text-fill-color: currentColor; font-size: clamp(19px, 2vw, 29px); }
+        #page-home .hero-stats .lbl,
+        #page-home .progress-tracking .info-ribbon [style*="var(--text-dim)"] { color: #c4cde4 !important; }
+        #page-home .progress-tracking { padding: 0; border: none; background: none; }
+        #page-home .progress-tracking .row { gap: 10px; }
+        #page-home .progress-tracking-main { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        #page-home .progress-tracking-terms { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px; }
+        #page-home .progress-tracking-wide { grid-column: span 2; }
+        #page-home .progress-tracking .info-ribbon { height: 100%; min-height: 76px; padding: 12px; }
+        #page-home .progress-tracking-value { color: var(--home-accent) !important; font-size: clamp(20px, 3vw, 32px); }
+        #page-home .progress-tracking .prog-bar-fill { background: var(--home-accent); animation: none; box-shadow: none; }
+        @media (max-width: 768px) {
+            #page-home .hero-stats,
+            #page-home .progress-tracking-main,
+            #page-home .progress-tracking-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #page-home .progress-tracking-terms > .progress-tracking-wide { grid-column: span 1; }
+        }
+        [data-theme="light"] #page-home .hero-section h1 { -webkit-text-fill-color: #f5f7ff; }
+        [data-theme="light"] #page-home .hero-section p { color: #c4cde4; }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -1343,8 +1408,9 @@
         <div class="page active" id="page-home">
             <section id="examCountdown" class="study-plan-card mb-3" hidden>
                 <div class="study-plan-content">
-                    <h3 id="examCountdownTitle"></h3>
-                    <p id="examCountdownDates"></p>
+                    <span class="home-countdown-icon" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>
+                    <div><h3 id="examCountdownTitle"></h3>
+                    <p id="examCountdownDates"></p></div>
                 </div>
             </section>
             <!-- Hero Section -->
