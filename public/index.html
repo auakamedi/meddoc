@@ -1211,6 +1211,8 @@
             .quiz-actions button { flex-direction: column; gap: 3px; min-height: 48px; font-size: 12px; }
         }
     </style>
+    <link rel="stylesheet" href="/css/pwa-install.css">
+    <script defer src="/js/pwa-install.js"></script>
 </head>
 
 <body>
@@ -4456,13 +4458,6 @@
         });
         document.getElementById('questionCampForm').addEventListener('submit', startQuestionCamp);
         init();
-    </script>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).catch(() => {});
-            });
-        }
     </script>
     <script type="module" src="/js/grade-calculator.js?v=2"></script>
 </body>
