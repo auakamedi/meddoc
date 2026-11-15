@@ -110,16 +110,3 @@
 @media (max-width: 900px) {
     .login-right .auth-form-panel { margin-top: 0; }
 }
-
-@media (width > 900px) {
-    .auth-layout > #auth-form:is(.login-right, .reg-right) {
-        align-self: stretch;
-        border-inline: var(--auth-frame);
-        background: rgba(12, 18, 38, .24);
-    }
-    .auth-form-panel {
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-    }
-}
