@@ -1,0 +1,86 @@
+.auth-layout { display: contents; }
+.auth-layout, .auth-landing {
+    --auth-sky:
+        radial-gradient(ellipse at 84% 16%, #383271 0%, transparent 54%),
+        radial-gradient(ellipse at 10% 95%, #12454c 0%, transparent 52%),
+        #11172d;
+}
+.auth-landing {
+    color: #f5f3ff;
+    isolation: isolate;
+    background: var(--auth-sky);
+    padding: clamp(30px, 5vw, 82px);
+}
+.auth-landing::before {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    z-index: -1;
+    background-image: radial-gradient(#bdcaff13 1px, transparent 1px);
+    background-size: 23px 23px;
+    mask-image: linear-gradient(145deg, #000, transparent 80%);
+}
+.auth-landing::after { display: none; }
+.auth-space { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.auth-landing-inner { width: min(100%, 640px); margin: auto; }
+.auth-landing .brand-logo { display: flex; align-items: center; gap: 12px; margin: 0 0 clamp(24px, 5vh, 52px); }
+.auth-landing .auth-landing-brand { font-size: clamp(15px, 2vw, 22px); margin: 0; color: #eef0ff; font-weight: 800; }
+.auth-landing .brand-logo .logo-icon { width: 42px; height: 42px; border-radius: 12px; flex: 0 0 42px; }
+.auth-landing .logo-icon img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.auth-landing-title {
+    margin: 0 0 15px;
+    font: 750 clamp(34px, 4.3vw, 66px)/1.07 system-ui, sans-serif;
+    letter-spacing: -.05em;
+    text-wrap: balance;
+}
+.auth-landing-accent { display: block; color: #aef3df; font-weight: inherit; }
+.auth-landing-type { display: inline-block; position: relative; }
+.auth-landing-copy { max-width: 53ch; color: #c7d1ed; line-height: 1.65; margin: 0 0 18px; }
+.auth-type-accessible {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.auth-type-word { white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+    .auth-type-letter { animation: auth-letter 1ms step-end var(--type-delay) both; }
+}
+@keyframes auth-letter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+    .auth-landing-type { animation: landing-type 850ms steps(16, end) 150ms both; }
+    .auth-landing-accent::after { content: ''; display: inline-block; height: .82em; width: 2px; margin-left: 5px; background: currentColor; animation: landing-caret 850ms step-end 3 forwards; }
+}
+@keyframes landing-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes landing-caret { 50%, 100% { opacity: 0; } }
+@media (max-width: 900px) {
+    .auth-layout {
+        display: block;
+        flex: 1 0 auto;
+        position: relative;
+        isolation: isolate;
+        background: var(--auth-sky);
+    }
+    body .auth-landing {
+        display: block;
+        position: static;
+        isolation: auto;
+        overflow: visible;
+        width: 100%;
+        min-height: 0;
+        background: transparent;
+        padding: 24px clamp(18px, 5vw, 48px) 18px;
+    }
+    .auth-landing .brand-logo { margin-bottom: 24px; }
+    .auth-landing-title { font-size: clamp(27px, 6.5vw, 45px); line-height: 1.12; margin-bottom: 12px; }
+    .auth-landing-copy { max-width: 42ch; font-size: 14px; line-height: 1.6; margin-bottom: 6px; }
+    body .login-right, body .reg-right {
+        min-height: 0;
+        background: transparent;
+        border-left: 0;
+    }
+    .auth-top-spacer { display: none; }
+}
