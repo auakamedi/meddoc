@@ -279,7 +279,7 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(publicDir, 'index.html'));
 });
 
-app.get('/favicon.ico', (req, res) => redirectBrandingIcon(req, res));
+app.get('/favicon.ico', (req, res) => redirectBrandingIcon(req, res, { fallbackPath: 'icons/icon-192x192.png' }));
 app.get('/apple-touch-icon.png', (req, res) => redirectBrandingIcon(req, res));
 app.get('/admin.html', (req, res) => {
     res.redirect(301, '/admin');
