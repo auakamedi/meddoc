@@ -1435,6 +1435,77 @@
             border-radius: 11px;
             background-color: #17213a;
         }
+        #sidebar {
+            --sidebar-inset: 10px;
+            overscroll-behavior: contain;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        #sidebar .sidebar-brand { flex-shrink: 0; padding: 10px var(--sidebar-inset); }
+        #sidebar .sidebar-footer { flex-shrink: 0; padding: 7px var(--sidebar-inset); margin-top: auto; }
+        #sidebar :is(#schoolLabel, .user-details .meta) {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #sidebar .brand-text { min-width: 0; }
+        .sidebar-links {
+            display: grid;
+            gap: 3px;
+            margin-inline: var(--sidebar-inset);
+        }
+        #sidebar .nav-link-custom {
+            width: 100%;
+            margin: 0;
+            min-width: 0;
+            min-height: 44px;
+            padding: 5px 10px;
+        }
+        #sidebar .nav-section-title {
+            grid-column: 1 / -1;
+            padding: 5px 2px 2px;
+            color: var(--text-muted);
+        }
+        #sidebar :is(#sidebarPremiumCard, #sidebarPremiumBadge) {
+            width: calc(100% - 2 * var(--sidebar-inset));
+            min-height: 32px;
+            margin: 9px var(--sidebar-inset) 6px;
+            padding: 6px 8px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 18px;
+            flex-shrink: 0;
+        }
+        #sidebarPremiumBadge {
+            border: 1px solid rgba(6, 214, 160, .25);
+            border-radius: 11px;
+            background: rgba(6, 214, 160, .12);
+            color: #83edcc;
+        }
+        @media (max-height: 790px) {
+            .sidebar-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #sidebar .nav-link-custom {
+                gap: 5px;
+                padding-inline: 6px;
+                font-size: 12px;
+                line-height: 1.2;
+            }
+            #sidebar .nav-link-custom > .icon { flex-basis: 16px; font-size: 14px; }
+            #sidebar .nav-badge { padding-inline: 4px; }
+            #sidebar .sidebar-brand .brand-icon { width: 32px; height: 32px; }
+        }
+        @media (max-height: 460px) {
+            .sidebar-links { gap: 2px; }
+            #sidebar .nav-link-custom { min-height: 34px; padding-block: 3px; }
+            #sidebar .sidebar-brand { padding-block: 4px; }
+            #sidebar .sidebar-footer { padding-block: 4px; }
+            #sidebar .nav-section-title { padding-block: 2px 0; }
+            #sidebar .user-avatar { width: 26px; height: 26px; }
+            #sidebar :is(#sidebarPremiumCard, #sidebarPremiumBadge) { margin-bottom: 3px; }
+        }
+        @media (max-width: 768px) {
+            body:has(#sidebar.open) { overflow: hidden; }
+        }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -1449,50 +1520,38 @@
             <div class="brand-icon"><img src="/icons/icon-192x192.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit"></div>
             <div class="brand-text">A&ccedil;&#305;k ve Uzaktan Akademi<small id="schoolLabel">Y&uuml;kleniyor...</small></div>
         </div>
-        <div class="nav-section-title">Platform</div>
-        <button type="button" class="nav-link-custom active" data-page="home" onclick="showPage('home');renderHomePage()"><i
-                class="bi bi-house icon"></i> Ana Sayfa</button>
-        <button type="button" class="nav-link-custom" data-page="courses" onclick="showPage('courses');refreshCourses()"><i
-                class="bi bi-book icon"></i> Dersler</button>
-        <button type="button" class="nav-link-custom" data-page="exams" onclick="showPage('exams')"><i
-                class="bi bi-pencil-square icon"></i> S&#305;navlar</button>
-        <button type="button" class="nav-link-custom" data-page="favorites" onclick="showPage('favorites')"><i
-                class="bi bi-heart icon"></i> Favoriler</button>
-        <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
-                class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
-        <button type="button" class="nav-link-custom" data-page="grade" onclick="showPage('grade')"><i class="bi bi-calculator icon" aria-hidden="true"></i> Geçme Notu Hesaplama</button>
-        <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text icon" aria-hidden="true"></i> Notlarım</button>
-        <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
-                class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
-                style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></button>
-        <button type="button" class="nav-link-custom" data-page="profile" onclick="showPage('profile')"><i class="bi bi-person icon"></i>
-            Profilim</button>
-        <button type="button" class="nav-link-custom" data-page="settings" onclick="showPage('settings')"><i class="bi bi-gear icon"></i>
-            Ayarlar</button>
-        <button type="button" class="nav-link-custom" data-page="feedback" onclick="showPage('feedback')"><i
-                class="bi bi-chat-dots icon"></i>
-            Geri Bildirim <span class="nav-badge" id="feedbackReplyBadge"
-                style="display:none;background:rgba(239,71,111,0.2);color:var(--danger);min-width:18px;padding:2px 6px;align-items:center;gap:4px"><i
-                    class="bi bi-bell-fill" style="font-size:10px"></i><span id="feedbackReplyBadgeCount">1</span></span></button>
-        <button type="button" class="nav-link-custom" onclick="logout()"><i
-                class="bi bi-box-arrow-left icon"></i> &Ccedil;&#305;k&#305;&#351; Yap</button>
-        <div style="flex:1"></div>
-        <div id="sidebarPremiumCard"
-            style="display:none;margin:0 16px 16px;background:linear-gradient(135deg,rgba(67,97,238,0.12),rgba(72,191,227,0.08));border:1px solid rgba(67,97,238,0.25);border-radius:14px;padding:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)">
-            <div
-                style="font-size:24px;margin-bottom:8px;filter:drop-shadow(0 0 8px rgba(0,198,255,0.6));display:flex;justify-content:center">
-                <i class="bi bi-gem" style="color:#00c6ff"></i>
-            </div>
-            <div
-                style="font-size:12px;font-weight:800;color:var(--text-bright);margin-bottom:12px;letter-spacing:0.5px">
-                PREMIUM'A GE&Ccedil;</div>
-            <button class="upgrade-btn-small" onclick="openUpgradeModal()"><i class="bi bi-stars"></i> Y&uuml;kselt</button>
-        </div>
-        <div id="sidebarPremiumBadge"
-            style="display:none;margin:0 16px 16px;background:linear-gradient(135deg,rgba(6,214,160,0.12),rgba(6,214,160,0.05));border:1px solid rgba(6,214,160,0.25);border-radius:14px;padding:12px;text-align:center">
-            <div style="font-size:13px;font-weight:800;color:#06d6a0"><i class="bi bi-patch-check-fill"></i> Premium &Uuml;ye
-            </div>
-        </div>
+        <nav class="sidebar-links" aria-label="Ana menü">
+            <div class="nav-section-title">Platform</div>
+            <button type="button" class="nav-link-custom active" data-page="home" onclick="showPage('home');renderHomePage()"><i
+                    class="bi bi-house icon"></i> Ana Sayfa</button>
+            <button type="button" class="nav-link-custom" data-page="courses" onclick="showPage('courses');refreshCourses()"><i
+                    class="bi bi-book icon"></i> Dersler</button>
+            <button type="button" class="nav-link-custom" data-page="exams" onclick="showPage('exams')"><i
+                    class="bi bi-pencil-square icon"></i> S&#305;navlar</button>
+            <button type="button" class="nav-link-custom" data-page="favorites" onclick="showPage('favorites')"><i
+                    class="bi bi-heart icon"></i> Favoriler</button>
+            <button type="button" class="nav-link-custom" data-page="camp" onclick="showPage('camp')"><i
+                    class="bi bi-robot icon" aria-hidden="true"></i> Soru Kampı</button>
+            <button type="button" class="nav-link-custom" data-page="grade" onclick="showPage('grade')"><i class="bi bi-calculator icon" aria-hidden="true"></i> Geçme Notu Hesaplama</button>
+            <button type="button" class="nav-link-custom" data-page="notes" onclick="showPage('notes')"><i class="bi bi-journal-text icon" aria-hidden="true"></i> Notlarım</button>
+            <button type="button" class="nav-link-custom" data-page="mistakes" onclick="showPage('mistakes');loadMistakes()"><i
+                    class="bi bi-x-circle icon"></i> Hatal&#305; Sorular <span class="nav-badge" id="mistakeCount"
+                    style="background:rgba(239,71,111,0.2);color:var(--danger)">0</span></button>
+            <div class="nav-section-title">Profilim</div>
+            <button type="button" class="nav-link-custom" data-page="profile" onclick="showPage('profile')"><i class="bi bi-person icon"></i>
+                Profilim</button>
+            <button type="button" class="nav-link-custom" data-page="settings" onclick="showPage('settings')"><i class="bi bi-gear icon"></i>
+                Ayarlar</button>
+            <button type="button" class="nav-link-custom" data-page="feedback" onclick="showPage('feedback')"><i
+                    class="bi bi-chat-dots icon"></i>
+                Geri Bildirim <span class="nav-badge" id="feedbackReplyBadge"
+                    style="display:none;background:rgba(239,71,111,0.2);color:var(--danger);min-width:18px;padding:2px 6px;align-items:center;gap:4px"><i
+                        class="bi bi-bell-fill" style="font-size:10px"></i><span id="feedbackReplyBadgeCount">1</span></span></button>
+            <button type="button" class="nav-link-custom" onclick="logout()"><i
+                    class="bi bi-box-arrow-left icon"></i> &Ccedil;&#305;k&#305;&#351; Yap</button>
+        </nav>
+        <button type="button" style="display:none" id="sidebarPremiumCard" class="upgrade-btn-small" onclick="openUpgradeModal()"><i class="bi bi-stars" aria-hidden="true"></i> Premium’a Geç</button>
+        <div id="sidebarPremiumBadge" style="display:none"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Premium Üye</div>
         <div class="sidebar-footer">
             <div class="user-info">
                 <div class="user-avatar" id="userAvatar">?</div>
