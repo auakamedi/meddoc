@@ -1,3 +1,4 @@
+const { accessEnd, gracePeriod } = require('../../services/premium-access');
 ﻿const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
@@ -372,8 +373,8 @@ router.get('/dashboard/metrics', async (req, res) => {
                 SELECT COUNT(*)::int AS count
                 FROM users u
                 JOIN (
-                    SELECT user_id FROM subscriptions
-                    WHERE end_date > NOW()
+                    SELECT s.user_id FROM subscriptions s
+                    WHERE (${accessEnd}) > NOW()
                       AND COALESCE(LOWER(status), 'active') = 'active'
 
                     UNION
@@ -385,7 +386,7 @@ router.get('/dashboard/metrics', async (req, res) => {
 
                     SELECT user_id FROM iyzico_memberships
                     WHERE mode = 'live' AND reference_code IS NOT NULL
-                      AND paid_until > NOW() AND access_revoked_at IS NULL
+                      AND paid_until + ${gracePeriod} > NOW() AND access_revoked_at IS NULL
                 ) premium_users ON premium_users.user_id = u.id
                 WHERE u.is_active
             `),
@@ -445,9 +446,9 @@ router.get('/users', async (req, res) => {
             LEFT JOIN departments dep ON dep.id = u.department_id
             LEFT JOIN LATERAL (
                 SELECT id
-                FROM subscriptions
-                WHERE user_id = u.id
-                  AND end_date > NOW()
+                FROM subscriptions s
+                WHERE s.user_id = u.id
+                  AND (${accessEnd}) > NOW()
                   AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
                 ORDER BY end_date DESC
                 LIMIT 1
@@ -459,7 +460,7 @@ router.get('/users', async (req, res) => {
                 LIMIT 1
             ) s_v2 ON true
             CROSS JOIN LATERAL (
-                SELECT COALESCE(bool_or(m.access_revoked_at IS NULL AND m.paid_until > NOW()), false) AS premium,
+                SELECT COALESCE(bool_or(m.access_revoked_at IS NULL AND m.paid_until + CASE WHEN m.mode = 'live' THEN ${gracePeriod} ELSE INTERVAL '0 hours' END > NOW()), false) AS premium,
                        COUNT(*) > 0 AS managed
                 FROM iyzico_memberships m
                 WHERE m.user_id = u.id AND ${managedIyzicoMembership}
@@ -789,7 +790,8 @@ router.get('/subscriptions', async (req, res) => {
                 UNION ALL
                 SELECT m.id, m.user_id, p.name,
                        CASE WHEN m.access_revoked_at IS NOT NULL THEN 'revoked'
-                            WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) = 'active'
+                            WHEN m.mode = 'live' AND m.paid_until <= NOW() AND m.paid_until + ${gracePeriod} > NOW() THEN 'active'
+                            WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) IN ('active','unpaid')
                             THEN 'expired' ELSE LOWER(m.provider_status) END,
                        COALESCE(m.paid_since, mirror.start_date), LEAST(m.paid_until, m.access_revoked_at),
                        m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL, 'iyzico'

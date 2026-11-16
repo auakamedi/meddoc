@@ -1,3 +1,4 @@
+const { accessEnd } = require('../../services/premium-access');
 const express = require('express');
 const router = express.Router();
 const { authMiddleware } = require('../../middleware/v2/auth');
@@ -30,9 +31,9 @@ router.get('/status', authMiddleware, async (req, res) => {
                     end_date AS expires_at,
                     status,
                     provider_subscription_id AS payment_provider_id
-                FROM subscriptions
-                WHERE user_id = $1
-                  AND end_date > NOW()
+                FROM subscriptions s
+                WHERE s.user_id = $1
+                  AND (${accessEnd}) > NOW()
                   AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
                 ORDER BY end_date DESC
                 LIMIT 1

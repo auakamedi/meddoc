@@ -1,3 +1,4 @@
+const { accessEnd } = require('../../services/premium-access');
 ﻿const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
@@ -1381,13 +1382,13 @@ router.get('/me', async (req, res) => {
         }
 // Subscription check (active and NOT expired)
         const subCheck = await query(`
-            SELECT s.id, s.provider, COALESCE(m.paid_since, s.start_date) AS start_date, s.end_date,
+            SELECT s.id, s.provider, COALESCE(m.paid_since, s.start_date) AS start_date, COALESCE(m.paid_until, s.end_date) AS end_date, ${accessEnd} AS access_end_date,
                    s.auto_renew, s.cancelled_at, s.customer_portal_url, s.update_payment_method_url
             FROM subscriptions s
             LEFT JOIN iyzico_memberships m ON s.provider = 'iyzico' AND m.mode = 'live'
                 AND m.user_id = s.user_id AND m.reference_code::text = s.provider_subscription_id
             WHERE s.user_id = $1
-              AND s.end_date > NOW()
+              AND (${accessEnd}) > NOW()
               AND COALESCE(LOWER(s.status), 'active') NOT IN ('expired', 'cancelled')
             ORDER BY s.end_date DESC
             LIMIT 1
@@ -1395,7 +1396,7 @@ router.get('/me', async (req, res) => {
         const activeSub = subCheck.rows[0] || await getSandboxPremium(user.id);
         const hasActiveSubscription = Boolean(activeSub);
         const recurring = await query(`
-            SELECT 1 FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
+            SELECT m.paid_until FROM iyzico_memberships m JOIN users u ON u.id = m.user_id
             WHERE m.user_id = $1 AND m.reference_code IS NOT NULL AND m.closed_at IS NULL
               AND (m.mode = 'live' OR ($2 = 'sandbox' AND m.mode = 'sandbox' AND u.role = 'admin' AND u.is_active))
         `, [user.id, getIyzicoConfig()?.mode || null]);
@@ -1422,7 +1423,7 @@ router.get('/me', async (req, res) => {
 
         const dailyQuiz = await dailyQuizStats(pool, user.id);
 
-        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, dailyQuiz, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_provider, subscription_manage_url, subscription_update_payment_url });
+        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, dailyQuiz, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_access_end_date: activeSub?.access_end_date || subscription_end_date, subscription_can_renew_now: (subscription_provider === 'iyzico' && subscription_days_remaining <= 3) || (!hasActiveSubscription && recurring.rows.some(row => row.paid_until && new Date(row.paid_until) <= new Date())), subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
         res.status(401).json({ error: 'Ge\u00e7ersiz token' });
@@ -1452,7 +1453,7 @@ router.post('/subscription/cancel', async (req, res) => {
             if (!await cancelMembership(decoded.id, membership.reference_code, membership.mode)) {
                 return res.status(404).json({error:'iyzico aboneliği bulunamadı.'});
             }
-            return res.json({success:true,message:'Otomatik yenileme durduruldu. Premium erişiminiz ödenen dönemin sonuna kadar devam edecek.'});
+            return res.json({success:true,message:'Otomatik yenileme durduruldu. Premium erişiminizin bitiş tarihini profilinizde görebilirsiniz.'});
         }
 
         const subResult = await query(`
@@ -1548,7 +1549,7 @@ router.post('/quiz/answer', async (req, res) => {
         await db.query('BEGIN');
         await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1::text, 905))', [decoded.id]);
         const active = await db.query(`
-            SELECT 1 FROM subscriptions WHERE user_id=$1 AND end_date>NOW()
+            SELECT 1 FROM subscriptions s WHERE s.user_id=$1 AND (${accessEnd})>NOW()
               AND COALESCE(lower(status),'active') NOT IN ('expired','cancelled') LIMIT 1
         `, [decoded.id]);
         const unlimited = Boolean(active.rowCount || await getSandboxPremium(decoded.id));
@@ -1608,8 +1609,8 @@ router.post('/quiz/answer', async (req, res) => {
 
 async function hasPremiumStudyAccess(userId) {
     const active = await query(`
-        SELECT 1 FROM subscriptions
-        WHERE user_id = $1 AND end_date > NOW()
+        SELECT 1 FROM subscriptions s
+        WHERE s.user_id = $1 AND (${accessEnd}) > NOW()
           AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
         LIMIT 1
     `, [userId]);
@@ -1742,9 +1743,9 @@ router.post('/usage/tick', async (req, res) => {
         // Check subscription
         const subCheck = await query(`
             SELECT id
-            FROM subscriptions
-            WHERE user_id = $1
-              AND end_date > NOW()
+            FROM subscriptions s
+            WHERE s.user_id = $1
+              AND (${accessEnd}) > NOW()
               AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
         `, [decoded.id]);
         if (subCheck.rows.length > 0 || await getSandboxPremium(decoded.id)) {

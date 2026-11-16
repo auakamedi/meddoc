@@ -60,7 +60,7 @@ function successfulPeriods(detail, membership) {
         && order.startPeriod > 0 && order.endPeriod > order.startPeriod && order.endPeriod < 8640000000000000);
 }
 
-async function sync(config, membership, detail) {
+async function sync(config, membership, detail, lockedClient) {
     if (!uuid.test(detail.referenceCode || '') || !uuid.test(detail.customerReferenceCode || '')
         || detail.pricingPlanReferenceCode !== membership.pricing_code
         || (membership.reference_code && membership.reference_code !== detail.referenceCode)
@@ -69,7 +69,7 @@ async function sync(config, membership, detail) {
     const periods = successfulPeriods(detail, membership);
     const latest = periods.reduce((best, item) => !best || item.endPeriod > best.endPeriod ? item : best, null);
     const first = periods.reduce((best, item) => !best || item.startPeriod < best.startPeriod ? item : best, null);
-    const client = await pool.connect();
+    const client = lockedClient || await pool.connect();
     const receipts = [];
     try {
         await client.query('BEGIN');
@@ -115,7 +115,7 @@ async function sync(config, membership, detail) {
     } catch (error) {
         await client.query('ROLLBACK');
         throw error;
-    } finally { client.release(); }
+    } finally { if (!lockedClient) client.release(); }
 }
 
 async function settle(config, membership) {
@@ -217,6 +217,59 @@ router.get('/orders/:id',authMiddleware,async(req,res)=>{
         if (enabled(config,req) && config.mode === row.mode && !row.paid_until && row.token) row = await settle(config,row);
         return res.set('Cache-Control','no-store').json({completed:Boolean(!row.access_revoked_at && row.paid_until && new Date(row.paid_until) > new Date()),sandbox:row.mode==='sandbox'});
     } catch {return res.sendStatus(503);}
+});
+
+router.post('/renew', authMiddleware, rateLimit({windowMs:60000, limit:4}), async (req, res) => {
+    const config = configuration();
+    if (!enabled(config, req)) return res.status(503).json({error:'iyzico yenilemesi şu anda kullanılamıyor.'});
+
+    let client;
+    let locked = false;
+    try {
+        client = await pool.connect();
+        locked = (await client.query('SELECT pg_try_advisory_lock(hashtextextended($1::text, 912)) AS locked',
+            [req.user.id])).rows[0].locked;
+        if (!locked) return res.status(409).json({error:'Yenileme kontrolünüz devam ediyor.'});
+
+        const {rows:[membership]} = await client.query(`SELECT * FROM iyzico_memberships
+            WHERE user_id=$1 AND mode=$2 AND access_revoked_at IS NULL
+              AND reference_code IS NOT NULL AND paid_until IS NOT NULL
+            ORDER BY (closed_at IS NULL) DESC, paid_until DESC LIMIT 1`, [req.user.id,config.mode]);
+        if (!membership) return res.json({state:'checkout'});
+        const paidUntil = new Date(membership.paid_until).getTime();
+        const now = Date.now();
+        if (paidUntil - now > 72 * 60 * 60 * 1000) {
+            return res.status(409).json({error:'Yenileme işlemi bitiş tarihine üç gün kala açılır.'});
+        }
+
+        const detail = await providerDetail(config,membership.reference_code);
+        const current = await sync(config,membership,detail,client);
+        if (current.access_revoked_at) return res.status(409).json({error:'Bu aboneliğin erişimi iptal edilmiş.'});
+        if (new Date(current.paid_until).getTime() > paidUntil) return res.json({state:'renewed'});
+        if (current.closed_at) return res.json({state:paidUntil <= now ? 'checkout' : 'ends'});
+        if (paidUntil > now) return res.json({state:'scheduled'});
+
+        const failedOrder = (Array.isArray(detail.orders) ? detail.orders : []).find(order =>
+            order.orderStatus === 'FAILED' && uuid.test(order.referenceCode || '')
+            && order.startPeriod >= paidUntil && order.startPeriod <= now
+            && order.currencyCode === 'TRY' && iyzico.amount(order.price) === iyzico.amount(current.amount));
+        if (!failedOrder) return res.json({state:'waiting'});
+
+        const retry = await iyzico.request(config,'/v2/subscription/operation/retry',{referenceCode:failedOrder.referenceCode});
+        if (retry.status !== 'success') return res.status(422).json({error:'Tahsilat tamamlanamadı. Banka kartınızı kontrol edip yeniden deneyin.'});
+        const confirmed = await sync(config,current,await providerDetail(config,current.reference_code),client);
+        return res.json({state:new Date(confirmed.paid_until).getTime() > paidUntil ? 'renewed' : 'waiting'});
+    } catch (err) {
+        console.error('iyzico renewal check failed:',err.code || err.name);
+        return res.status(503).json({error:'Ödeme durumu doğrulanamadı. Lütfen biraz sonra yeniden kontrol edin.'});
+    } finally {
+        if (client) {
+            try {
+                if (locked) await client.query('SELECT pg_advisory_unlock(hashtextextended($1::text, 912))',[req.user.id]);
+                client.release();
+            } catch (error) { client.release(error); }
+        }
+    }
 });
 
 async function cancelMembership(userId, reference, mode = 'live') {

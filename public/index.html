@@ -1521,6 +1521,20 @@
         #suspendedAccountDialog h2 { font-size: 21px; margin-bottom: 8px; }
         #suspendedAccountDialog p { margin-bottom: 18px; color: #c2cee9; }
         #suspendedAccountDialog .bi-shield-lock { color: #ffa5be; }
+        .renewal-reminder {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            width: min(460px, calc(100% - 32px));
+            padding: 24px;
+            border: 1px solid #526488;
+            border-radius: 16px;
+            background: #17213a;
+            color: #eef2ff;
+        }
+        .renewal-reminder::backdrop { background: rgba(8, 13, 25, .77); }
+        .renewal-reminder h2 { font-size: 20px; }
+        .renewal-reminder p { margin: 10px 0 18px; }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -2143,6 +2157,14 @@
             </div>
         </div>
     </div>
+    <dialog id="renewalReminder" class="renewal-reminder" aria-labelledby="renewalReminderTitle">
+        <h2 id="renewalReminderTitle">Premium yenileme zamanı yaklaşıyor</h2>
+        <p id="renewalReminderText"></p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn-primary-custom" onclick="document.getElementById('renewalReminder').close();showPage('profile')">Aboneliğimi yönet</button>
+            <button type="button" class="btn-ghost" onclick="document.getElementById('renewalReminder').close()">Daha sonra</button>
+        </div>
+    </dialog>
     <dialog id="suspendedAccountDialog" aria-labelledby="suspendedAccountTitle" aria-describedby="suspendedAccountMessage">
         <h2 id="suspendedAccountTitle"><i class="bi bi-shield-lock" aria-hidden="true"></i> Hesabınız askıya alınmıştır</h2>
         <p id="suspendedAccountMessage">Yönetici hesabınızı yeniden etkinleştirdiğinde kaldığınız yerden devam edebilirsiniz.</p>
@@ -2324,19 +2346,22 @@
             const premiumStartDate = document.getElementById('premiumStartDate');
             const premiumCancelRow = document.getElementById('premiumCancelRow');
             const cancelInfo = document.getElementById('premiumCancelInfo');
+            const manualRenewButton = '<button type="button" class="btn-ghost" onclick="renewSubscription(this)">Aboneliğimi Yenile</button>';
 
             if (!(me.hasActiveSubscription && me.subscription_end_date)) {
                 premiumDaysRow.style.display = 'none';
                 premiumStartRow.style.display = 'none';
-                premiumCancelRow.style.display = me.subscription_auto_renews ? 'block' : 'none';
-                if (me.subscription_auto_renews) cancelInfo.innerHTML = '<button class="btn-ghost danger-button" onclick="cancelSubscription()">Otomatik yenilemeyi durdur</button>';
+                premiumCancelRow.style.display = me.subscription_auto_renews || canManageRenewal(me) ? 'block' : 'none';
+                cancelInfo.innerHTML = '';
+                if (canManageRenewal(me)) cancelInfo.innerHTML = manualRenewButton;
+                if (me.subscription_auto_renews) cancelInfo.insertAdjacentHTML('beforeend', '<button class="btn-ghost danger-button" onclick="cancelSubscription()">Otomatik yenilemeyi durdur</button>');
                 return;
             }
 
-            const endDate = new Date(me.subscription_end_date);
+            const accessEndDate = new Date(me.subscription_access_end_date || me.subscription_end_date);
             const startDate = me.subscription_started_at ? new Date(me.subscription_started_at) : null;
             const updatePremiumDays = () => {
-                if (me.subscription_cancelled && !me.subscription_auto_renews && endDate.getTime() <= Date.now()) {
+                if (accessEndDate.getTime() <= Date.now()) {
                     clearPremiumDaysTimer();
                     window.location.reload();
                     return;
@@ -2353,16 +2378,13 @@
             updatePremiumDays();
             premiumDaysTimer = setInterval(updatePremiumDays, 60 * 1000);
 
-            const manualRenewButton = me.subscription_can_renew_now
-                ? `<button class="btn-ghost" onclick="renewSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--secondary);border-color:rgba(6,214,160,0.35)">
-                        <i class="bi bi-arrow-repeat" style="margin-right:4px"></i>\u015eimdi Yenile
-                   </button>`
-                : '';
+            const renewalAction = canManageRenewal(me) ? manualRenewButton : '';
 
             if (!me.subscription_auto_renews && (me.subscription_user_cancelled || me.subscription_cancelled)) {
                 cancelInfo.innerHTML = `<div style="background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.3);border-radius:12px;padding:12px 16px;font-size:13px">
                     <i class="bi bi-info-circle" style="color:var(--warning);margin-right:6px"></i>
-                    Aboneli\u011finiz iptal edildi. Eri\u015fiminiz <strong>${endDate.toLocaleDateString('tr-TR')}</strong> tarihine kadar devam edecek; sonras\u0131nda yenilenmeyecek ve tekrar \u00fccret al\u0131nmayacak.
+                    Aboneli\u011finiz iptal edildi. Eri\u015fiminiz <strong>${accessEndDate.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}</strong> tarihine kadar devam edecek; sonras\u0131nda yenilenmeyecek ve tekrar \u00fccret al\u0131nmayacak.
+                    ${renewalAction}
                     ${['iyzico', 'iyzico_sandbox'].includes(me.subscription_provider) ? '' : `<div style="display:flex;justify-content:flex-end;margin-top:12px">
                         <button class="btn-ghost" onclick="resumeSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--success);border-color:rgba(6,214,160,0.35)">
                             <i class="bi bi-arrow-counterclockwise" style="margin-right:4px"></i>\u0130ptali Geri Al
@@ -2375,7 +2397,7 @@
                         <span style="color:var(--text-dim);font-size:13px;font-weight:700">Abonelik Y\u00f6netimi</span>
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-                        ${manualRenewButton}
+                        ${renewalAction}
                         <button class="btn-ghost danger-button" onclick="cancelSubscription()" style="padding:6px 14px;font-size:12px;border-radius:8px;color:var(--danger);border-color:rgba(239,71,111,0.3)">
                             <i class="bi bi-x-circle" style="margin-right:4px"></i>\u0130ptal Et
                         </button>
@@ -3215,6 +3237,7 @@
                 }
             } finally {
                 revealPage();
+                maybeShowRenewalReminder();
             }
         }
 
@@ -3348,6 +3371,8 @@
             if (name === 'exams') {
                 loadExams(true).catch((err) => console.error('showPage exams reload error:', err));
             }
+            if (name === 'home') maybeShowRenewalReminder();
+            if (name === 'profile' && userData) renderPremiumProfileDetails(userData);
             if (name === 'camp') loadCampCourses();
             if (name === 'notes') loadNotebook();
             if (name === 'favorites') {
@@ -3426,6 +3451,7 @@
             quizQuestions = [];
             clearQuizTimer();
             closeUpgradeModal();
+            document.getElementById('renewalReminder').close();
             closeSidebar();
             revealPage();
             const dialog = document.getElementById('suspendedAccountDialog');
@@ -3739,19 +3765,59 @@
             }
         }
 
-        async function renewSubscription() {
-            if (!confirm('Aboneli\u011finizi \u015fimdi 1 ay daha uzatmak istiyor musunuz? Yeni s\u00fcre mevcut biti\u015f tarihine eklenecek.')) return;
+        const renewalWindowMs = 72 * 60 * 60 * 1000;
+        let renewalReminderKey = '';
+        let renewalPending = false;
+
+        function canManageRenewal(me, now = Date.now()) {
+            const end = Date.parse(me?.subscription_end_date);
+            return Boolean(me?.subscription_can_renew_now ||
+                (me?.subscription_provider === 'iyzico' && end - now <= renewalWindowMs));
+        }
+
+        function maybeShowRenewalReminder() {
+            if (!userData?.hasActiveSubscription || userData.subscription_provider !== 'iyzico'
+                || accountSuspended || document.hidden || !document.getElementById('page-home').classList.contains('active')) return;
+            const endDate = new Date(userData.subscription_end_date);
+            const remaining = endDate - Date.now();
+            if (!(remaining > 0 && remaining <= renewalWindowMs)) return;
+            const key = 'premium-renewal-reminder:' + userData.user.id;
+            const period = endDate.toISOString();
+            if (renewalReminderKey === period || localStorage.getItem(key) === period) return;
+            const reminder = document.getElementById('renewalReminder');
+            if (document.querySelector('dialog[open]') || document.getElementById('upgradeModal').style.display === 'flex') return;
+            const date = endDate.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
+            document.getElementById('renewalReminderText').textContent = 'Ödenen Premium döneminiz ' + date
+                + ' tarihinde sona eriyor. Yenileme durumunu Profilim bölümünden kontrol edebilirsiniz.';
+            reminder.showModal();
+            renewalReminderKey = period;
+            localStorage.setItem(key, period);
+        }
+
+        async function renewSubscription(button) {
+            if (renewalPending) return;
+            if (!confirm('Yenileme durumunu kontrol etmek istiyor musunuz? Vadesi geçmiş başarısız bir ödeme varsa iyzico kayıtlı kartınızdan tahsilatı tekrar dener.')) return;
+            renewalPending = true;
+            if (button) button.disabled = true;
             try {
-                const res = await API('/api/subscription/renew', { method: 'POST' });
-                if (res.error) {
-                    showToast('Abonelik yenilenemedi: ' + res.error, 'danger');
+                const result = await API('/api/payment/iyzico/renew', { method: 'POST' });
+                if (result.state === 'checkout') return openUpgradeModal();
+                if (result.state === 'renewed') {
+                    showToast('Premium aboneliğiniz yenilendi.', 'success');
+                    setTimeout(() => location.reload(), 1000);
                     return;
                 }
-
-                showToast(res.message || 'Abonelik yenilendi.', 'success');
-                setTimeout(() => window.location.reload(), 1500);
+                const messages = {
+                    scheduled: 'Otomatik tahsilat dönem sonunda iyzico tarafından yapılacak.',
+                    ends: 'Yeni aboneliği mevcut ücretli dönem sona erdiğinde başlatabilirsiniz.',
+                    waiting: 'Tahsilat henüz doğrulanmadı. Biraz sonra tekrar kontrol edebilirsiniz.'
+                };
+                showToast(messages[result.state] || messages.waiting, 'info');
             } catch (err) {
-                showToast('Abonelik yenilenemedi.', 'danger');
+                if (!accountSuspended) showToast(escapeHtml(err.message), 'warning');
+            } finally {
+                renewalPending = false;
+                if (button) button.disabled = false;
             }
         }
 
@@ -4810,6 +4876,7 @@
         document.getElementById('suspendedAccountDialog').addEventListener('cancel', event => event.preventDefault());
         setInterval(() => { if (!document.hidden) checkAccountStatus(); }, 30000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAccountStatus(); });
+        setInterval(maybeShowRenewalReminder, 60000);
         init();
     </script>
     <script type="module" src="/js/grade-calculator.js?v=2"></script>

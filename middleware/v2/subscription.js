@@ -1,3 +1,4 @@
+const { accessEnd } = require('../../services/premium-access');
 const { query } = require('../../db-v2');
 const redis = require('redis');
 const { config } = require('../../config');
@@ -42,9 +43,9 @@ async function subscriptionMiddleware(req, res, next) {
                 UNION ALL
 
                 SELECT id
-                FROM subscriptions
-                WHERE user_id = $1
-                  AND end_date > NOW()
+                FROM subscriptions s
+                WHERE s.user_id = $1
+                  AND (${accessEnd}) > NOW()
                   AND COALESCE(LOWER(status), 'active') NOT IN ('expired', 'cancelled')
             ) premium_access
             LIMIT 1
