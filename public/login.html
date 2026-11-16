@@ -643,6 +643,9 @@
             <h2>Giriş yap</h2>
         </div>
 
+        <div class="error-alert" id="suspendedLoginNotice" role="alert">
+            <strong>Hesabınız askıya alınmıştır.</strong><br>Yönetici hesabınızı etkinleştirdikten sonra yeniden giriş yapabilirsiniz.
+        </div>
         <div class="error-alert" id="errorMsg">
             <i class="bi bi-exclamation-circle-fill"></i>
             <span id="errorText"></span>
@@ -852,6 +855,8 @@
             const submitBtn = document.getElementById('submitBtn');
 
             errorMsg.classList.remove('show');
+            const suspensionNotice = document.getElementById('suspendedLoginNotice');
+            suspensionNotice.classList.remove('show');
             submitBtn.disabled = true;
             document.getElementById('btnText').textContent = 'Giriş yapılıyor...';
             document.getElementById('btnSpinner').style.display = 'inline-block';
@@ -864,6 +869,11 @@
                 });
 
                 const data = await res.json();
+                if (data.code === 'ACCOUNT_SUSPENDED') {
+                    sessionStorage.setItem('meddoc-suspended-login', email.toLowerCase());
+                    suspensionNotice.classList.add('show');
+                    return;
+                }
                 if (!res.ok) throw new Error(data.error || 'Giriş başarısız');
                 if (data.requires_two_factor) {
                     throw new Error('Admin girişi için /admin panelini kullanın ve 2FA kodunuzla giriş yapın.');
@@ -871,6 +881,10 @@
 
                 const normalizedToken = normalizeStoredToken(data.token);
                 if (!normalizedToken) throw new Error('Gecersiz oturum olusturuldu. Tekrar deneyin.');
+                if (sessionStorage.getItem('meddoc-suspended-login') === email.toLowerCase()) {
+                    sessionStorage.removeItem('meddoc-suspended-login');
+                    sessionStorage.setItem('meddoc-reactivated', '1');
+                }
                 localStorage.setItem('token', normalizedToken);
                 localStorage.setItem('user', JSON.stringify(data.user));
 
@@ -884,6 +898,7 @@
             } catch (err) {
                 document.getElementById('errorText').textContent = err.message;
                 errorMsg.classList.add('show');
+            } finally {
                 submitBtn.disabled = false;
                 document.getElementById('btnText').textContent = 'Giriş Yap';
                 document.getElementById('btnSpinner').style.display = 'none';

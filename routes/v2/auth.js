@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { query, pool } = require('../../db-v2');
 const { config } = require('../../config');
 const { validate } = require('../../middleware/v2/validate');
+const { suspendedAccount } = require('../../middleware/v2/account-access');
 const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../../middleware/v2/auth');
 const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
 const { writeAdminAuditLog } = require('../../services/admin-security');
@@ -118,7 +119,7 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         }
 
         if (!user.is_active) {
-            return res.status(403).json({ error: 'Hesabınız askıya alınmış.' });
+            return suspendedAccount(res);
         }
 
         const { accessToken, refreshToken } = generateTokens(user);
@@ -155,10 +156,12 @@ router.post('/refresh', validate(refreshSchema), async (req, res) => {
         jwt.verify(refreshToken, JWT_REFRESH_SECRET, async (err, decoded) => {
             if (err) return res.status(403).json({ error: 'Geçersiz refresh token.' });
 
-            const userResult = await query('SELECT id, email, role FROM users WHERE id = $1', [user_id]);
+            const userResult = await query('SELECT id, email, role, is_active FROM users WHERE id = $1', [user_id]);
             const user = userResult.rows[0];
 
             if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+
+            if (!user.is_active) return suspendedAccount(res);
 
             const { accessToken: newAccessToken, refreshToken: newRefreshToken } = generateTokens(user);
 

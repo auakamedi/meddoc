@@ -1506,6 +1506,21 @@
         @media (max-width: 768px) {
             body:has(#sidebar.open) { overflow: hidden; }
         }
+        #suspendedAccountDialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            width: min(420px, calc(100% - 32px));
+            padding: 26px;
+            border: 1px solid rgba(255,165,190,.35);
+            border-radius: 18px;
+            background: #17213a;
+            color: #eef2ff;
+        }
+        #suspendedAccountDialog::backdrop { background: #080d19; }
+        #suspendedAccountDialog h2 { font-size: 21px; margin-bottom: 8px; }
+        #suspendedAccountDialog p { margin-bottom: 18px; color: #c2cee9; }
+        #suspendedAccountDialog .bi-shield-lock { color: #ffa5be; }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -2128,6 +2143,14 @@
             </div>
         </div>
     </div>
+    <dialog id="suspendedAccountDialog" aria-labelledby="suspendedAccountTitle" aria-describedby="suspendedAccountMessage">
+        <h2 id="suspendedAccountTitle"><i class="bi bi-shield-lock" aria-hidden="true"></i> Hesabınız askıya alınmıştır</h2>
+        <p id="suspendedAccountMessage">Yönetici hesabınızı yeniden etkinleştirdiğinde kaldığınız yerden devam edebilirsiniz.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn-primary-custom" onclick="checkAccountStatus()">Durumu kontrol et</button>
+            <button type="button" class="btn-ghost-custom" onclick="logout()">Çıkış Yap</button>
+        </div>
+    </dialog>
     <div class="modal-overlay" id="upgradeModal">
         <div class="premium-card" role="dialog" aria-modal="true" aria-labelledby="premiumLimitTitle">
             <button type="button" id="closeModalBtn" class="premium-close" aria-label="Kapat">×</button>
@@ -2230,6 +2253,10 @@
                 localStorage.clear();
                 window.location.href = '/login.html';
                 throw new Error((payload && payload.error) || 'Oturum do\u011frulanamad\u0131');
+            }
+            if (response.status === 403 && payload?.code === 'ACCOUNT_SUSPENDED') {
+                showSuspendedAccount();
+                throw Object.assign(new Error(payload.error), { status: 403, code: payload.code });
             }
             if (response.status === 402) {
                 if (payload?.dailyQuiz) { dailyQuiz = payload.dailyQuiz; renderDailyQuiz(); }
@@ -3135,6 +3162,10 @@
                 document.getElementById('settingsDate').textContent = new Date(me.user.created_at).toLocaleDateString('tr-TR');
 
                 document.getElementById('closeModalBtn')?.addEventListener('click', closeUpgradeModal);
+                if (sessionStorage.getItem('meddoc-reactivated') === '1') {
+                    sessionStorage.removeItem('meddoc-reactivated');
+                    if (!isUnlimited) openUpgradeModal();
+                }
                 document.getElementById('changePwdBtn')?.addEventListener('click', changePassword);
                 document.getElementById('submitFeedbackBtn')?.addEventListener('click', submitFeedback);
 
@@ -3176,6 +3207,7 @@
                     console.error('loadFeedbackThreads init error:', err);
                 }
             } catch (err) {
+                if (err.code === 'ACCOUNT_SUSPENDED') return;
                 console.error('Init error:', err);
                 const examGrid = document.getElementById('examCardsGrid');
                 if (examGrid) {
@@ -3385,8 +3417,40 @@
             setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 4000);
         }
 
+        let accountSuspended = false;
+        let accountStatusPending = false;
+
+        function showSuspendedAccount() {
+            if (accountSuspended) return;
+            accountSuspended = true;
+            quizQuestions = [];
+            clearQuizTimer();
+            closeUpgradeModal();
+            closeSidebar();
+            revealPage();
+            const dialog = document.getElementById('suspendedAccountDialog');
+            dialog.showModal();
+        }
+
+        async function checkAccountStatus() {
+            if (!token || accountStatusPending) return;
+            accountStatusPending = true;
+            try {
+                const status = await API('/api/account/status');
+                if (status?.active && accountSuspended) {
+                    sessionStorage.setItem('meddoc-reactivated', '1');
+                    location.reload();
+                }
+            } catch {
+                // The API displays the suspended card or redirects if the session expires.
+            } finally {
+                accountStatusPending = false;
+            }
+        }
+
         // UPGRADE MODAL
         function openUpgradeModal() {
+            if (accountSuspended) return;
             document.getElementById('upgradeModal').style.display = 'flex';
             refreshPremiumPayment();
         }
@@ -3417,6 +3481,7 @@
             }
         }
         function blockExpiredQuiz() {
+            if (accountSuspended) return true;
             if (isUnlimited || dailyQuiz.remaining > 0) return false;
             expireFreeTrial(true);
             return true;
@@ -4072,7 +4137,7 @@
             try {
                 res = await API('/api/quiz/answer', { method: 'POST', body: JSON.stringify({ question_id: q.id, selected_idx: idx, time_spent_seconds: timeSpent }) });
             } catch (err) {
-                if (err.status === 402) return;
+                if (err.status === 402 || err.code === 'ACCOUNT_SUSPENDED') return;
                 if (quizQuestions[quizIdx] === q) {
                     quizAnswered = false;
                     document.getElementById('quizSkipBtn').hidden = false;
@@ -4742,6 +4807,9 @@
             updateCampSelection(event.target.value);
         });
         document.getElementById('questionCampForm').addEventListener('submit', startQuestionCamp);
+        document.getElementById('suspendedAccountDialog').addEventListener('cancel', event => event.preventDefault());
+        setInterval(() => { if (!document.hidden) checkAccountStatus(); }, 30000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAccountStatus(); });
         init();
     </script>
     <script type="module" src="/js/grade-calculator.js?v=2"></script>

@@ -318,6 +318,8 @@ app.get('/api/public/stats', async (req, res) => {
     }
 });
 
+app.use('/api', require('./middleware/v2/account-access').checkAccountAccess);
+
 app.use('/api/v1/auth', require('./routes/v2/auth'));
 app.use('/api/v1/subscription', require('./routes/v2/subscription'));
 app.use('/api/v1/study', require('./routes/v2/study'));

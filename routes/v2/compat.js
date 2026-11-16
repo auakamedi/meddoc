@@ -2,6 +2,7 @@
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { suspendedAccount } = require('../../middleware/v2/account-access');
 const crypto = require('crypto');
 const { domainToASCII, domainToUnicode } = require('node:url');
 const { query, pool } = require('../../db-v2');
@@ -334,7 +335,7 @@ router.post('/login', async (req, res) => {
                     statusCode: 403
                 });
             }
-            return res.status(403).json({ error: 'Hesab\u0131n\u0131z ask\u0131ya al\u0131nm\u0131\u015f.' });
+            return suspendedAccount(res);
         }
 
         if (user.role === 'admin' && user.admin_two_factor_enabled && user.admin_two_factor_secret) {
