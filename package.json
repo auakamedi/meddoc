@@ -38,12 +38,15 @@
         "helmet": "^8.1.0",
         "jsonwebtoken": "^9.0.3",
         "node-cron": "^4.2.1",
-        "nodemailer": "^8.0.1",
+        "nodemailer": "^10.6.0",
         "pdf-parse": "^2.4.5",
         "pdfjs-dist": "^5.5.207",
         "pdfkit": "^0.17.2",
         "pg": "^8.19.0",
         "redis": "^5.11.0",
         "zod": "^4.3.6"
+    },
+    "overrides": {
+        "qs": "6.17.1"
     }
 }

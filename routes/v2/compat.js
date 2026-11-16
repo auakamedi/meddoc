@@ -49,9 +49,9 @@ function generateTemporaryPassword(length = 10) {
     return output;
 }
 
-function createSessionToken(user) {
+function createSessionToken(user, adminMfa = false) {
     return jwt.sign(
-        { id: user.id, email: user.email, role: user.role },
+        { id: user.id, email: user.email, role: user.role, ...(adminMfa ? { admin_mfa: true } : {}) },
         JWT_SECRET,
         { expiresIn: user.role === 'admin' ? '12h' : '24h' }
     );
@@ -223,7 +223,6 @@ function formatQuestionForClient(questionRow) {
         source_media: questionRow.source_content?.media || [],
         answer_known: normalized.answerKnown,
         source_note: questionRow.source_content?.retained_from_previous_source ? 'Kaynağın önceki aktarımından korunmuş soru; güncel puanlamaya katılmaz.' : '',
-        source_url: questionRow.source_content?.source_page || null,
         explanation: ''
     };
 }
@@ -367,9 +366,8 @@ router.post('/login', async (req, res) => {
                 statusCode: 200
             });
         }
-        delete user.password_hash;
-
-        res.json({ token, user });
+        const {id, first_name, last_name, role, university_id, department_id} = user;
+        res.json({ token, user: {id, email: user.email, first_name, last_name, role, university_id, department_id} });
     } catch (err) {
         console.error('Login error:', err);
         res.status(500).json({ error: 'Giri\u015f s\u0131ras\u0131nda bir hata olu\u015ftu' });
@@ -419,7 +417,7 @@ router.post('/login/verify-2fa', async (req, res) => {
             return res.status(401).json({ error: '2FA kodu gecersiz.' });
         }
 
-        const token = createSessionToken(user);
+        const token = createSessionToken(user, true);
         await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
         await writeAdminAuditLog({
             req,
@@ -717,20 +715,25 @@ router.get('/data/departments', async (req, res) => {
 router.get('/quiz/exam/:examId', authMiddleware, async (req, res) => {
     try {
         const { examId } = req.params;
-        const parsedLimit = Number.parseInt(req.query.limit, 10);
-        const params = [examId];
-        let limitClause = '';
-        if (Number.isFinite(parsedLimit) && parsedLimit > 0) {
-            params.push(parsedLimit);
-            limitClause = ' LIMIT $2';
-        }
-
+        if (!noteQuestionId.test(examId)) return res.status(400).json({ error: 'Geçersiz sınav.' });
+        const { id: userId } = req.user;
+        const premium = await hasPremiumStudyAccess(userId);
+        const dailyQuiz = premium ? null : await dailyQuizStats(pool, userId);
+        if (dailyQuiz?.remaining === 0) return res.status(402).json({ error: 'Günlük soru hakkınız doldu.', dailyQuiz });
+        const requested = Math.max(1, Number.parseInt(req.query.limit, 10) || 60);
+        const limit = Math.min(requested, dailyQuiz?.remaining ?? 60);
         const questions = await query(`
-            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, admin_answer_corrected_at, source_content
-            FROM questions
-            WHERE exam_id = $1 AND EXISTS (SELECT 1 FROM exams WHERE id=$1 AND is_active)
-            ORDER BY question_no NULLS LAST, id${limitClause}
-        `, params);
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
+                   q.correct_option, q.admin_answer_corrected_at, q.source_content
+            FROM questions q
+            JOIN exams e ON e.id=q.exam_id AND e.is_active
+            JOIN courses c ON c.id=e.course_id AND c.is_active
+            JOIN departments d ON d.id=c.department_id AND d.is_active
+            JOIN users u ON u.id=$2 AND (u.department_id=d.id OR
+                (u.department_id IS NULL AND u.university_id=d.university_id) OR u.role='admin')
+            WHERE e.id=$1
+            ORDER BY q.question_no NULLS LAST, q.id LIMIT $3
+        `, [examId, userId, limit]);
 
         const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);
 
@@ -1524,10 +1527,15 @@ router.post('/quiz/answer', async (req, res) => {
 
         // Get question
         const qResult = await query(`
-            SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, admin_answer_corrected_at, source_content
-            FROM questions
-            WHERE id = $1
-        `, [question_id]);
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
+                   q.correct_option, q.admin_answer_corrected_at, q.source_content
+            FROM questions q JOIN exams e ON e.id=q.exam_id AND e.is_active
+            JOIN courses c ON c.id=e.course_id AND c.is_active
+            JOIN departments d ON d.id=c.department_id AND d.is_active
+            JOIN users u ON u.id=$2 AND (u.department_id=d.id OR
+                (u.department_id IS NULL AND u.university_id=d.university_id) OR u.role='admin')
+            WHERE q.id=$1
+        `, [question_id, decoded.id]);
         if (qResult.rows.length === 0) return res.status(404).json({ error: 'Soru bulunamadi' });
         const q = qResult.rows[0];
         const normalized = normalizeStoredQuestion(q);
@@ -1708,22 +1716,20 @@ router.get('/quiz/questions', async (req, res) => {
         const token = req.headers.authorization?.replace('Bearer ', '');
         if (!token) return res.status(401).json({ error: 'Token gerekli' });
         const decoded = jwt.verify(token, JWT_SECRET);
-        const limit = req.query.limit || 10;
+        const premium = await hasPremiumStudyAccess(decoded.id);
+        const dailyQuiz = premium ? null : await dailyQuizStats(pool, decoded.id);
+        if (dailyQuiz?.remaining === 0) return res.status(402).json({ error: 'Günlük soru hakkınız doldu.', dailyQuiz });
+        const limit = Math.min(dailyQuiz?.remaining ?? 20, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
 
-        const userResult = await query('SELECT university_id FROM users WHERE id = $1', [decoded.id]);
-        const uniId = userResult.rows[0]?.university_id;
-
-        let questions;
-        if (uniId) {
-            questions = await query(`
-                SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e, q.correct_option, q.admin_answer_corrected_at, q.source_content FROM questions q
-                JOIN exams e ON e.id = q.exam_id JOIN courses c ON c.id = e.course_id
-                JOIN departments d ON d.id = c.department_id
-                WHERE d.university_id = $1 ORDER BY RANDOM() LIMIT $2
-            `, [uniId, limit]);
-        } else {
-            questions = await query('SELECT id, question_text, option_a, option_b, option_c, option_d, option_e, correct_option, admin_answer_corrected_at, source_content FROM questions ORDER BY RANDOM() LIMIT $1', [limit]);
-        }
+        const questions = await query(`
+            SELECT q.id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
+                   q.correct_option, q.admin_answer_corrected_at, q.source_content
+            FROM users u
+            JOIN courses c ON c.department_id=u.department_id AND c.is_active
+            JOIN exams e ON e.course_id=c.id AND e.is_active
+            JOIN questions q ON q.exam_id=e.id
+            WHERE u.id=$1 ORDER BY RANDOM() LIMIT $2
+        `, [decoded.id, limit]);
 
         const formatted = questions.rows.map(formatQuestionForClient).filter(Boolean);
         res.json(formatted);

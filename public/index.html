@@ -2452,6 +2452,10 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function encodeCourseName(name) {
+            return encodeURIComponent(name).replace(/'/g, '%27');
+        }
+
         function isCourseFavorite(courseName = '') {
             return favoriteCourses.has(String(courseName || ''));
         }
@@ -2648,7 +2652,7 @@
                 return;
             }
 
-            const colorMap = {};
+            const colorMap = Object.create(null);
             let colorIndex = 0;
             items.forEach((item) => {
                 const colorKey = item.favoriteType === 'course' ? item.name : (item.course_name || item.id);
@@ -2660,7 +2664,7 @@
             grid.innerHTML = items.map((item, index) => {
                 if (item.favoriteType === 'course') {
                     const color = colorMap[item.name] || examColors[index % examColors.length];
-                    const encodedName = encodeURIComponent(item.name);
+                    const encodedName = encodeCourseName(item.name);
                     const courseInfo = `${item.name} dersi kapsaminda ${Number(item.questionCount || 0)} soruluk sinav arsivi bulundu.`;
                     const semLabel = item.semesterLabel || 'Donem Bilinmiyor';
 
@@ -3465,7 +3469,7 @@
             const c = document.getElementById('toastContainer');
             const t = document.createElement('div');
             t.style.cssText = `padding:12px 24px;border-radius:12px;color:#fff;font-size:14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.3);animation:slideIn 0.3s ease;background:${type === 'warning' ? '#f59e0b' : type === 'danger' ? '#ef476f' : type === 'success' ? '#06d6a0' : '#4361ee'}`;
-            t.innerHTML = msg;
+            t.textContent = msg;
             c.appendChild(t);
             setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 4000);
         }
@@ -3747,7 +3751,7 @@
                                 ${getFavoriteButtonMarkup({ active: isExamFavorite(e.id), compact: true, onclick: `event.stopPropagation();toggleExamFavorite('${e.id}')` })}
                             </div>
                             <div class="catalog-icon" style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg, ${bc}44, ${bc}11);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;box-shadow:inset 0 0 0 1px ${bc}33">${icon}</div>
-                            <div class="catalog-meta" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${e.course_name}</div>
+                            <div class="catalog-meta" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(e.course_name)}</div>
                             <div title="${escapeHtml(title)}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:16px;overflow-wrap:anywhere">${escapeHtml(title)}</div>
                             <div class="catalog-footer" style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                 <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;background:${tc.bg};color:${tc.color};box-shadow:0 2px 8px ${tc.bg}">${typeLabel}</span>
@@ -3842,7 +3846,7 @@
                 };
                 showToast(messages[result.state] || messages.waiting, 'info');
             } catch (err) {
-                if (!accountSuspended) showToast(escapeHtml(err.message), 'warning');
+                if (!accountSuspended) showToast(err.message, 'warning');
             } finally {
                 renewalPending = false;
                 if (button) button.disabled = false;
@@ -3924,7 +3928,7 @@
         function renderCourses() {
             const courseColors = ['#4361ee', '#06d6a0', '#ef476f', '#f9a826', '#7b2fbe', '#00b4d8', '#ff6b6b', '#48bfe3', '#e77f67', '#38b000'];
             const getIcon = (idx) => examIcons[idx % examIcons.length];
-            const cMap = {};
+            const cMap = Object.create(null);
             const deptCourses = Array.isArray(myDepartment?.courses) ? myDepartment.courses : [];
 
             deptCourses.forEach(c => {
@@ -4002,16 +4006,16 @@
 
                 return `
                     <div class="col-6 col-md-3">
-                        <div class="card-custom catalog-card" onclick="showCourseExams('${c.name.replace(/'/g, "\\'")}')" style="--card-accent:${color};cursor:pointer;animation-delay:${i * 0.05}s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+                        <div class="card-custom catalog-card" onclick="showCourseExams(decodeURIComponent('${encodeCourseName(c.name)}'))" style="--card-accent:${color};cursor:pointer;animation-delay:${i * 0.05}s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
                             <div class="card-top-stripe" style="background:linear-gradient(90deg,${color},${color}88)"></div>
                             <div class="card-body-custom" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;">
                                 <div style="display:flex;justify-content:flex-end;width:100%;margin-bottom:8px">
-                                    ${getFavoriteButtonMarkup({ active: isCourseFavorite(c.name), compact: true, onclick: `event.stopPropagation();toggleCourseFavorite(decodeURIComponent('${encodeURIComponent(c.name)}'))` })}
+                                    ${getFavoriteButtonMarkup({ active: isCourseFavorite(c.name), compact: true, onclick: `event.stopPropagation();toggleCourseFavorite(decodeURIComponent('${encodeCourseName(c.name)}'))` })}
                                 </div>
                                 <div class="catalog-icon" style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg, ${color}44, ${color}11);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;box-shadow:inset 0 0 0 1px ${color}33, 0 8px 16px ${color}11">${getIcon(i)}</div>
-                                <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;color:var(--text-muted);padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:6px;border:1px solid rgba(255,255,255,0.03)">${semLabel}</div>
-                                <div title="${c.name}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;">${c.name}</div>
-                                <div class="catalog-meta" title="${courseInfo}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${courseInfo}</div>
+                                <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;color:var(--text-muted);padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:6px;border:1px solid rgba(255,255,255,0.03)">${escapeHtml(semLabel)}</div>
+                                <div title="${escapeHtml(c.name)}" style="font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;">${escapeHtml(c.name)}</div>
+                                <div class="catalog-meta" title="${escapeHtml(courseInfo)}" style="font-size:11px;color:var(--text-dim);font-weight:500;margin-bottom:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">${escapeHtml(courseInfo)}</div>
                                 <div class="catalog-footer" style="display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap">
                                     <span style="font-size:10px;font-weight:800;padding:4px 10px;border-radius:10px;background:${color}33;color:${color}ee;border:1px solid ${color}44;box-shadow:0 2px 8px ${color}11">${examCount} Sinav Acik -></span>
                                 </div>
@@ -4058,7 +4062,7 @@
                 return `
                     <tr role="row" style="--card-accent:${tc.color}">
                         <td role="cell">
-                            <div style="font-weight:800;color:#fff">${title}</div>
+                            <div style="font-weight:800;color:#fff">${escapeHtml(title)}</div>
                             <div style="font-size:12px;color:var(--text-dim);margin-top:4px">${e.question_count} Soru</div>
                         </td>
                         <td role="cell">
@@ -4486,7 +4490,7 @@
             if (nw !== cnf) { msg.innerHTML = '<span style="color:var(--danger)">Yeni \u015fifreler e\u015fle\u015fmiyor.</span>'; return; }
             try {
                 const res = await API('/api/user/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
-                if (res.error) { msg.innerHTML = `<span style="color:var(--danger)">${res.error}</span>`; return; }
+                if (res.error) { msg.innerHTML = `<span style="color:var(--danger)">${escapeHtml(res.error)}</span>`; return; }
                 msg.innerHTML = '<span style="color:var(--secondary)">\u2713 \u015eifre ba\u015far\u0131yla g\u00fcncellendi!</span>';
                 document.getElementById('currentPassword').value = '';
                 document.getElementById('newPassword').value = '';
@@ -4502,7 +4506,7 @@
             if (!message.trim()) { msg.innerHTML = '<span style="color:var(--danger)">L\u00fctfen mesaj\u0131n\u0131z\u0131 yaz\u0131n.</span>'; return; }
             try {
                 const res = await API('/api/feedback', { method: 'POST', body: JSON.stringify({ subject, message }) });
-                if (res.error) { msg.innerHTML = `<span style="color:var(--danger)">${res.error}</span>`; return; }
+                if (res.error) { msg.innerHTML = `<span style="color:var(--danger)">${escapeHtml(res.error)}</span>`; return; }
                 msg.innerHTML = '<span style="color:var(--secondary)">\u2713 Geri bildiriminiz g\u00f6nderildi. Te\u015fekk\u00fcrler!</span>';
                 document.getElementById('feedbackMessage').value = '';
                 await loadFeedbackThreads();

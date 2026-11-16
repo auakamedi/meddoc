@@ -1272,7 +1272,7 @@ router.put('/branding', async (req, res) => {
 
 router.post('/branding/upload', async (req, res) => {
     try {
-        const { type, file_name, file_data } = req.body || {};
+        const { type, file_data } = req.body || {};
         if (!type || !['logo', 'favicon'].includes(type)) {
             return res.status(400).json({ error: 'Dosya turu gecersiz.' });
         }
@@ -1280,8 +1280,12 @@ router.post('/branding/upload', async (req, res) => {
         if (!parsed) return res.status(400).json({ error: 'Dosya verisi gecersiz.' });
 
         const uploadsDir = ensureUploadsDir();
-        const safeExt = path.extname(String(file_name || '')).replace(/[^a-zA-Z0-9.]/g, '').toLowerCase();
-        const ext = safeExt || (parsed.mime.includes('png') ? '.png' : parsed.mime.includes('svg') ? '.svg' : '.bin');
+        const { mime, buffer } = parsed;
+        const ext = mime === 'image/png' && buffer.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? '.png'
+            : mime === 'image/jpeg' && buffer.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex')) ? '.jpg'
+            : mime === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP' ? '.webp'
+            : mime === 'image/x-icon' && buffer.subarray(0, 4).equals(Buffer.from('00000100', 'hex')) ? '.ico' : null;
+        if (!ext || buffer.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'En fazla 2 MB PNG, JPEG, WebP veya ICO yükleyin.' });
         const outName = `${type}-${Date.now()}${ext}`;
         const outPath = path.join(uploadsDir, outName);
         fs.writeFileSync(outPath, parsed.buffer);

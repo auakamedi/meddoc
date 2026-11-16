@@ -23,16 +23,21 @@ async function checkAccountAccess(req, res, next) {
             if (user?.id) break;
         } catch {}
     }
+    if (user?.type === 'admin_2fa') return res.status(401).json({ error: 'İki adımlı doğrulamayı tamamlayın.' });
     if (!user?.id) {
         if (statusCheck) return res.status(401).json({ error: 'Oturum süresi doldu.' });
         return next();
     }
 
     try {
-        const result = await query('SELECT is_active FROM users WHERE id = $1', [user.id]);
+        const result = await query('SELECT is_active, role, admin_two_factor_enabled FROM users WHERE id = $1', [user.id]);
         const account = result.rows[0];
         if (!account) return res.status(401).json({ error: 'Hesap bulunamadı.' });
         if (!account.is_active) return suspendedAccount(res);
+        if (user.role !== account.role || (account.role === 'admin' && account.admin_two_factor_enabled && user.admin_mfa !== true)) {
+            return res.status(401).json({ error: 'Oturumunuzu yeniden açın.' });
+        }
+        req.accountSession = user;
         if (statusCheck) return res.json({ active: true });
         return next();
     } catch (error) {

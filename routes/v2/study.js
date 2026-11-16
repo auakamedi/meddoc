@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const { z } = require('zod');
 const { authMiddleware } = require('../../middleware/v2/auth');
-const { subscriptionMiddleware, redisClient } = require('../../middleware/v2/subscription');
 const { validate } = require('../../middleware/v2/validate');
 const { query } = require('../../db-v2');
 const {normalizeStoredQuestion}=require('../../services/question-presentation');
@@ -18,31 +17,10 @@ router.get('/universities', authMiddleware, async (req, res) => {
     }
 });
 
-// GET Questions (requires active subscription OR free time)
-router.get('/exams/:exam_id/questions', authMiddleware, subscriptionMiddleware, async (req, res) => {
-    try {
-        const { exam_id } = req.params;
-
-        // Try to get from Redis Cache first
-        const version=(await query('SELECT updated_at FROM exams WHERE id=$1',[exam_id])).rows[0]?.updated_at;
-        const cacheKey = `exam:${exam_id}:questions:${version ? new Date(version).getTime() : 0}`;
-        const cached = await redisClient.get(cacheKey).catch(()=>null);
-        if (cached) {
-            return res.json({ questions: JSON.parse(cached) });
-        }
-
-        const result = await query('SELECT id, question_text, options, explanation, source_content, correct_option FROM questions WHERE exam_id = $1', [exam_id]);
-
-        // Cache for 1 hour
-        if (result.rows.length > 0) {
-            await redisClient.setEx(cacheKey, 3600, JSON.stringify(result.rows)).catch(()=>{});
-        }
-
-        res.json({ questions: result.rows });
-    } catch (e) {
-        console.error('Questions error:', e);
-        res.status(500).json({ error: 'Sorular yüklenemedi.' });
-    }
+// This older API shares the same access checks and question projection as the web quiz.
+router.get('/exams/:exam_id/questions', authMiddleware, (req, res) => {
+    if (!z.string().uuid().safeParse(req.params.exam_id).success) return res.sendStatus(400);
+    res.redirect(307, '/api/quiz/exam/' + req.params.exam_id);
 });
 
 // POST Question Attempt
@@ -60,7 +38,14 @@ router.post('/attempt', authMiddleware, validate(attemptSchema), async (req, res
         const userId = req.user.id;
         const { question_id, selected_option, time_spent_seconds } = req.body;
 
-        const question = await query('SELECT * FROM questions WHERE id=$1',[question_id]);
+        const question = await query(`
+            SELECT q.* FROM questions q JOIN exams e ON e.id=q.exam_id AND e.is_active
+            JOIN courses c ON c.id=e.course_id AND c.is_active
+            JOIN departments d ON d.id=c.department_id AND d.is_active
+            JOIN users u ON u.id=$2 AND (u.department_id=d.id OR
+                (u.department_id IS NULL AND u.university_id=d.university_id) OR u.role='admin')
+            WHERE q.id=$1
+        `, [question_id,userId]);
         if (!question.rows.length) return res.status(404).json({error:'Soru bulunamadı.'});
         const normalized=normalizeStoredQuestion(question.rows[0]);
         if (!normalized.answerKnown) return res.json({success:true,scored:false});

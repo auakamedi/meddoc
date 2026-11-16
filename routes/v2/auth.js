@@ -122,6 +122,8 @@ router.post('/login', validate(loginSchema), async (req, res) => {
             return suspendedAccount(res);
         }
 
+        if (user.role === 'admin') return res.status(403).json({ error: 'Yönetici girişi için yönetim panelini kullanın.' });
+
         const { accessToken, refreshToken } = generateTokens(user);
 
         // Store refresh token
@@ -133,10 +135,8 @@ router.post('/login', validate(loginSchema), async (req, res) => {
         // Update last login
         await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
 
-        // remove password before sending response
-        delete user.password_hash;
-
-        res.status(200).json({ accessToken, refreshToken, user });
+        const {id, first_name, last_name, role, university_id, department_id} = user;
+        res.status(200).json({ accessToken, refreshToken, user: {id, email, first_name, last_name, role, university_id, department_id} });
     } catch (err) {
         console.error('Login error:', err);
         res.status(500).json({ error: 'Giriş sırasında bir hata oluştu' });
@@ -162,6 +162,7 @@ router.post('/refresh', validate(refreshSchema), async (req, res) => {
             if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
 
             if (!user.is_active) return suspendedAccount(res);
+            if (user.role === 'admin') return res.status(403).json({ error: 'Yönetim panelinden yeniden giriş yapın.' });
 
             const { accessToken: newAccessToken, refreshToken: newRefreshToken } = generateTokens(user);
 

@@ -1175,7 +1175,9 @@
                 const item = document.createElement('div');
                 item.className = 'dept-item' + (selectedDeptIdx === realIdx ? ' selected' : '');
                 const dName = formatDeptName(dept.name).replace(/ (Lisans|Ön Lisans)$/i, '').trim();
-                item.innerHTML = `<span class="name">${dName}</span><span class="count">${dept.courses.length} ders</span>`;
+                item.innerHTML = '<span class="name"></span><span class="count"></span>';
+                item.querySelector('.name').textContent = dName;
+                item.querySelector('.count').textContent = `${dept.courses.length} ders`;
                 item.addEventListener('click', () => {
                     document.querySelectorAll('.dept-item').forEach(d => d.classList.remove('selected'));
                     item.classList.add('selected');
@@ -1217,7 +1219,9 @@
             const school = schoolsData[selectedSchool];
             const dept = school.departments[selectedDeptIdx];
             const dName = formatDeptName(dept.name).replace(/ (Lisans|Ön Lisans)$/i, '').trim();
-            document.querySelector('#selectedInfo div').innerHTML = `<strong>${school.name}</strong> - ${dName} (${dept.courses.length} ders)`;
+            const schoolName = document.createElement('strong');
+            schoolName.textContent = school.name;
+            document.querySelector('#selectedInfo div').replaceChildren(schoolName, ` - ${dName} (${dept.courses.length} ders)`);
             goToStep(3);
         });
         document.getElementById('back3').addEventListener('click', () => goToStep(2));

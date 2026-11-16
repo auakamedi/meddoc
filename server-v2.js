@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const cors = require('cors');
@@ -49,14 +49,6 @@ function sameOriginMatchesRequest(req, candidate) {
 // Enable gzip compression for better PageSpeed
 app.use(compression());
 
-app.use(express.json({
-    limit: '200mb'
-}));
-app.use(express.urlencoded({
-    extended: true,
-    limit: '200mb'
-}));
-
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
@@ -88,11 +80,11 @@ app.use((req, res, next) => {
     res.setHeader('Permissions-Policy', 'accelerometer=(), autoplay=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Origin-Agent-Cluster', '?1');
-    if (req.path.startsWith('/admin') || req.path.startsWith('/api/v1/admin')) {
+    if (req.path.toLowerCase().startsWith('/admin') || req.path.toLowerCase().startsWith('/api/v1/admin')) {
         res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         res.setHeader('Cache-Control', 'no-store');
     }
-    if (req.path === '/api/login' || req.path === '/api/login/verify-2fa' || req.path === '/api/v1/auth/admin/forgot-password') {
+    if (/^\/api\//i.test(req.path)) {
         res.setHeader('Cache-Control', 'no-store');
     }
     next();
@@ -106,7 +98,7 @@ app.use((req, res, next) => {
 });
 
 app.use((req, res, next) => {
-    const isAdminSurface = req.path.startsWith('/admin') || req.path.startsWith('/api/v1/admin');
+    const isAdminSurface = req.path.toLowerCase().startsWith('/admin') || req.path.toLowerCase().startsWith('/api/v1/admin');
     if (!isAdminSurface || config.adminIpAllowlist.length === 0) {
         return next();
     }
@@ -119,7 +111,7 @@ app.use((req, res, next) => {
         targetType: 'surface',
         metadata: { allowlist_enabled: true }
     });
-    if (req.path.startsWith('/api/')) {
+    if (req.path.toLowerCase().startsWith('/api/')) {
         return res.status(403).json({ error: 'Bu IP adresi admin alanina erisemiyor.' });
     }
     return res.status(403).send('Bu IP adresi admin alanina erisemiyor.');
@@ -127,7 +119,7 @@ app.use((req, res, next) => {
 
 app.use((req, res, next) => {
     const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
-    if (!isMutation || !req.path.startsWith('/api/')) {
+    if (!isMutation || !req.path.toLowerCase().startsWith('/api/')) {
         return next();
     }
 
@@ -172,7 +164,7 @@ const authRefreshLimiter = rateLimit({
 });
 
 app.use((req, res, next) => {
-    if (req.path === '/api/v1/auth/login' || req.path.startsWith('/api/auth/')) {
+    if (/^\/api\/(?:login(?:\/verify-2fa)?|forgot-password|v1\/auth\/(?:login|admin\/forgot-password))\/?$/i.test(req.path) || req.path.startsWith('/api/auth/')) {
         return authLoginLimiter(req, res, next);
     }
     if (req.path === '/api/register' || req.path === '/api/v1/auth/register') {
@@ -187,9 +179,13 @@ app.use((req, res, next) => {
 app.use('/api/', rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 200,
-    skip: (req) => req.path.startsWith('/v1/admin'),
+    skip: (req) => /^\/v1\/admin(?:\/|$)/i.test(req.path),
     message: { error: 'ï¿½ok fazla istek. Lï¿½tfen bekleyin.' }
 }));
+
+app.use('/api/v1/admin', rateLimit({ windowMs: 60000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+app.use('/api/v1/admin/branding/upload', rateLimit({ windowMs: 60000, limit: 12 }), express.json({ limit: '3mb' }));
+app.use('/api', express.json({ limit: '128kb' }));
 
 app.get('/healthz', (req, res) => {
     res.status(200).json({ status: 'ok' });
@@ -208,7 +204,7 @@ let maintenanceCache = { value: false, checkedAt: 0 };
 app.use(async (req, res, next) => {
     try {
         if (req.path === '/healthz' || req.path === '/readyz') return next();
-        if (req.path.startsWith('/admin') || req.path.startsWith('/api/v1/admin')) return next();
+        if (req.path.toLowerCase().startsWith('/admin') || req.path.toLowerCase().startsWith('/api/v1/admin')) return next();
         const now = Date.now();
         if (now - maintenanceCache.checkedAt > 30000) {
             const r = await query("SELECT value FROM settings WHERE key = 'maintenance_mode'").catch(() => ({ rows: [] }));
@@ -218,7 +214,7 @@ app.use(async (req, res, next) => {
             };
         }
         if (!maintenanceCache.value) return next();
-        if (req.path.startsWith('/api/')) {
+        if (req.path.toLowerCase().startsWith('/api/')) {
             return res.status(503).json({ error: 'Sistem bakÄ±m modunda. LÃ¼tfen daha sonra tekrar deneyin.' });
         }
         return res.status(503).send('Sistem bakÄ±m modunda. LÃ¼tfen daha sonra tekrar deneyin.');
@@ -298,7 +294,15 @@ app.get(['/ai-catalog.json', '/.well-known/ai-catalog.json', '/.well-known/ard.j
 
 app.get('/gecme-notu', (req, res) => res.sendFile(path.join(publicDir, 'grade-calculator.html')));
 app.get('/grade-calculator.html', (req,res) => res.redirect(301,'/gecme-notu'));
+app.use('/arsiv', rateLimit({ windowMs: 60_000, limit: 90, standardHeaders: true, legacyHeaders: false }));
 app.use(require('./routes/archive'));
+app.use((req, res, next) => {
+    let staticPath;
+    try { staticPath = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, '/')); }
+    catch { return res.sendStatus(400); }
+    if (/\.map$/i.test(staticPath) || (/^\/uploads\//i.test(staticPath) && !/\.(?:png|jpe?g|webp|ico)$/i.test(staticPath))) return res.sendStatus(404);
+    next();
+});
 app.use(express.static(publicDir, cacheControlConfig));
 
 app.get('/api/public/stats', async (req, res) => {
@@ -319,6 +323,18 @@ app.get('/api/public/stats', async (req, res) => {
 });
 
 app.use('/api', require('./middleware/v2/account-access').checkAccountAccess);
+
+app.use(['/api/quiz', '/api/v1/study'], rateLimit({
+    windowMs: 60_000, limit: 75, standardHeaders: true, legacyHeaders: false,
+    skip: req => !req.accountSession,
+    keyGenerator: req => req.accountSession.id
+}));
+
+app.use(['/api/quiz/exam', '/api/quiz/questions', '/api/quiz/camp', '/api/quiz/review-queue'], rateLimit({
+    windowMs: 60_000, limit: 12, standardHeaders: true, legacyHeaders: false,
+    skip: req => !req.accountSession,
+    keyGenerator: req => req.accountSession.id
+}));
 
 app.use('/api/v1/auth', require('./routes/v2/auth'));
 app.use('/api/v1/subscription', require('./routes/v2/subscription'));
@@ -344,7 +360,7 @@ app.get('/privacy-policy', (req, res) => {
 });
 
 app.use((req, res, next) => {
-    if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
+    if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.toLowerCase().startsWith('/admin')) {
         if (path.extname(req.path) || req.path.startsWith('/.well-known/')) {
             return res.status(404).type('text/plain').send('Kaynak bulunamadı.');
         }

@@ -135,17 +135,21 @@ function createOtpauthUrl({ issuer, accountName, secret }) {
     return `otpauth://totp/${label}?${queryString}`;
 }
 
+function challengeSigningKey() {
+    return crypto.createHmac('sha256', config.jwtSecret).update('meddoc/admin-2fa-challenge/v1').digest();
+}
+
 function createAdminTwoFactorChallenge(user) {
     return jwt.sign({
         type: 'admin_2fa',
         id: user.id,
         email: user.email,
         role: user.role
-    }, config.jwtSecret, { expiresIn: '5m' });
+    }, challengeSigningKey(), { expiresIn: '5m', algorithm: 'HS256' });
 }
 
 function verifyAdminTwoFactorChallenge(token) {
-    const payload = jwt.verify(String(token || ''), config.jwtSecret);
+    const payload = jwt.verify(String(token || ''), challengeSigningKey(), { algorithms: ['HS256'] });
     if (payload?.type !== 'admin_2fa' || payload?.role !== 'admin' || !payload?.id) {
         throw new Error('INVALID_2FA_CHALLENGE');
     }

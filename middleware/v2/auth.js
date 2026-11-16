@@ -12,7 +12,7 @@ function authMiddleware(req, res, next) {
     if (!token) return res.status(401).json({ error: 'Erişim reddedildi. Token bulunamadı.' });
 
     jwt.verify(token, JWT_SECRET, (err, user) => {
-        if (err) return res.status(403).json({ error: 'Geçersiz token.' });
+        if (err || user?.type === 'admin_2fa' || !user?.id) return res.status(403).json({ error: 'Geçersiz token.' });
         req.user = user;
         next();
     });
