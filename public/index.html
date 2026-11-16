@@ -65,12 +65,16 @@
             return tokenValue;
         }
         (function () {
+            document.documentElement.setAttribute('data-preboot', 'true');
+            let signedIn = false;
+            try { signedIn = Boolean(normalizeStoredToken(localStorage.getItem('token'))); } catch {}
+            if (!signedIn) {
+                window.location.replace('/login.html');
+                return;
+            }
+            document.documentElement.setAttribute('data-signed-in', '');
             const BRANDING_CACHE_KEY = 'meddoc_branding_cache_v1';
             try {
-                if (normalizeStoredToken(localStorage.getItem('token'))) {
-                    document.documentElement.setAttribute('data-signed-in', '');
-                    document.documentElement.setAttribute('data-preboot', 'true');
-                }
                 const branding = JSON.parse(localStorage.getItem(BRANDING_CACHE_KEY) || 'null');
                 if (!branding) return;
                 window.__brandingCache = branding;
@@ -2281,7 +2285,6 @@
         const token = normalizeStoredToken(localStorage.getItem('token'));
         if (!token) {
             localStorage.removeItem('token');
-            if (new URLSearchParams(location.search).has('paymentOrder')) window.location.replace('/login.html');
         } else {
             if (token !== localStorage.getItem('token')) {
                 localStorage.setItem('token', token);
