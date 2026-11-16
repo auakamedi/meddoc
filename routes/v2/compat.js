@@ -20,6 +20,7 @@ const {
     writeAdminAuditLog
 } = require('../../services/admin-security');
 
+const { getQuestionMedia } = require('../../services/question-media');
 const {normalizeStoredQuestion}=require('../../services/question-presentation');
 const FREE_DAILY_QUESTIONS = 10;
 async function dailyQuizStats(db, userId) {
@@ -220,7 +221,7 @@ function formatQuestionForClient(questionRow) {
         question_text: questionRow.question_text,
         options: normalized.options,
         option_labels: normalized.labels,
-        source_media: questionRow.source_content?.media || [],
+        source_media: getQuestionMedia(questionRow.source_content || {}),
         answer_known: normalized.answerKnown,
         source_note: questionRow.source_content?.retained_from_previous_source ? 'Kaynağın önceki aktarımından korunmuş soru; güncel puanlamaya katılmaz.' : '',
         explanation: ''

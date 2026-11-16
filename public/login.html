@@ -58,7 +58,6 @@
     </script>
     <script>
         (function () {
-            document.documentElement.setAttribute('data-preboot', 'true');
             const BRANDING_CACHE_KEY = 'meddoc_branding_cache_v1';
             function readBrandingCache() {
                 try {
@@ -99,10 +98,6 @@
             color: #e4e6f0;
         }
 
-        html[data-preboot="true"] body {
-            opacity: 0;
-            visibility: hidden;
-        }
 
         .login-left {
             flex: 1;
@@ -762,15 +757,6 @@
     </main>
 
     <script>
-        function revealPage() {
-            document.documentElement.removeAttribute('data-preboot');
-        }
-
-        // Keep the form usable even if the branding request stalls.
-        setTimeout(revealPage, 1500);
-
-
-
         function applyCachedBrandingToDom() {
             const branding = window.__brandingCache || null;
             if (!branding) return false;
@@ -800,19 +786,7 @@
             return tokenValue;
         }
 
-        const existingToken = normalizeStoredToken(localStorage.getItem('token'));
-        if (existingToken) {
-            if (existingToken !== localStorage.getItem('token')) {
-                localStorage.setItem('token', existingToken);
-            }
-            window.location.replace('/');
-        } else {
-            localStorage.removeItem('token');
-            const hasCachedBranding = applyCachedBrandingToDom();
-            if (hasCachedBranding) {
-                revealPage();
-            }
-        }
+        applyCachedBrandingToDom();
 
         (async function applyBranding() {
             try {
@@ -831,7 +805,6 @@
                     if (titleEl) titleEl.textContent = s.site_name;
                 }
             } catch (e) { }
-            finally { revealPage(); }
         })();
         // Toggle password visibility
 

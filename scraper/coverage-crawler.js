@@ -18,7 +18,7 @@ function sameExamIdentity(left,right) {
     const a=identity(left),b=identity(right);return !!a && a===b;
 }
 
-function parseExamDocument(html) {
+function parseExamDocument(html, sourceUrl) {
     const $ = cheerio.load(html);
     const expected = contentRoot($).find('.hdq_question').length;
     const candidates = [
@@ -49,7 +49,7 @@ function parseExamDocument(html) {
     const maxNumber = Math.max(0, ...best.questions.map(q => q.question_no || 0));
     const expectedCount = Math.max(expected,maxNumber);
     return {
-        ...best, questions: expected > 0 ? parseSourceQuestions(html) : best.questions, expected_count: expectedCount,
+        ...best, questions: expected > 0 ? parseSourceQuestions(html, sourceUrl) : best.questions, expected_count: expectedCount,
         complete: best.questions.length > 0 && best.questions.length >= expectedCount && !best.duplicate_numbers && !unsafeQuestions.length && (expected > 0 || !contentRoot($).find('img,svg,math,canvas').length),
         unsafe_questions: unsafeQuestions,
         diagnostics: candidates.map(c => ({ parser: c.parser, questions: c.questions.length, error: c.parser_error }))
@@ -128,7 +128,7 @@ async function crawlExamComplete(exam, { http }) {
     const response=await http.fetch(requested);
     const finalUrl=sourceUrl(response.request?.res?.responseUrl || requested);
     if(!finalUrl || (requested!==finalUrl && !sameExamIdentity(requested,finalUrl))) throw Object.assign(new Error('Kaynak farklı bir sınava yönlendirdi; sorular karıştırılmadı.'),{code:'SOURCE_REDIRECT_MISMATCH',permanent:true});
-    const best={...parseExamDocument(response.data),html:response.data,finalUrl};
+    const best={...parseExamDocument(response.data, finalUrl),html:response.data,finalUrl};
     const stamp=(parsed,html,url)=>parsed.questions.map(q=>({...q,source_content:{...q.source_content,source_page:url,document_hash:base.hashText(html),parser_version:PARSER_VERSION,fetched_at:new Date().toISOString()}}));
     best.questions=stamp(best,response.data,finalUrl);
     const pages = new Set([best.finalUrl]);
@@ -145,7 +145,7 @@ async function crawlExamComplete(exam, { http }) {
         const pageFinal=sourceUrl(pageResponse.request?.res?.responseUrl || url);
         if(pageFinal!==sourceUrl(url))throw Object.assign(new Error('Sınav alt sayfası başka adrese yönlendirildi.'),{code:'SOURCE_REDIRECT_MISMATCH',permanent:true});
         const html=pageResponse.data;
-        const parsed = parseExamDocument(html);
+        const parsed = parseExamDocument(html, pageFinal);
         parsed.questions=stamp(parsed,html,url);
         complete &&= parsed.complete;
         for (const q of parsed.questions) {

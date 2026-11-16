@@ -189,7 +189,8 @@
         }
 
         #questionText, .quiz-option, #explanationArea { overflow-wrap: anywhere; }
-        #questionText img, .quiz-option img { max-width: 100%; height: auto; }
+        .quiz-source-image { display: block; max-width: 100%; height: auto; margin-block: 10px; border-radius: 6px; }
+        #questionMediaStatus { color: #ffdc91; margin-bottom: 12px; }
         .quiz-option img { grid-column: 2; }
         .topbar-left, .aesthetic-select, .premium-payment-fields label { min-width: 0; }
         .topbar-title, #profileEmail, #profileName, #profileSchool, #profileDept { overflow-wrap: anywhere; }
@@ -1945,6 +1946,7 @@
                 <div style="background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:28px;position:relative"
                     id="questionCard">
                     <p style="font-size:15px;font-weight:600;line-height:1.7;margin-bottom:20px" id="questionText"></p>
+                    <p id="questionMediaStatus" role="status" hidden></p>
                     <p id="questionFrequency" class="small" hidden></p>
                     <div id="optionsContainer"></div>
                     <div id="explanationArea"></div>
@@ -4178,8 +4180,41 @@
             showQuestion();
         }
 
+        let quizMediaPending = 0;
+        let quizMediaFailed = false;
+
+        function appendQuestionImage(parent, item, question) {
+            const img = document.createElement('img');
+            img.className = 'quiz-source-image';
+            img.alt = item.alt || 'Soru görseli';
+            img.referrerPolicy = 'no-referrer';
+            let settled = false;
+            quizMediaPending++;
+            const complete = failed => {
+                if (settled || quizQuestions[quizIdx] !== question) return;
+                settled = true;
+                clearTimeout(timer);
+                quizMediaPending--;
+                if (!failed) return;
+                quizMediaFailed = true;
+                img.remove();
+                const notice = document.getElementById('questionMediaStatus');
+                notice.textContent = 'Soru görseli yüklenemedi. Bu soru puanlamaya katılmaz.';
+                notice.hidden = false;
+                setQuizNextVisible(true);
+            };
+            const timer = setTimeout(() => complete(true), 12000);
+            img.addEventListener('load', () => complete(false), { once: true });
+            img.addEventListener('error', () => complete(true), { once: true });
+            img.src = item.url;
+            parent.appendChild(img);
+        }
+
         function showQuestion() {
             quizAnswered = false;
+            quizMediaPending = 0;
+            quizMediaFailed = false;
+            document.getElementById('questionMediaStatus').hidden = true;
             const q = quizQuestions[quizIdx];
             document.getElementById('quizSkipBtn').hidden = false;
             document.getElementById('quizNoteEditor').hidden = true;
@@ -4201,10 +4236,9 @@
             setQuizNextVisible(false);
             document.getElementById('qCorrectTag').textContent = quizCorrect;
             document.getElementById('qWrongTag').textContent = quizWrong;
-            const media = (Array.isArray(q.source_media) ? q.source_media : []).filter(m => {try {return new URL(m.url).protocol === 'https:'}catch{return false}});
+            const media = Array.isArray(q.source_media) ? q.source_media : [];
             for (const item of media.filter(m => m.choice_index == null && !m.option)) {
-                const img=document.createElement('img'); img.src=item.url; img.alt=item.alt||'Kaynak soru görseli'; img.style.maxWidth='100%'; img.loading='lazy';
-                document.getElementById('questionText').appendChild(img);
+                appendQuestionImage(document.getElementById('questionText'), item, q);
             }
             const options = Array.isArray(q.options) ? q.options : [];
             const labels = q.option_labels?.length === options.length ? q.option_labels : letters;
@@ -4212,8 +4246,11 @@
             options.forEach((opt,i)=>{
                 const div=document.createElement('div');div.className='quiz-option';div.dataset.idx=i;
                 const letter=document.createElement('div');letter.className='opt-letter';letter.textContent=labels[i];div.appendChild(letter);
-                const text=document.createElement('span');text.textContent=opt;div.appendChild(text);
-                for(const item of media.filter(m=>m.choice_index!=null ? m.choice_index===i : m.option===labels[i])){const img=document.createElement('img');img.src=item.url;img.alt=item.alt;img.style.maxWidth='100%';div.appendChild(img);}
+                const images = media.filter(m => m.choice_index != null ? m.choice_index === i : m.option === labels[i]);
+                const text = document.createElement('span');
+                text.textContent = opt || (images.length ? 'Görsel seçenek' : '');
+                div.appendChild(text);
+                for (const item of images) appendQuestionImage(div, item, q);
                 container.appendChild(div);
             });
             if (!q.answer_known || options.length < 2) {
@@ -4223,7 +4260,11 @@
         }
 
         async function answerQuestion(idx) {
-            if (quizAnswered || blockExpiredQuiz()) return;
+            if (quizAnswered || quizMediaFailed || blockExpiredQuiz()) return;
+            if (quizMediaPending) {
+                showToast('Soru görselleri yükleniyor.', 'info');
+                return;
+            }
             const q = quizQuestions[quizIdx];
             if (!q) return;
             quizAnswered = true;

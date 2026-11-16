@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const { gzipSync } = require('node:zlib');
-const PARSER_VERSION = 'source-fidelity-3';
+const PARSER_VERSION = 'source-fidelity-4';
 function isBrowserCheck(body) {
     return typeof body === 'string' && /HASHCASH_CONFIG|Checking your browser|cf-chl-|verify you are human|captcha-container/i.test(body);
 }

@@ -11,7 +11,7 @@ async function reparseStoredQuestions(query,{apply=false}={}) {
         for(const row of rows){
             after=row.id;report.examined++;
             if (row.admin_answer_corrected_at) continue;
-            const parsed=parseSourceQuestions(row.source_content.html);
+            const parsed=parseSourceQuestions(row.source_content.html, row.source_content.source_page);
             if(parsed.length!==1){report.ambiguous_source++;continue;}
             const q=parsed[0];q.question_no=row.question_no;
             if(['a','b','c','d','e'].some(k=>(row['option_'+k]||null)!==(q['option_'+k]||null)))report.choices_changed++;

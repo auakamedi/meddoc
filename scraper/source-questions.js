@@ -1,8 +1,9 @@
 const cheerio = require('cheerio');
 const { hashText, inferCorrectOption } = require('./lolonolo-crawler');
 const { contentRoot } = require('./live-discovery');
+const { extractQuestionMedia } = require('../services/question-media');
 const { PARSER_VERSION } = require('./source-evidence');
-function parseSourceQuestions(html) {
+function parseSourceQuestions(html, sourceUrl) {
     const $ = cheerio.load(html);
     const questions = [], used = new Set(), sourceIds = new Map();
     contentRoot($).find('.hdq_question').each((index,node) => {
@@ -12,7 +13,7 @@ function parseSourceQuestions(html) {
         let number = match ? Number(match[1]) : index+1;
         while (used.has(number)) number++;
         used.add(number);
-        const choices = [], media = [], issues = [];
+        const choices = [], issues = [];
         const sourceId = q.attr('data-id') || q.attr('id') || null;
         const occurrence = (sourceIds.get(sourceId) || 0)+1;
         if (sourceId) sourceIds.set(sourceId,occurrence);
@@ -35,14 +36,7 @@ function parseSourceQuestions(html) {
         let correct = marked.length===1 ? marked[0].label : marked.length===0 ? explicit : null;
         if (marked.length>1 || (answer&&!explicit) || (explicit&&correct&&explicit!==correct) || Object.values(counts).some(n=>n>1)) { correct=null; issues.push('AMBIGUOUS_ANSWER'); }
         if (!correct || !/^[A-E]$/.test(correct)) correct=null;
-        q.find('img').each((_,n) => {
-            const img=$(n); let url;
-            try { url=new URL(img.attr('data-src') || img.attr('src') || '', 'https://lolonolo.com/'); } catch { return; }
-            if (url.protocol!=='https:' || url.username || url.password) return;
-            const label=img.closest('.hdq_label_answer');
-            const choiceIndex=q.find('.hdq_label_answer').toArray().indexOf(label[0]);
-            media.push({url:url.href,alt:img.attr('alt')||'',option:choiceIndex>=0?choices[choiceIndex]?.label:null,choice_index:choiceIndex>=0?choiceIndex:null});
-        });
+        const media = extractQuestionMedia($, q, sourceUrl, choices);
         // Compatibility columns remain A-E. The lossless choice list is authoritative.
         for (const item of media) if(item.option && !optionMap[item.option]) optionMap[item.option]=item.alt || 'Görsel seçenek';
         if (correct && !optionMap[correct]) correct=null;
@@ -52,7 +46,7 @@ function parseSourceQuestions(html) {
         if (!correct) issues.push('ANSWER_UNKNOWN');
         if (choices.length>5) issues.push('SOURCE_EXTRA_CHOICES');
         if (choices.some(c=>!c.label)) issues.push('SOURCE_UNLABELED_CHOICE');
-        if(q.find('svg,math,video,audio,iframe,canvas').length)issues.push('RICH_CONTENT_SOURCE_ONLY');
+        if(q.find('math,video,audio,iframe,canvas').length || (q.find('svg').length && !media.some(item => item.url.startsWith('data:image/svg+xml;'))))issues.push('RICH_CONTENT_SOURCE_ONLY');
         if (choices.length<2 || choices.some(c=>!c.text && !media.some(m=>m.choice_index===c.source_index))) issues.push('SOURCE_CHOICES_INCOMPLETE');
         if (!match || number!==Number(match[1])) issues.push('SOURCE_NUMBER_NORMALIZED');
         const clone=q.clone(); clone.find('.hdq_label_answer,.hdq_question_after_text,script,style,input').remove();
