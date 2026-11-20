@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
-import { LayoutDashboard, Users, CreditCard, DownloadCloud, Mail, Flag, Settings, LogOut, Menu, X } from 'lucide-react'
+import { LayoutDashboard, BarChart3, Users, CreditCard, DownloadCloud, Mail, Flag, Settings, LogOut, Menu, X } from 'lucide-react'
 import axios from 'axios'
 import AdminDeviceCheck from './AdminDeviceCheck'
 
 import Dashboard from './pages/Dashboard'
 import UserManagement from './pages/Users'
 import Subscriptions from './pages/Subscriptions'
+import SubscriptionStatistics from './SubscriptionStatistics'
 import Scraper from './pages/Scraper'
 import Messages from './pages/Messages'
 import QuestionReports from './pages/QuestionReports'
@@ -158,6 +159,7 @@ function AdminLayout({ children, user, onLogout }) {
         <SidebarLink to="/" icon={LayoutDashboard} onNavigate={closeMobileNav}>Dashboard</SidebarLink>
         <SidebarLink to="/users" icon={Users} onNavigate={closeMobileNav}>Kullanicilar</SidebarLink>
         <SidebarLink to="/subscriptions" icon={CreditCard} onNavigate={closeMobileNav}>Abonelikler</SidebarLink>
+        <SidebarLink to="/subscription-statistics" icon={BarChart3} onNavigate={closeMobileNav}>Abonelik ve Muhasebe</SidebarLink>
         <SidebarLink to="/scraper" icon={DownloadCloud} onNavigate={closeMobileNav}>Veri Cekme</SidebarLink>
 
         <div className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 mt-6 px-2">Sistem</div>
@@ -276,6 +278,7 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/users" element={<UserManagement />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
+          <Route path="/subscription-statistics" element={<SubscriptionStatistics />} />
           <Route path="/scraper" element={<Scraper />} />
           <Route path="/question-reports" element={<QuestionReports />} />
           <Route path="/messages" element={<Messages />} />

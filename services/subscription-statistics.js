@@ -8,6 +8,19 @@ const statisticsSql = `
             date_trunc('month', NOW() AT TIME ZONE 'Europe/Istanbul') - INTERVAL '12 months',
             date_trunc('month', NOW() AT TIME ZONE 'Europe/Istanbul'), INTERVAL '1 month'
         ) AS series(month)
+    ), access_periods AS (
+        SELECT user_id, paid_since AS starts_at, LEAST(paid_until + INTERVAL '72 hours', access_revoked_at) AS ends_at,
+               'iyzico' AS source FROM iyzico_memberships WHERE mode='live' AND paid_until IS NOT NULL
+        UNION ALL
+        SELECT user_id, start_date, CASE WHEN LOWER(status)='cancelled' THEN LEAST(end_date,cancelled_at) ELSE end_date END,
+               'admin' FROM subscriptions
+        WHERE (provider='admin' OR (provider IS NULL AND provider_subscription_id IS NULL))
+    ), ended AS (
+        SELECT DISTINCT a.user_id, a.ends_at, a.source FROM access_periods a
+        WHERE a.ends_at<=NOW() AND NOT EXISTS (
+            SELECT 1 FROM access_periods b WHERE b.user_id=a.user_id
+            AND b.starts_at<=a.ends_at AND b.ends_at>a.ends_at
+        )
     ), confirmed AS (
         SELECT DISTINCT ON (p.provider_order_id) p.user_id, p.provider_order_id, p.paid_at,
                p.paid_price::numeric AS amount
@@ -24,11 +37,15 @@ const statisticsSql = `
                COUNT(DISTINCT p.user_id)::int AS paying_users,
                COUNT(p.provider_order_id)::int AS payments,
                COALESCE(SUM(p.amount),0) AS revenue,
+               (SELECT COUNT(DISTINCT e.user_id)::int FROM ended e WHERE e.ends_at>=months.starts_at AND e.ends_at<months.ends_at) AS ended_users,
+               (SELECT COUNT(DISTINCT e.user_id)::int FROM ended e WHERE e.source='iyzico' AND e.ends_at>=months.starts_at AND e.ends_at<months.ends_at) AS ended_paid,
+               (SELECT COUNT(DISTINCT m.user_id)::int FROM iyzico_memberships m WHERE m.mode='live' AND m.paid_until IS NOT NULL AND m.closed_at>=months.starts_at AND m.closed_at<months.ends_at AND m.closed_at<=NOW()) AS renewal_stops,
+               (SELECT COUNT(DISTINCT m.user_id)::int FROM iyzico_memberships m WHERE m.mode='live' AND m.paid_until IS NOT NULL AND m.access_revoked_at>=months.starts_at AND m.access_revoked_at<months.ends_at AND m.access_revoked_at<=NOW()) AS admin_revocations,
                COUNT(DISTINCT p.user_id) FILTER (WHERE f.first_at>=months.starts_at AND f.first_at<months.ends_at)::int AS new_payers
         FROM months
         LEFT JOIN confirmed p ON p.paid_at>=months.starts_at AND p.paid_at<months.ends_at AND p.paid_at<=NOW()
         LEFT JOIN first_payment f ON f.user_id=p.user_id
-        GROUP BY month
+        GROUP BY month, months.starts_at, months.ends_at
     ), changes AS (
         SELECT *, LAG(paying_users) OVER (ORDER BY month) AS previous_users,
                LAG(revenue) OVER (ORDER BY month) AS previous_revenue
@@ -79,4 +96,23 @@ async function getSubscriptionStatistics(runQuery = query) {
     return { months, summary: result.summary, timezone: 'Europe/Istanbul', updated_at: new Date().toISOString() };
 }
 
-module.exports = { getSubscriptionStatistics };
+async function getPaymentLedger(month, runQuery = query) {
+    if (!/^(20[0-9]{2})-(0[1-9]|1[0-2])$/.test(month || '')) {
+        const error = new Error('Geçerli bir ay seçin.'); error.status = 400; throw error;
+    }
+    const { rows } = await runQuery(`WITH confirmed AS (
+        SELECT DISTINCT ON (p.provider_order_id) p.id,p.user_id,p.provider_order_id,p.provider_subscription_id,p.paid_at,
+            p.paid_price::numeric AS amount,p.currency
+        FROM payments p JOIN iyzico_memberships m ON m.reference_code::text=p.provider_subscription_id
+            AND m.user_id=p.user_id AND m.mode='live'
+        WHERE p.provider='iyzico' AND p.status='SUCCESS' AND p.currency='TRY'
+            AND p.provider_order_id IS NOT NULL AND p.paid_price ~ '^[0-9]+([.][0-9]{1,2})?$'
+        ORDER BY p.provider_order_id,p.paid_at NULLS LAST,p.created_at,p.id
+    ) SELECT p.*,u.first_name,u.last_name,u.email FROM confirmed p LEFT JOIN users u ON u.id=p.user_id
+      WHERE p.paid_at>=($1||'-01')::timestamp AT TIME ZONE 'Europe/Istanbul'
+        AND p.paid_at<(($1||'-01')::timestamp + INTERVAL '1 month') AT TIME ZONE 'Europe/Istanbul'
+        AND p.paid_at<=NOW() ORDER BY p.paid_at DESC,p.id`, [month]);
+    return rows.map(row => ({ ...row, amount: Number(row.amount) }));
+}
+
+module.exports = { getSubscriptionStatistics, getPaymentLedger };

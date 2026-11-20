@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react'
 import { Clock, Edit, Plus, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react'
 import api from '../api'
 import { useSearchParams } from 'react-router-dom'
-import SubscriptionStatistics from '../SubscriptionStatistics'
 
 export default function Subscriptions() {
     const [plans, setPlans] = useState([])
@@ -17,7 +16,6 @@ export default function Subscriptions() {
     const [totalPages, setTotalPages] = useState(1)
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
-    const [statisticsRevision, setStatisticsRevision] = useState(0)
 
     useEffect(() => { loadData() }, [page, search])
     useEffect(() => { setSearchInput(search) }, [search])
@@ -33,7 +31,6 @@ export default function Subscriptions() {
             setPlans(plansRes.data || [])
             setSubscriptions(subsRes.data?.data || [])
             setTotalPages(subsRes.data?.totalPages || 1)
-            setStatisticsRevision(value => value + 1)
         } catch (err) {
             console.error(err)
             setError('Abonelik listesi yüklenemedi.')
@@ -181,7 +178,6 @@ export default function Subscriptions() {
                 <p className="text-gray-400 mt-1">Plan yönetimi ve abonelik listesi</p>
             </div>
 
-            <SubscriptionStatistics revision={statisticsRevision} />
 
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
                 <h2 className="text-lg font-bold">Planlar</h2>

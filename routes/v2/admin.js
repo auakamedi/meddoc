@@ -768,6 +768,17 @@ router.get('/subscriptions/statistics', async (_req, res) => {
     }
 });
 
+router.get('/subscriptions/statistics/payments', async (req, res) => {
+    try {
+        const { getPaymentLedger } = require('../../services/subscription-statistics');
+        const rows = await getPaymentLedger(String(req.query.month || ''));
+        res.set('Cache-Control', 'no-store').json({ data: rows });
+    } catch (error) {
+        console.error('Payment ledger failed:', error.code || error.name);
+        res.status(error.status || 503).json({ error: error.status === 400 ? error.message : 'Tahsilat kayıtları alınamadı.' });
+    }
+});
+
 router.get('/subscriptions', async (req, res) => {
     try {
         const page = parsePage(req.query.page, 1);
