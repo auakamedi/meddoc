@@ -67,10 +67,14 @@ test('admin gate allows changing networks and keeps code and device protection',
         server = app.listen(0, '127.0.0.1');
         await once(server, 'listening');
         config.baseUrl = 'http://127.0.0.1:' + server.address().port;
-        const request = (path, options = {}) => fetch(config.baseUrl + path, {
+        let browser = '';
+        const request = async (path, options = {}) => { const response = await fetch(config.baseUrl + path, {
             ...options,
-            headers: { 'User-Agent': 'trusted-fixture', Origin: config.baseUrl, 'Content-Type': 'application/json', ...options.headers }
+            headers: { 'User-Agent': 'trusted-fixture', Origin: config.baseUrl, 'Content-Type': 'application/json', ...options.headers, Cookie: [browser, options.headers?.Cookie].filter(Boolean).join('; ') }
         });
+        const issued = response.headers.getSetCookie().find(value => value.startsWith('__Host-meddoc_admin_browser='));
+        if (issued) browser = issued.split(';')[0];
+        return response; };
         assert.match(await (await request('/admin/')).text(), /Güvenli yönetim erişimi/);
         assert.equal((await request('/admin/assets/app.js')).status, 403);
         const unlocked = await request('/admin/access', { method: 'POST', body: JSON.stringify({ code: '11111111111' }) });
@@ -89,11 +93,17 @@ test('admin gate allows changing networks and keeps code and device protection',
         assert.equal((await request('/admin/', { headers: { Cookie: gate, 'User-Agent': 'different-browser' } })).headers.get('content-type').includes('html'), true);
         const badDevice = await request('/api/admin-access/device', { method: 'POST', headers: { Cookie: gate }, body: JSON.stringify({ code: '33333333333' }) });
         assert.equal(badDevice.status, 403);
-        assert.equal(blocks.has('127.0.0.1'), true);
+        assert.equal(blocks.size, 1);
+        assert.equal([...blocks][0].startsWith('browser:'), true);
+        assert.equal((await request('/admin/', { headers: { Cookie: gate } })).status, 403);
+        const blockedBrowser = browser;
+        browser = '';
+        assert.equal((await request('/admin/', { headers: { Cookie: gate } })).status, 200);
+        browser = blockedBrowser;
         assert.equal((await request('/admin/', { headers: { Cookie: gate } })).status, 403);
         blocks.clear();
         await request('/admin/access', { method: 'POST', body: JSON.stringify({ code: '33333333333' }) });
-        assert.equal(blocks.has('127.0.0.1'), true);
+        assert.equal(blocks.size, 1);
         blocks.clear();
         process.env.ADMIN_IP_ALLOWLIST = '203.0.113.5';
         assert.equal((await request('/admin/', { headers: { Cookie: gate, 'X-Forwarded-For': '203.0.113.5' } })).status, 200);

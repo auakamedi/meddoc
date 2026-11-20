@@ -1,5 +1,4 @@
 const crypto = require('node:crypto');
-const net = require('node:net');
 const fs = require('node:fs');
 const path = require('node:path');
 const jwt = require('jsonwebtoken');
@@ -10,6 +9,8 @@ const { hasMailConfig, sendPasswordResetEmail } = require('./email');
 
 const enabled = () => config.isProduction || process.env.ADMIN_ACCESS_ENABLED === 'true';
 const gateCookie = '__Host-meddoc_admin_gate';
+const browserCookie = '__Host-meddoc_admin_browser';
+const browserKey = Symbol('adminBrowser');
 const deviceCookie = '__Host-meddoc_admin_device';
 const gateDuration = 12 * 60 * 60;
 const deviceDuration = 180 * 24 * 60 * 60;
@@ -55,8 +56,22 @@ async function initializeAdminAccess() {
 }
 
 async function blockIp(req, reason) {
-    const ip = ipAddress(req);
-    if (net.isIP(ip)) await query('INSERT INTO admin_access_blocks(ip,reason) VALUES($1,$2) ON CONFLICT(ip) DO NOTHING', [ip, reason]);
+    const ip = browserIdentity(req);
+    await query('INSERT INTO admin_access_blocks(ip,reason) VALUES($1,$2) ON CONFLICT(ip) DO NOTHING', [ip, reason]);
+}
+
+function browserIdentity(req, res) {
+    if (req[browserKey]) return req[browserKey];
+    let token = cookie(req, browserCookie);
+    try {
+        token = jwt.verify(token, secret(), { algorithms: ['HS256'], audience: 'admin-browser' }).id;
+        if (!/^[a-f0-9]{64}$/.test(token || '')) throw Error('Invalid browser');
+    } catch {
+        token = crypto.randomBytes(32).toString('hex');
+        if (res) setCookie(res, browserCookie, jwt.sign({ id: token }, secret(),
+            { algorithm: 'HS256', audience: 'admin-browser', expiresIn: deviceDuration }), deviceDuration);
+    }
+    return req[browserKey] = 'browser:' + digest(token);
 }
 
 function deny(res, code = 'ADMIN_IP_BLOCKED', status = 403) {
@@ -66,7 +81,7 @@ function deny(res, code = 'ADMIN_IP_BLOCKED', status = 403) {
 async function allowedNetwork(req, res) {
     if (!enabled()) return true;
     res.set('Cache-Control', 'no-store');
-    const ip = ipAddress(req);
+    const ip = browserIdentity(req, res);
     const blocked = await query('SELECT 1 FROM admin_access_blocks WHERE ip=$1', [ip]);
     if (blocked.rowCount) { deny(res); return false; }
     return true;
@@ -172,12 +187,12 @@ async function failedPassword(req) {
         ON CONFLICT(ip) DO UPDATE SET failures=CASE WHEN admin_access_failures.window_start<NOW()-INTERVAL '15 minutes'
             THEN 1 ELSE admin_access_failures.failures+1 END,
             window_start=CASE WHEN admin_access_failures.window_start<NOW()-INTERVAL '15 minutes' THEN NOW() ELSE admin_access_failures.window_start END
-        RETURNING failures`, [ipAddress(req)]);
+        RETURNING failures`, [browserIdentity(req)]);
     if (result.rows[0].failures >= 5) await blockIp(req, 'repeated_password_failure');
 }
 
 async function clearFailedPasswords(req) {
-    if (enabled()) await query('DELETE FROM admin_access_failures WHERE ip=$1', [ipAddress(req)]);
+    if (enabled()) await query('DELETE FROM admin_access_failures WHERE ip=$1', [browserIdentity(req)]);
 }
 
 async function recoverAdmin(req, res, user, input) {
