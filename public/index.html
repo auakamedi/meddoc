@@ -1564,6 +1564,18 @@
         :root .public-home .public-home-primary { background: #a9b8ff !important; color: #141b30 !important; }
         .public-home nav { margin-top: 20px; }
         .public-home nav a { color: #c7d1ed; }
+        .quiz-table-wrap { max-width: 100%; overflow-x: auto; margin-block: 14px; }
+        .quiz-table-wrap table { border-collapse: collapse; min-width: min(100%, 320px); width: max-content; max-width: none; font-size: 14px; }
+        .quiz-table-wrap :is(td, th) { border: 1px solid #75839c; padding: 8px 12px; vertical-align: middle; white-space: normal; min-width: 56px; }
+        .quiz-table-wrap th { background: rgba(169,184,255,.13); }
+        .quiz-option-content { min-width: 0; grid-column: 2; }
+        :is(#questionText, .quiz-option-content) :is(p, ul, ol, pre) { margin-block: 8px; }
+        :is(#questionText, .quiz-option-content) :is(ul, ol) { padding-left: 24px; }
+        .quiz-source-image { background: white; cursor: zoom-in; }
+        #questionVisualDialog { position: fixed; inset: 0; margin: auto; width: min(96vw, 1200px); max-height: 94dvh; padding: 16px; border: 1px solid #75839c; border-radius: 14px; background: #17213a; color: #eef2ff; }
+        #questionVisualDialog::backdrop { background: rgba(0,0,0,.8); }
+        .question-visual-frame { overflow: auto; max-height: 78dvh; margin-top: 12px; background: white; }
+        .question-visual-frame img { display: block; max-width: none; height: auto; }
     </style>
     <link rel="stylesheet" href="/css/pwa-install.css">
     <script defer src="/js/pwa-install.js"></script>
@@ -1948,7 +1960,7 @@
                 </div>
                 <div style="background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:28px;position:relative"
                     id="questionCard">
-                    <p style="font-size:15px;font-weight:600;line-height:1.7;margin-bottom:20px" id="questionText"></p>
+                    <div style="font-size:15px;font-weight:600;line-height:1.7;margin-bottom:20px" id="questionText"></div>
                     <p id="questionFrequency" class="small" hidden></p>
                     <div id="optionsContainer"></div>
                     <div id="explanationArea"></div>
@@ -4181,11 +4193,78 @@
             showQuestion();
         }
 
+        const questionBlockTags = new Set(['p', 'div', 'span', 'br', 'strong', 'b', 'em', 'i', 'u', 'sup', 'sub',
+            'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col', 'pre']);
+
+        function showQuestionVisual(item) {
+            let dialog = document.getElementById('questionVisualDialog');
+            if (!dialog) {
+                dialog = document.createElement('dialog');
+                dialog.id = 'questionVisualDialog';
+                dialog.setAttribute('aria-label', 'Büyütülmüş soru görseli');
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.textContent = 'Kapat';
+                close.addEventListener('click', () => dialog.close());
+                const frame = document.createElement('div');
+                frame.className = 'question-visual-frame';
+                dialog.append(close, frame);
+                document.body.append(dialog);
+            }
+            const image = document.createElement('img');
+            image.src = item.url;
+            image.alt = item.alt || 'Soru görseli';
+            image.referrerPolicy = 'no-referrer';
+            dialog.querySelector('.question-visual-frame').replaceChildren(image);
+            dialog.showModal();
+        }
+
+        function renderQuestionBlocks(parent, nodes, media, depth = 0, rendered = new Set()) {
+            if (!Array.isArray(nodes) || depth > 24) return rendered;
+            for (const node of nodes.slice(0, 4000)) {
+                if (!node || typeof node !== 'object') continue;
+                if (typeof node.text === 'string') {
+                    parent.append(document.createTextNode(node.text));
+                    continue;
+                }
+                if (Number.isInteger(node.image) && media[node.image]) {
+                    appendQuestionImage(parent, media[node.image]);
+                    rendered.add(node.image);
+                    continue;
+                }
+                if (!questionBlockTags.has(node.tag)) continue;
+                const element = document.createElement(node.tag);
+                for (const key of ['rowspan', 'colspan', 'span']) {
+                    const value = node.attrs?.[key];
+                    if (Number.isInteger(value) && value > 0 && value <= 100) element.setAttribute(key, String(value));
+                }
+                if (['row', 'col', 'rowgroup', 'colgroup'].includes(node.attrs?.scope)) element.setAttribute('scope', node.attrs.scope);
+                renderQuestionBlocks(element, node.children, media, depth + 1, rendered);
+                if (node.tag === 'table') {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'quiz-table-wrap';
+                    wrapper.tabIndex = 0;
+                    wrapper.setAttribute('role', 'region');
+                    wrapper.setAttribute('aria-label', 'Soru tablosu');
+                    wrapper.append(element);
+                    parent.append(wrapper);
+                } else parent.append(element);
+            }
+            return rendered;
+        }
+
         function appendQuestionImage(parent, item) {
             const img = document.createElement('img');
             img.className = 'quiz-source-image';
             img.alt = item.alt || 'Soru görseli';
             img.referrerPolicy = 'no-referrer';
+            img.tabIndex = 0;
+            img.setAttribute('role', 'button');
+            img.setAttribute('aria-label', (item.alt || 'Soru görseli') + ' · Büyüt');
+            img.addEventListener('click', event => { event.stopPropagation(); showQuestionVisual(item); });
+            img.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); showQuestionVisual(item); }
+            });
             img.addEventListener('error', () => img.remove(), { once: true });
             img.src = item.url;
             parent.appendChild(img);
@@ -4215,8 +4294,15 @@
             document.getElementById('qCorrectTag').textContent = quizCorrect;
             document.getElementById('qWrongTag').textContent = quizWrong;
             const media = Array.isArray(q.source_media) ? q.source_media : [];
-            for (const item of media.filter(m => m.choice_index == null && !m.option)) {
-                appendQuestionImage(document.getElementById('questionText'), item);
+            const questionBody = document.getElementById('questionText');
+            if (q.question_blocks?.length) {
+                questionBody.replaceChildren();
+                const rendered = renderQuestionBlocks(questionBody, q.question_blocks, media);
+                media.forEach((item, index) => {
+                    if (!rendered.has(index) && item.choice_index == null && !item.option) appendQuestionImage(questionBody, item);
+                });
+            } else {
+                for (const item of media.filter(m => m.choice_index == null && !m.option)) appendQuestionImage(questionBody, item);
             }
             const options = Array.isArray(q.options) ? q.options : [];
             const labels = q.option_labels?.length === options.length ? q.option_labels : letters;
@@ -4225,10 +4311,17 @@
                 const div=document.createElement('div');div.className='quiz-option';div.dataset.idx=i;
                 const letter=document.createElement('div');letter.className='opt-letter';letter.textContent=labels[i];div.appendChild(letter);
                 const images = media.filter(m => m.choice_index != null ? m.choice_index === i : m.option === labels[i]);
-                const text = document.createElement('span');
-                text.textContent = opt || (images.length ? 'Görsel seçenek' : '');
-                div.appendChild(text);
-                for (const item of images) appendQuestionImage(div, item);
+                const content = document.createElement('div');
+                content.className = 'quiz-option-content';
+                if (q.option_blocks?.[i]?.length) {
+                    const rendered = renderQuestionBlocks(content, q.option_blocks[i], media);
+                    for (const item of images) if (!rendered.has(media.indexOf(item))) appendQuestionImage(content, item);
+                }
+                else {
+                    content.textContent = opt || (images.length ? 'Görsel seçenek' : '');
+                    for (const item of images) appendQuestionImage(content, item);
+                }
+                div.appendChild(content);
                 container.appendChild(div);
             });
             if (!q.answer_known || options.length < 2) {

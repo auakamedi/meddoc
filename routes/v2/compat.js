@@ -21,7 +21,7 @@ const {
     writeAdminAuditLog
 } = require('../../services/admin-security');
 
-const { getQuestionMedia } = require('../../services/question-media');
+const { getQuestionPresentation } = require('../../services/question-blocks');
 const {normalizeStoredQuestion}=require('../../services/question-presentation');
 const FREE_DAILY_QUESTIONS = 10;
 async function dailyQuizStats(db, userId) {
@@ -216,13 +216,16 @@ function normalizeQuestionOptions(rawOptions) {
 
 function formatQuestionForClient(questionRow) {
     const normalized = normalizeStoredQuestion(questionRow);
+    const presentation = getQuestionPresentation(questionRow.source_content);
 
     return {
         id: questionRow.id,
         question_text: questionRow.question_text,
         options: normalized.options,
         option_labels: normalized.labels,
-        source_media: getQuestionMedia(questionRow.source_content || {}),
+        source_media: presentation.media,
+        question_blocks: presentation.question,
+        option_blocks: presentation.options,
         answer_known: normalized.answerKnown,
         source_note: questionRow.source_content?.retained_from_previous_source ? 'Kaynağın önceki aktarımından korunmuş soru; güncel puanlamaya katılmaz.' : '',
         explanation: ''
@@ -798,6 +801,7 @@ router.post('/quiz/camp', authMiddleware, async (req, res) => {
                    COALESCE(NULLIF(e.source_url, ''), e.id::text) AS exam_key,
                    jsonb_strip_nulls(jsonb_build_object(
                        'choices', q.source_content->'choices', 'media', q.source_content->'media',
+                       'html', q.source_content->'html', 'presentation', q.source_content->'presentation',
                        'quality_issues', q.source_content->'quality_issues',
                        'retained_from_previous_source', q.source_content->'retained_from_previous_source',
                        'source_page', q.source_content->'source_page'

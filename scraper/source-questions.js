@@ -2,6 +2,7 @@ const cheerio = require('cheerio');
 const { hashText, inferCorrectOption } = require('./lolonolo-crawler');
 const { contentRoot } = require('./live-discovery');
 const { extractQuestionMedia } = require('../services/question-media');
+const { extractQuestionBlocks } = require('../services/question-blocks');
 const { PARSER_VERSION } = require('./source-evidence');
 function parseSourceQuestions(html, sourceUrl) {
     const $ = cheerio.load(html);
@@ -37,6 +38,7 @@ function parseSourceQuestions(html, sourceUrl) {
         if (marked.length>1 || (answer&&!explicit) || (explicit&&correct&&explicit!==correct) || Object.values(counts).some(n=>n>1)) { correct=null; issues.push('AMBIGUOUS_ANSWER'); }
         if (!correct || !/^[A-E]$/.test(correct)) correct=null;
         const media = extractQuestionMedia($, q, sourceUrl, choices);
+        const presentation = { version: 1, ...extractQuestionBlocks($, q, media, sourceUrl) };
         // Compatibility columns remain A-E. The lossless choice list is authoritative.
         for (const item of media) if(item.option && !optionMap[item.option]) optionMap[item.option]=item.alt || 'Görsel seçenek';
         if (correct && !optionMap[correct]) correct=null;
@@ -53,7 +55,7 @@ function parseSourceQuestions(html, sourceUrl) {
         const text=(match?match[2]:rawHeading)||clone.text().replace(/\s+/g,' ').trim();
         if (!text && !media.length) issues.push('SOURCE_TEXT_EMPTY');
         const payload={question_no:number,question_text:text,option_a:optionMap.A||null,option_b:optionMap.B||null,option_c:optionMap.C||null,option_d:optionMap.D||null,option_e:optionMap.E||null,correct_option:correct,
-            source_content:{html:$.html(node),choices,media,original_number:match?Number(match[1]):null,source_question_id:sourceId?String(sourceId)+(occurrence>1?'#'+occurrence:''):null,answer_text:answer?.[1]||null,quality_issues:[...new Set(issues)],parser_version:PARSER_VERSION}};
+            source_content:{html:$.html(node),choices,media,presentation,original_number:match?Number(match[1]):null,source_question_id:sourceId?String(sourceId)+(occurrence>1?'#'+occurrence:''):null,answer_text:answer?.[1]||null,quality_issues:[...new Set(issues)],parser_version:PARSER_VERSION}};
         payload.source_hash=hashText(JSON.stringify(payload)); questions.push(payload);
     });
     return questions;
