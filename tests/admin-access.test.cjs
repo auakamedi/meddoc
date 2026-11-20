@@ -8,7 +8,7 @@ const db = require('../db-v2');
 const mail = require('../services/email');
 const { config } = require('../config');
 
-test('admin gate, permanent IP blocks and credential-bound remembered devices', async () => {
+test('admin gate allows changing networks and keeps code and device protection', async () => {
     const original = { baseUrl: config.baseUrl, jwtSecret: config.jwtSecret };
     const names = ['ADMIN_ACCESS_ENABLED', 'ADMIN_ENTRY_CODE_HASH', 'ADMIN_DEVICE_CODE_HASH', 'ADMIN_IP_ALLOWLIST'];
     const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
@@ -96,7 +96,8 @@ test('admin gate, permanent IP blocks and credential-bound remembered devices', 
         assert.equal(blocks.has('127.0.0.1'), true);
         blocks.clear();
         process.env.ADMIN_IP_ALLOWLIST = '203.0.113.5';
-        assert.equal((await request('/admin/', { headers: { Cookie: gate, 'X-Forwarded-For': '203.0.113.5' } })).status, 403);
+        assert.equal((await request('/admin/', { headers: { Cookie: gate, 'X-Forwarded-For': '203.0.113.5' } })).status, 200);
+        assert.equal(await (await request('/admin/', { headers: { Cookie: gate } })).text(), 'admin-login');
         const recovery = { json(body) { this.body = body; } };
         assert.equal(await access.recoverAdmin({ ip: '127.0.0.1' }, recovery, { ...user, email: 'admin@example.test' }, '11111111111'), true);
         assert.equal(recovery.body.recovery_sent, true);

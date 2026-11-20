@@ -7,7 +7,6 @@ const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const { migrateV2, query, closePool } = require('./db-v2');
 const { config, validateRuntimeConfig } = require('./config');
-const { isAdminIpAllowed, writeAdminAuditLog } = require('./services/admin-security');
 const adminAccess = require('./services/admin-access');
 const { authMiddleware } = require('./middleware/v2/auth');
 
@@ -97,26 +96,6 @@ app.use((req, res, next) => {
         return res.status(405).json({ error: 'Method not allowed.' });
     }
     next();
-});
-
-app.use((req, res, next) => {
-    const isAdminSurface = req.path.toLowerCase().startsWith('/admin') || req.path.toLowerCase().startsWith('/api/v1/admin');
-    if (!isAdminSurface || config.adminIpAllowlist.length === 0) {
-        return next();
-    }
-    if (isAdminIpAllowed(req)) {
-        return next();
-    }
-    writeAdminAuditLog({
-        req,
-        action: 'admin_ip_blocked',
-        targetType: 'surface',
-        metadata: { allowlist_enabled: true }
-    });
-    if (req.path.toLowerCase().startsWith('/api/')) {
-        return res.status(403).json({ error: 'Bu IP adresi admin alanina erisemiyor.' });
-    }
-    return res.status(403).send('Bu IP adresi admin alanina erisemiyor.');
 });
 
 app.use((req, res, next) => {

@@ -39,8 +39,6 @@ async function initializeAdminAccess() {
     for (const name of ['ADMIN_ENTRY_CODE_HASH', 'ADMIN_DEVICE_CODE_HASH']) {
         if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(process.env[name] || '')) throw Error('Admin access hash configuration missing');
     }
-    const addresses = String(process.env.ADMIN_IP_ALLOWLIST || '').split(',').map(value => value.trim()).filter(Boolean);
-    if (!addresses.length || addresses.some(value => !net.isIP(value))) throw Error('Trusted admin IP configuration missing');
     await query(`CREATE TABLE IF NOT EXISTS admin_access_blocks (
         ip TEXT PRIMARY KEY, reason TEXT NOT NULL, blocked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -69,8 +67,6 @@ async function allowedNetwork(req, res) {
     if (!enabled()) return true;
     res.set('Cache-Control', 'no-store');
     const ip = ipAddress(req);
-    const allowlist = String(process.env.ADMIN_IP_ALLOWLIST || '').split(',').map(value => value.trim());
-    if (!net.isIP(ip) || !allowlist.includes(ip)) { deny(res, 'ADMIN_NETWORK_DENIED'); return false; }
     const blocked = await query('SELECT 1 FROM admin_access_blocks WHERE ip=$1', [ip]);
     if (blocked.rowCount) { deny(res); return false; }
     return true;
@@ -80,7 +76,7 @@ function hasGate(req) {
     if (!enabled()) return true;
     try {
         const value = jwt.verify(cookie(req, gateCookie), secret(), { algorithms: ['HS256'], audience: 'admin-entry' });
-        return value.ip === digest(ipAddress(req)) && value.agent === agent(req);
+        return value.agent === agent(req);
     } catch { return false; }
 }
 
@@ -114,7 +110,7 @@ async function handleAdminPage(req, res, next) {
                 await blockIp(req, 'wrong_entry_code');
                 return deny(res);
             }
-            const token = jwt.sign({ ip: digest(ipAddress(req)), agent: agent(req) }, secret(),
+            const token = jwt.sign({ agent: agent(req) }, secret(),
                 { algorithm: 'HS256', audience: 'admin-entry', expiresIn: gateDuration });
             setCookie(res, gateCookie, token, gateDuration);
             return res.json({ success: true });
