@@ -6,11 +6,7 @@ const { config } = require('../config');
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 function getClientIp(req) {
-    const forwardedFor = String(req.headers['x-forwarded-for'] || '')
-        .split(',')
-        .map((part) => part.trim())
-        .filter(Boolean);
-    const raw = forwardedFor[0] || req.ip || req.socket?.remoteAddress || '';
+    const raw = req.ip || req.socket?.remoteAddress || '';
     return String(raw || '')
         .replace(/^::ffff:/i, '')
         .replace(/^\[|\]$/g, '')

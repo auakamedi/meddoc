@@ -3,13 +3,11 @@ const router = express.Router();
 const { z } = require('zod');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { query, pool } = require('../../db-v2');
+const { query } = require('../../db-v2');
 const { config } = require('../../config');
 const { validate } = require('../../middleware/v2/validate');
 const { suspendedAccount } = require('../../middleware/v2/account-access');
 const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../../middleware/v2/auth');
-const { hasMailConfig, sendPasswordResetEmail } = require('../../services/email');
-const { writeAdminAuditLog } = require('../../services/admin-security');
 
 // Validation Schemas
 const registerSchema = z.object({
@@ -38,11 +36,6 @@ const refreshSchema = z.object({
     })
 });
 
-const adminForgotPasswordSchema = z.object({
-    body: z.object({
-        email: z.string().email('Gecerli bir e-posta adresi girin')
-    })
-});
 
 // Helpers
 function generateTokens(user) {
@@ -59,14 +52,6 @@ function generateTokens(user) {
     return { accessToken, refreshToken };
 }
 
-function generateTemporaryPassword(length = 10) {
-    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let password = '';
-    for (let i = 0; i < length; i += 1) {
-        password += chars[Math.floor(Math.random() * chars.length)];
-    }
-    return password;
-}
 
 // Routes
 router.post('/register', validate(registerSchema), async (req, res) => {
@@ -181,68 +166,6 @@ router.post('/refresh', validate(refreshSchema), async (req, res) => {
     }
 });
 
-router.post('/admin/forgot-password', validate(adminForgotPasswordSchema), async (req, res) => {
-    const client = await pool.connect();
-    try {
-        if (!hasMailConfig()) {
-            return res.status(500).json({ error: 'SMTP ayarlari eksik. Admin sifre yenileme kullanilamiyor.' });
-        }
-
-        const email = String(req.body.email || '').trim().toLowerCase();
-        const result = await client.query(`
-            SELECT id, email, role, is_active
-            FROM users
-            WHERE LOWER(email) = $1
-            LIMIT 1
-        `, [email]);
-
-        const user = result.rows[0];
-        const genericMessage = 'Eger bu e-posta ile kayitli aktif bir admin hesabi varsa, yeni gecici sifre e-posta adresine gonderildi.';
-
-        if (!user || user.role !== 'admin' || !user.is_active) {
-            await writeAdminAuditLog({
-                req,
-                action: 'admin_forgot_password_denied',
-                targetType: 'auth',
-                targetId: user?.id || null,
-                metadata: { email, reason: !user ? 'not_found' : user.role !== 'admin' ? 'not_admin' : 'inactive' },
-                statusCode: 200
-            });
-            return res.status(200).json({ success: true, message: genericMessage });
-        }
-
-        const temporaryPassword = generateTemporaryPassword();
-        const passwordHash = await bcrypt.hash(temporaryPassword, 10);
-        await client.query('BEGIN');
-        await client.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, passwordHash]);
-        await sendPasswordResetEmail({
-            to: user.email,
-            temporaryPassword,
-            appName: 'Acik ve Uzaktan Akademi Admin Paneli',
-            loginUrl: `${config.baseUrl || 'http://localhost:3000'}/admin`
-        });
-        await client.query('COMMIT');
-
-        await writeAdminAuditLog({
-            req,
-            action: 'admin_forgot_password_sent',
-            targetType: 'auth',
-            targetId: user.id,
-            metadata: { email },
-            statusCode: 200
-        });
-
-        res.status(200).json({ success: true, message: genericMessage });
-    } catch (err) {
-        await client.query('ROLLBACK').catch(() => { });
-        console.error('Admin forgot password error:', err);
-        if (err.code === 'EAUTH') {
-            return res.status(502).json({ error: 'SMTP giris bilgileri gecersiz. Mail ayarlari duzeltilmeden sifre yenileme e-postasi gonderilemez.' });
-        }
-        res.status(500).json({ error: 'Admin sifre yenileme sirasinda bir hata olustu.' });
-    } finally {
-        client.release();
-    }
-});
+router.post('/admin/forgot-password', (_req, res) => res.sendStatus(404));
 
 module.exports = router;

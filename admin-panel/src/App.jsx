@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import { LayoutDashboard, Users, CreditCard, DownloadCloud, Mail, Flag, Settings, LogOut, Menu, X } from 'lucide-react'
 import axios from 'axios'
+import AdminDeviceCheck from './AdminDeviceCheck'
 
 import Dashboard from './pages/Dashboard'
 import UserManagement from './pages/Users'
@@ -19,9 +20,6 @@ function AdminLogin({ onLogin }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
-  const [forgotOpen, setForgotOpen] = useState(false)
-  const [forgotEmail, setForgotEmail] = useState('')
-  const [forgotLoading, setForgotLoading] = useState(false)
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -34,6 +32,12 @@ function AdminLogin({ onLogin }) {
         ? { two_factor_token: pendingToken, otp }
         : { email, password }
       const { data } = await axios.post(endpoint, payload)
+
+      if (data.recovery_sent) {
+        setSuccess(data.message)
+        setPassword('')
+        return
+      }
 
       if (data.requires_two_factor) {
         setPendingToken(data.two_factor_token || '')
@@ -48,7 +52,7 @@ function AdminLogin({ onLogin }) {
 
       localStorage.setItem('admin_token', data.token)
       localStorage.setItem('admin_user', JSON.stringify(data.user))
-      onLogin(data.user)
+      await onLogin(data.user)
     } catch (err) {
       setError(err.response?.data?.error || 'Giris basarisiz')
     } finally {
@@ -60,23 +64,6 @@ function AdminLogin({ onLogin }) {
     setPendingToken('')
     setOtp('')
     setError('')
-  }
-
-  async function handleForgotPassword(event) {
-    event.preventDefault()
-    setForgotLoading(true)
-    setError('')
-    setSuccess('')
-    try {
-      const { data } = await axios.post('/api/v1/auth/admin/forgot-password', { email: forgotEmail })
-      setSuccess(data?.message || 'Yeni admin sifresi e-posta adresinize gonderildi.')
-      setForgotOpen(false)
-      setForgotEmail('')
-    } catch (err) {
-      setError(err.response?.data?.error || 'Admin sifresi yenilenemedi.')
-    } finally {
-      setForgotLoading(false)
-    }
   }
 
   return (
@@ -116,48 +103,12 @@ function AdminLogin({ onLogin }) {
             {loading ? 'Islem suruyor...' : pendingToken ? '2FA ile Giris Yap' : 'Giris Yap'}
           </button>
 
-          {pendingToken ? (
-            <button type="button" onClick={resetTwoFactorStep} className="w-full border border-white/10 text-gray-300 font-semibold py-3 rounded-xl transition-all hover:text-white">
-              Geri don
-            </button>
-          ) : (
-            <button type="button" onClick={() => { setForgotEmail(email); setForgotOpen(true); setError(''); setSuccess('') }} className="w-full border border-white/10 text-gray-300 font-semibold py-3 rounded-xl transition-all hover:text-white">
-              Sifremi yenile
-            </button>
+          {pendingToken && (
+            <button type="button" onClick={resetTwoFactorStep} className="w-full border border-white/10 text-gray-300 font-semibold py-3 rounded-xl">Geri dön</button>
           )}
         </form>
       </div>
 
-      {forgotOpen ? (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-dark-2 rounded-2xl border border-white/10 p-6 w-full max-w-md">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">Admin Sifre Yenile</h2>
-              <button onClick={() => setForgotOpen(false)} className="text-gray-400 hover:text-white">Kapat</button>
-            </div>
-            <p className="text-sm text-gray-400 mb-4">
-              Sadece admin paneli hesabi icin kullanilir. Yeni gecici sifre admin e-posta adresine gonderilir.
-            </p>
-            <form onSubmit={handleForgotPassword} className="space-y-4">
-              <input
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-                type="email"
-                placeholder="Admin e-posta"
-                className="w-full bg-dark border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary focus:outline-none"
-              />
-          <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
-                <button type="button" onClick={() => setForgotOpen(false)} className="px-4 py-2 rounded-xl border border-white/10 text-gray-300 hover:text-white">
-                  Vazgec
-                </button>
-                <button type="submit" disabled={forgotLoading || !forgotEmail.trim()} className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/80 disabled:opacity-50 text-white font-semibold">
-                  {forgotLoading ? 'Gonderiliyor...' : 'Yeni Sifre Gonder'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -266,29 +217,42 @@ function AdminLayout({ children, user, onLogout }) {
 function App() {
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
+  const [trusted, setTrusted] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
     const token = localStorage.getItem('admin_token')
     const stored = localStorage.getItem('admin_user')
-    if (token && stored) {
-      try {
+    if (!token || !stored) {
+      setChecking(false)
+      return
+    }
+    axios.get('/api/admin-access/device', { headers: { Authorization: 'Bearer ' + token } })
+      .then(({ data }) => {
+        if (cancelled) return
         setUser(JSON.parse(stored))
-      } catch {
+        setTrusted(Boolean(data.trusted))
+      })
+      .catch(() => {
         localStorage.removeItem('admin_token')
         localStorage.removeItem('admin_user')
-      }
-    }
-    setChecking(false)
+      })
+      .finally(() => { if (!cancelled) setChecking(false) })
+    return () => { cancelled = true }
   }, [])
 
-  function handleLogin(nextUser) {
+  async function handleLogin(nextUser) {
+    const token = localStorage.getItem('admin_token')
+    const { data } = await axios.get('/api/admin-access/device', { headers: { Authorization: 'Bearer ' + token } })
     setUser(nextUser)
+    setTrusted(Boolean(data.trusted))
   }
 
   function handleLogout() {
     localStorage.removeItem('admin_token')
     localStorage.removeItem('admin_user')
     setUser(null)
+    setTrusted(false)
   }
 
   if (checking) {
@@ -303,6 +267,7 @@ function App() {
   }
 
   if (!user) return <AdminLogin onLogin={handleLogin} />
+  if (!trusted) return <AdminDeviceCheck onVerified={() => setTrusted(true)} onLogout={handleLogout} />
 
   return (
     <Router basename="/admin">

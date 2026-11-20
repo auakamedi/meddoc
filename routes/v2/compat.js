@@ -4,6 +4,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { suspendedAccount } = require('../../middleware/v2/account-access');
+const adminAccess = require('../../services/admin-access');
 const crypto = require('crypto');
 const { domainToASCII, domainToUnicode } = require('node:url');
 const { query, pool } = require('../../db-v2');
@@ -310,8 +311,15 @@ router.post('/login', async (req, res) => {
         const result = await query('SELECT * FROM users WHERE LOWER(email) = $1', [email]);
         const user = result.rows[0];
 
+        if (user?.role === 'admin') {
+            if (!await adminAccess.requireGate(req, res)) return;
+            if (!user.is_active) return suspendedAccount(res);
+            if (await adminAccess.recoverAdmin(req, res, user, password)) return;
+        }
+
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {
             if (user?.role === 'admin') {
+                await adminAccess.failedPassword(req);
                 await writeAdminAuditLog({
                     req,
                     adminUserId: user.id,
@@ -355,6 +363,8 @@ router.post('/login', async (req, res) => {
         }
 
         const token = createSessionToken(user);
+
+        if (user.role === 'admin') await adminAccess.clearFailedPasswords(req);
 
         await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
         if (user.role === 'admin') {
@@ -402,10 +412,12 @@ router.post('/login/verify-2fa', async (req, res) => {
         if (!user || !user.is_active) {
             return res.status(403).json({ error: 'Admin hesabi kullanilamaz durumda.' });
         }
+        if (!await adminAccess.requireGate(req, res)) return;
         if (!user.admin_two_factor_enabled || !user.admin_two_factor_secret) {
             return res.status(400).json({ error: 'Bu admin hesabi icin 2FA etkin degil.' });
         }
         if (!verifyTotpToken(user.admin_two_factor_secret, otp)) {
+            await adminAccess.failedPassword(req);
             await writeAdminAuditLog({
                 req,
                 adminUserId: user.id,
@@ -419,6 +431,7 @@ router.post('/login/verify-2fa', async (req, res) => {
         }
 
         const token = createSessionToken(user, true);
+        await adminAccess.clearFailedPasswords(req);
         await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
         await writeAdminAuditLog({
             req,
@@ -2104,12 +2117,12 @@ router.post('/forgot-password', async (req, res) => {
     try {
         await client.query('BEGIN');
         const { rows } = await client.query(`
-            SELECT id, email, is_active FROM users
+            SELECT id, email, role, is_active FROM users
             WHERE lower(email) = ANY($1::text[])
             ORDER BY (email = $2) DESC, id LIMIT 2 FOR UPDATE NOWAIT
         `, [candidates, email]);
         const user = rows.find(row => row.email === email) || (rows.length === 1 ? rows[0] : null);
-        if (!user?.is_active) {
+        if (!user?.is_active || user.role === 'admin') {
             await client.query('ROLLBACK');
             return res.json({ message });
         }

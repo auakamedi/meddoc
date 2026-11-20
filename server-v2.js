@@ -8,6 +8,8 @@ const compression = require('compression');
 const { migrateV2, query, closePool } = require('./db-v2');
 const { config, validateRuntimeConfig } = require('./config');
 const { isAdminIpAllowed, writeAdminAuditLog } = require('./services/admin-security');
+const adminAccess = require('./services/admin-access');
+const { authMiddleware } = require('./middleware/v2/auth');
 
 const app = express();
 const PORT = config.port;
@@ -183,6 +185,18 @@ app.use('/api/', rateLimit({
     message: { error: 'ï¿½ok fazla istek. Lï¿½tfen bekleyin.' }
 }));
 
+app.use((req, res, next) => {
+    let decoded;
+    try { decoded = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, '/')); }
+    catch { return res.sendStatus(400); }
+    if (/^\/admin(?:\/|$)/i.test(decoded) && decoded !== req.path) {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return res.sendStatus(403);
+        return res.redirect(308, decoded);
+    }
+    next();
+});
+app.use('/admin', express.json({ limit: '1kb' }), rateLimit({ windowMs: 60000, limit: 120 }), adminAccess.handleAdminPage);
+app.use(['/api/v1/admin', '/api/admin-access'], adminAccess.preflightAdminApi);
 app.use('/api/v1/admin', rateLimit({ windowMs: 60000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 app.use('/api/v1/admin/branding/upload', rateLimit({ windowMs: 60000, limit: 12 }), express.json({ limit: '3mb' }));
 app.use('/api', express.json({ limit: '128kb' }));
@@ -247,7 +261,7 @@ async function redirectBrandingIcon(req, res, { key = 'site_favicon_url', fallba
 const cacheControlConfig = {
     maxAge: '86400000', // 1 day
     setHeaders: function (res, filePath) {
-        if (filePath.endsWith('.html') || ['service-worker.js', 'manifest.json'].includes(path.basename(filePath))) {
+        if (filePath.includes(path.join('public', 'admin') + path.sep) || filePath.endsWith('.html') || ['service-worker.js', 'manifest.json'].includes(path.basename(filePath))) {
             res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         } else if (
             filePath.endsWith('.css')
@@ -323,6 +337,9 @@ app.get('/api/public/stats', async (req, res) => {
 });
 
 app.use('/api', require('./middleware/v2/account-access').checkAccountAccess);
+app.use('/api/v1/admin', adminAccess.requireAdminDevice);
+app.get('/api/admin-access/device', authMiddleware, adminAccess.deviceStatus);
+app.post('/api/admin-access/device', authMiddleware, adminAccess.deviceStatus);
 
 app.use(['/api/quiz', '/api/v1/study'], rateLimit({
     windowMs: 60_000, limit: 75, standardHeaders: true, legacyHeaders: false,
@@ -382,6 +399,8 @@ async function start() {
         if (config.autoMigrate) {
             await migrateV2();
         }
+
+        await adminAccess.initializeAdminAccess();
 
         const server = app.listen(PORT, () => {
             console.log(`\nAÃ§Ä±k ve Uzaktan Akademi V2`);
