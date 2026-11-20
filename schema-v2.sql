@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS payments (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_payments_user_date ON payments(user_id, created_at);
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 
 -- KULLANIM TAKİBİ (günlük ücretsiz süre)
 CREATE TABLE IF NOT EXISTS usage_log (

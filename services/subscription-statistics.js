@@ -1,0 +1,82 @@
+const { query } = require('../db-v2');
+
+const statisticsSql = `
+    WITH months AS (
+        SELECT month, month AT TIME ZONE 'Europe/Istanbul' AS starts_at,
+               (month + INTERVAL '1 month') AT TIME ZONE 'Europe/Istanbul' AS ends_at
+        FROM generate_series(
+            date_trunc('month', NOW() AT TIME ZONE 'Europe/Istanbul') - INTERVAL '12 months',
+            date_trunc('month', NOW() AT TIME ZONE 'Europe/Istanbul'), INTERVAL '1 month'
+        ) AS series(month)
+    ), confirmed AS (
+        SELECT DISTINCT ON (p.provider_order_id) p.user_id, p.provider_order_id, p.paid_at,
+               p.paid_price::numeric AS amount
+        FROM payments p
+        JOIN iyzico_memberships m ON m.reference_code::text=p.provider_subscription_id
+            AND m.user_id=p.user_id AND m.mode='live'
+        WHERE p.provider='iyzico' AND p.status='SUCCESS' AND p.currency='TRY'
+          AND p.provider_order_id IS NOT NULL AND p.paid_price ~ '^[0-9]+([.][0-9]{1,2})?$'
+        ORDER BY p.provider_order_id, p.paid_at NULLS LAST, p.created_at, p.id
+    ), first_payment AS (
+        SELECT user_id, MIN(paid_at) AS first_at FROM confirmed GROUP BY user_id
+    ), monthly AS (
+        SELECT to_char(month, 'YYYY-MM') AS month,
+               COUNT(DISTINCT p.user_id)::int AS paying_users,
+               COUNT(p.provider_order_id)::int AS payments,
+               COALESCE(SUM(p.amount),0) AS revenue,
+               COUNT(DISTINCT p.user_id) FILTER (WHERE f.first_at>=months.starts_at AND f.first_at<months.ends_at)::int AS new_payers
+        FROM months
+        LEFT JOIN confirmed p ON p.paid_at>=months.starts_at AND p.paid_at<months.ends_at AND p.paid_at<=NOW()
+        LEFT JOIN first_payment f ON f.user_id=p.user_id
+        GROUP BY month
+    ), changes AS (
+        SELECT *, LAG(paying_users) OVER (ORDER BY month) AS previous_users,
+               LAG(revenue) OVER (ORDER BY month) AS previous_revenue
+        FROM monthly
+    ), current_paid AS (
+        SELECT m.user_id, MAX(m.paid_until) AS paid_until, bool_or(m.closed_at IS NULL) AS auto_renew
+        FROM iyzico_memberships m JOIN users u ON u.id=m.user_id AND u.is_active
+        WHERE m.mode='live' AND m.reference_code IS NOT NULL AND m.paid_until + INTERVAL '72 hours'>NOW()
+          AND m.access_revoked_at IS NULL
+        GROUP BY m.user_id
+    ), current_manual AS (
+        SELECT DISTINCT s.user_id FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active
+        WHERE (s.provider='admin' OR (s.provider IS NULL AND s.provider_subscription_id IS NULL))
+          AND s.end_date>NOW() AND LOWER(s.status)='active'
+        UNION
+        SELECT DISTINCT s.user_id FROM user_subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active
+        WHERE s.payment_provider_id IS NULL AND s.expires_at>NOW() AND s.status='active'
+    ), current_access AS (
+        SELECT user_id FROM current_paid UNION SELECT user_id FROM current_manual
+    )
+    SELECT (SELECT json_agg(changes ORDER BY month) FROM changes) AS months,
+           json_build_object(
+               'active_premium',(SELECT COUNT(*)::int FROM current_access),
+               'active_paid',(SELECT COUNT(*)::int FROM current_paid),
+               'active_manual',(SELECT COUNT(*)::int FROM current_manual WHERE user_id NOT IN (SELECT user_id FROM current_paid)),
+               'in_grace',(SELECT COUNT(*)::int FROM current_paid WHERE paid_until<=NOW()),
+               'auto_renewing',(SELECT COUNT(*)::int FROM current_paid WHERE auto_renew),
+               'renewal_stopped',(SELECT COUNT(*)::int FROM current_paid WHERE NOT auto_renew),
+               'expiring_soon',(SELECT COUNT(*)::int FROM current_paid WHERE paid_until>NOW() AND paid_until<=NOW()+INTERVAL '3 days'),
+               'unpaid_memberships',(SELECT COUNT(DISTINCT m.user_id)::int FROM iyzico_memberships m JOIN users u ON u.id=m.user_id AND u.is_active WHERE m.mode='live' AND m.closed_at IS NULL AND m.access_revoked_at IS NULL AND m.provider_status='UNPAID'),
+               'undated_payments',(SELECT COUNT(*)::int FROM confirmed WHERE paid_at IS NULL),
+               'undated_amount',(SELECT COALESCE(SUM(amount),0) FROM confirmed WHERE paid_at IS NULL)
+           ) AS summary
+`;
+
+async function getSubscriptionStatistics(runQuery = query) {
+    const { rows: [result] } = await runQuery(statisticsSql);
+    const months = (result.months || []).slice(-12).map(row => ({
+        ...row,
+        revenue: Number(row.revenue),
+        previous_revenue: Number(row.previous_revenue),
+        subscriber_change: row.paying_users - row.previous_users,
+        subscriber_change_percent: row.previous_users > 0
+            ? Math.round((row.paying_users - row.previous_users) / row.previous_users * 1000) / 10 : null,
+        revenue_change: Math.round((Number(row.revenue) - Number(row.previous_revenue)) * 100) / 100,
+        renewal_payments: row.payments - row.new_payers
+    }));
+    return { months, summary: result.summary, timezone: 'Europe/Istanbul', updated_at: new Date().toISOString() };
+}
+
+module.exports = { getSubscriptionStatistics };

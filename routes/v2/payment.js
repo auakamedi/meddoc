@@ -85,12 +85,21 @@ async function sync(config, membership, detail, lockedClient) {
 
         if (config.mode === 'live') {
             for (const order of periods) {
+                const successfulAttempt = order.paymentAttempts?.find(attempt => attempt.paymentStatus === 'SUCCESS');
+                const timestamp = successfulAttempt?.createdDate;
+                const paidAt = Number.isSafeInteger(timestamp) && timestamp > 0 && timestamp <= Date.now() + 300000
+                    ? new Date(timestamp) : null;
                 const inserted = await client.query('INSERT INTO iyzico_membership_orders(reference_code,membership_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING reference_code',[order.referenceCode,row.id]);
-                if (!inserted.rowCount) continue;
+                if (!inserted.rowCount) {
+                    if (paidAt) await client.query(`UPDATE payments SET paid_at=$3
+                        WHERE provider='iyzico' AND provider_order_id=$1 AND user_id=$2 AND paid_at IS DISTINCT FROM $3::timestamptz`,
+                    [order.referenceCode,row.user_id,paidAt]);
+                    continue;
+                }
                 if (order.startPeriod > Date.now() - 86400000) receipts.push(order.referenceCode);
-                const paymentId = order.paymentAttempts?.find(attempt => attempt.paymentStatus === 'SUCCESS')?.paymentId ?? null;
-                await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id,provider_subscription_id)
-                    VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4,$5)`,[row.user_id,paymentId,row.amount,order.referenceCode,row.reference_code]);
+                const paymentId = successfulAttempt?.paymentId ?? null;
+                await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id,provider_subscription_id,paid_at)
+                    VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4,$5,$6)`,[row.user_id,paymentId,row.amount,order.referenceCode,row.reference_code,paidAt]);
             }
             if (row.paid_until && latest && !row.access_revoked_at) {
                 const legacy = await client.query(`UPDATE subscriptions SET end_date=GREATEST(end_date,$3),status=CASE WHEN $3>NOW() THEN 'active' ELSE status END,

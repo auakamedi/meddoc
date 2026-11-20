@@ -758,6 +758,16 @@ router.put('/plans/:id', async (req, res) => {
 });
 
 // SUBSCRIPTIONS
+router.get('/subscriptions/statistics', async (_req, res) => {
+    try {
+        const { getSubscriptionStatistics } = require('../../services/subscription-statistics');
+        res.set('Cache-Control', 'no-store').json(await getSubscriptionStatistics());
+    } catch (error) {
+        console.error('Subscription statistics failed:', error.code || error.name);
+        res.status(503).json({ error: 'Abonelik istatistikleri şu anda alınamıyor.' });
+    }
+});
+
 router.get('/subscriptions', async (req, res) => {
     try {
         const page = parsePage(req.query.page, 1);
