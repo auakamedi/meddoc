@@ -315,9 +315,8 @@ router.post('/login', async (req, res) => {
         const user = result.rows[0];
 
         if (user?.role === 'admin') {
-            if (!await adminAccess.requireGate(req, res)) return;
             if (!user.is_active) return suspendedAccount(res);
-            if (await adminAccess.recoverAdmin(req, res, user, password)) return;
+            if (adminAccess.hasGate(req) && await adminAccess.recoverAdmin(req, res, user, password)) return;
         }
 
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {

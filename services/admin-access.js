@@ -222,5 +222,5 @@ async function recoverAdmin(req, res, user, input) {
     } finally { client.release(); }
 }
 
-module.exports = { enabled, initializeAdminAccess, handleAdminPage, requireGate, preflightAdminApi, deviceStatus, requireAdminDevice,
+module.exports = { hasGate, enabled, initializeAdminAccess, handleAdminPage, requireGate, preflightAdminApi, deviceStatus, requireAdminDevice,
     failedPassword, clearFailedPasswords, recoverAdmin, codeMatches, blockIp, trustedDevice };
