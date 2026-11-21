@@ -862,7 +862,13 @@
                 localStorage.setItem('user', JSON.stringify(data.user));
 
                 // Show success
-                document.getElementById('successText').textContent = 'Giriş başarılı! Yönlendiriliyorsunuz...';
+                const welcomeName = document.createElement('strong');
+                welcomeName.textContent = [data.user?.first_name, data.user?.last_name].filter(Boolean).join(' ').trim() || 'arkadaşım';
+                document.getElementById('successText').replaceChildren(
+                    document.createTextNode('Tekrardan seni aramızda görmek çok güzel. Hoş geldin, '),
+                    welcomeName,
+                    document.createTextNode('.')
+                );
                 document.getElementById('successMsg').classList.add('show');
 
                 setTimeout(() => {
