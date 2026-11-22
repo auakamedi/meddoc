@@ -13,6 +13,7 @@ const { authMiddleware } = require('./middleware/v2/auth');
 const app = express();
 const PORT = config.port;
 app.disable('x-powered-by');
+app.use(require('./middleware/search-indexing'));
 
 if (config.trustProxy) {
     app.set('trust proxy', 1);
@@ -87,7 +88,6 @@ app.use((req, res, next) => {
     }
     if (/^\/api\//i.test(req.path)) {
         res.setHeader('Cache-Control', 'no-store');
-        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
     next();
 });
@@ -362,6 +362,7 @@ app.use((req, res, next) => {
             return res.status(404).type('text/plain').send('Kaynak bulunamadı.');
         }
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         return res.sendFile(path.join(publicDir, 'index.html'));
     }
     return next();
