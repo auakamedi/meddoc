@@ -87,6 +87,7 @@ app.use((req, res, next) => {
     }
     if (/^\/api\//i.test(req.path)) {
         res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
     next();
 });
