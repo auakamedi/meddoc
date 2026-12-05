@@ -4,6 +4,7 @@ const {randomUUID} = require('node:crypto');
 const {query, pool} = require('../../db-v2');
 const {authMiddleware} = require('../../middleware/v2/auth');
 const iyzico = require('../../services/iyzico');
+const oneTime = require('../../services/one-time-premium');
 const {sendPaymentReceipt,hasMailConfig} = require('../../services/email');
 
 const router = express.Router();
@@ -26,6 +27,7 @@ function enabled(config, req) {
 }
 
 router.get('/availability', authMiddleware, async (req, res) => {
+    if (req.query.purchase === 'one_time') return oneTime.availability(req,res);
     const config = configuration();
     const available = enabled(config, req);
     res.set('Cache-Control', 'no-store');
@@ -148,6 +150,8 @@ async function settle(config, membership) {
 }
 
 router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), async (req,res) => {
+    if (req.body?.purchase === 'one_time') return oneTime.initialize(req,res);
+    if (req.body?.purchase && req.body.purchase !== 'recurring') return res.status(400).json({error:'Geçersiz ödeme seçeneği.'});
     const config = configuration();
     if (!enabled(config,req)) return res.status(503).json({error:'Premium aboneliği şu anda kullanılamıyor.'});
     const {identityNumber,gsmNumber,address,city} = req.body || {};
@@ -161,6 +165,8 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
         const user = (await query('SELECT id,email,first_name,last_name FROM users WHERE id=$1 AND is_active=true',[req.user.id])).rows[0];
         if (!user) return res.sendStatus(401);
         if (!user.first_name?.trim() || !user.last_name?.trim()) return res.status(422).json({error:'Profilinize ad ve soyad bilgisi ekleyin.'});
+        const prepaid=(await query("SELECT 1 FROM subscriptions WHERE user_id=$1 AND provider='iyzico_oneoff' AND status='active' AND end_date>NOW() LIMIT 1",[user.id])).rowCount;
+        if(prepaid)return res.status(409).json({error:'Tek seferlik Premium süreniz devam ediyor. Otomatik aboneliği mevcut ücretli dönem bittiğinde başlatabilirsiniz; şimdi tek seferlik süre uzatabilirsiniz.'});
         const existing = (await query('SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL',[user.id,config.mode])).rows[0];
         if (existing) {
             const current = await settle(config,existing);
@@ -221,7 +227,7 @@ router.get('/orders/:id',authMiddleware,async(req,res)=>{
     if(!uuid.test(req.params.id))return res.sendStatus(404);
     try {
         let row=(await query('SELECT * FROM iyzico_memberships WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id])).rows[0];
-        if(!row)return res.sendStatus(404);
+        if(!row)return await oneTime.orderStatus(req,res);
         const config = configuration();
         if (enabled(config,req) && config.mode === row.mode && !row.paid_until && row.token) row = await settle(config,row);
         return res.set('Cache-Control','no-store').json({completed:Boolean(!row.access_revoked_at && row.paid_until && new Date(row.paid_until) > new Date()),sandbox:row.mode==='sandbox'});
@@ -307,6 +313,11 @@ async function cancelMembership(userId, reference, mode = 'live') {
 
 const parseNotification=[rateLimit({windowMs:60000,limit:90}),express.json({limit:'8kb'}),express.urlencoded({extended:false,limit:'8kb'})];
 notifications.post('/callback',parseNotification,async(req,res)=>{
+    try {
+        let handled=true;
+        await oneTime.callback(req,res,()=>{handled=false;});
+        if(handled)return;
+    } catch {return res.status(503).send('Ödeme sonucu şu anda doğrulanamadı.');}
     res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
     const config=configuration();
     const token=req.body?.token;
@@ -321,6 +332,7 @@ notifications.post('/callback',parseNotification,async(req,res)=>{
 });
 
 notifications.post('/webhook',parseNotification,async(req,res)=>{
+    if (req.body?.iyziEventType === 'CHECKOUT_FORM_AUTH') return oneTime.webhook(req,res);
     const config=configuration();
     if(!config)return res.sendStatus(503);
     const {iyziEventType,orderReferenceCode,subscriptionReferenceCode,customerReferenceCode}=req.body||{};

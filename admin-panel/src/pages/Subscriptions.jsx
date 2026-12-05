@@ -60,7 +60,8 @@ export default function Subscriptions() {
     function paymentLabel(subscription) {
         const status = getSubscriptionStatus(subscription)
         if (status === 'cancelled' || status === 'revoked' || status === 'expired') return '—'
-        if (subscription.source === 'iyzico') return 'iyzico Premium'
+        if (subscription.provider === 'iyzico_oneoff') return 'iyzico · Tek seferlik Premium'
+        if (subscription.source === 'iyzico') return 'iyzico · Otomatik abonelik'
         if (subscription.provider === 'admin') return 'Admin tarafından Premium'
         return subscription.plan
     }

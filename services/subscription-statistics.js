@@ -13,8 +13,8 @@ const statisticsSql = `
                'iyzico' AS source FROM iyzico_memberships WHERE mode='live' AND paid_until IS NOT NULL
         UNION ALL
         SELECT user_id, start_date, CASE WHEN LOWER(status)='cancelled' THEN LEAST(end_date,cancelled_at) ELSE end_date END,
-               'admin' FROM subscriptions
-        WHERE (provider='admin' OR (provider IS NULL AND provider_subscription_id IS NULL))
+               CASE WHEN provider='iyzico_oneoff' THEN 'iyzico' ELSE 'admin' END FROM subscriptions
+        WHERE (provider IN ('admin','iyzico_oneoff') OR (provider IS NULL AND provider_subscription_id IS NULL))
     ), ended AS (
         SELECT DISTINCT a.user_id, a.ends_at, a.source FROM access_periods a
         WHERE a.ends_at<=NOW() AND NOT EXISTS (
@@ -25,9 +25,10 @@ const statisticsSql = `
         SELECT DISTINCT ON (p.provider_order_id) p.user_id, p.provider_order_id, p.paid_at,
                p.paid_price::numeric AS amount
         FROM payments p
-        JOIN iyzico_memberships m ON m.reference_code::text=p.provider_subscription_id
+        LEFT JOIN iyzico_memberships m ON m.reference_code::text=p.provider_subscription_id
             AND m.user_id=p.user_id AND m.mode='live'
-        WHERE p.provider='iyzico' AND p.status='SUCCESS' AND p.currency='TRY'
+        LEFT JOIN iyzico_checkout_orders o ON o.id::text=p.provider_subscription_id AND o.user_id=p.user_id AND o.mode='live' AND o.completed_at IS NOT NULL
+        WHERE ((p.provider='iyzico' AND m.user_id IS NOT NULL) OR (p.provider='iyzico_oneoff' AND o.id IS NOT NULL)) AND p.status='SUCCESS' AND p.currency='TRY'
           AND p.provider_order_id IS NOT NULL AND p.paid_price ~ '^[0-9]+([.][0-9]{1,2})?$'
         ORDER BY p.provider_order_id, p.paid_at NULLS LAST, p.created_at, p.id
     ), first_payment AS (
@@ -50,12 +51,19 @@ const statisticsSql = `
         SELECT *, LAG(paying_users) OVER (ORDER BY month) AS previous_users,
                LAG(revenue) OVER (ORDER BY month) AS previous_revenue
         FROM monthly
-    ), current_paid AS (
+    ), current_recurring AS (
         SELECT m.user_id, MAX(m.paid_until) AS paid_until, bool_or(m.closed_at IS NULL) AS auto_renew
         FROM iyzico_memberships m JOIN users u ON u.id=m.user_id AND u.is_active
         WHERE m.mode='live' AND m.reference_code IS NOT NULL AND m.paid_until + INTERVAL '72 hours'>NOW()
           AND m.access_revoked_at IS NULL
         GROUP BY m.user_id
+    ), current_paid AS (
+        SELECT user_id,MAX(paid_until) AS paid_until,bool_or(auto_renew) AS auto_renew FROM (
+            SELECT * FROM current_recurring
+            UNION ALL
+            SELECT s.user_id,s.end_date,false FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active
+            WHERE s.provider='iyzico_oneoff' AND s.status='active' AND s.end_date>NOW()
+        ) paid GROUP BY user_id
     ), current_manual AS (
         SELECT DISTINCT s.user_id FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active
         WHERE (s.provider='admin' OR (s.provider IS NULL AND s.provider_subscription_id IS NULL))
@@ -73,7 +81,8 @@ const statisticsSql = `
                'active_manual',(SELECT COUNT(*)::int FROM current_manual WHERE user_id NOT IN (SELECT user_id FROM current_paid)),
                'in_grace',(SELECT COUNT(*)::int FROM current_paid WHERE paid_until<=NOW()),
                'auto_renewing',(SELECT COUNT(*)::int FROM current_paid WHERE auto_renew),
-               'renewal_stopped',(SELECT COUNT(*)::int FROM current_paid WHERE NOT auto_renew),
+               'renewal_stopped',(SELECT COUNT(*)::int FROM current_recurring WHERE NOT auto_renew),
+               'one_time',(SELECT COUNT(DISTINCT s.user_id)::int FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active WHERE s.provider='iyzico_oneoff' AND s.status='active' AND s.end_date>NOW()),
                'expiring_soon',(SELECT COUNT(*)::int FROM current_paid WHERE paid_until>NOW() AND paid_until<=NOW()+INTERVAL '3 days'),
                'unpaid_memberships',(SELECT COUNT(DISTINCT m.user_id)::int FROM iyzico_memberships m JOIN users u ON u.id=m.user_id AND u.is_active WHERE m.mode='live' AND m.closed_at IS NULL AND m.access_revoked_at IS NULL AND m.provider_status='UNPAID'),
                'undated_payments',(SELECT COUNT(*)::int FROM confirmed WHERE paid_at IS NULL),
@@ -101,11 +110,12 @@ async function getPaymentLedger(month, runQuery = query) {
         const error = new Error('Geçerli bir ay seçin.'); error.status = 400; throw error;
     }
     const { rows } = await runQuery(`WITH confirmed AS (
-        SELECT DISTINCT ON (p.provider_order_id) p.id,p.user_id,p.provider_order_id,p.provider_subscription_id,p.paid_at,
+        SELECT DISTINCT ON (p.provider_order_id) p.id,p.user_id,p.provider_order_id,p.provider_subscription_id,p.paid_at,p.provider AS payment_type,
             p.paid_price::numeric AS amount,p.currency
-        FROM payments p JOIN iyzico_memberships m ON m.reference_code::text=p.provider_subscription_id
+        FROM payments p LEFT JOIN iyzico_memberships m ON m.reference_code::text=p.provider_subscription_id
             AND m.user_id=p.user_id AND m.mode='live'
-        WHERE p.provider='iyzico' AND p.status='SUCCESS' AND p.currency='TRY'
+        LEFT JOIN iyzico_checkout_orders o ON o.id::text=p.provider_subscription_id AND o.user_id=p.user_id AND o.mode='live' AND o.completed_at IS NOT NULL
+        WHERE ((p.provider='iyzico' AND m.user_id IS NOT NULL) OR (p.provider='iyzico_oneoff' AND o.id IS NOT NULL)) AND p.status='SUCCESS' AND p.currency='TRY'
             AND p.provider_order_id IS NOT NULL AND p.paid_price ~ '^[0-9]+([.][0-9]{1,2})?$'
         ORDER BY p.provider_order_id,p.paid_at NULLS LAST,p.created_at,p.id
     ) SELECT p.*,u.first_name,u.last_name,u.email FROM confirmed p LEFT JOIN users u ON u.id=p.user_id

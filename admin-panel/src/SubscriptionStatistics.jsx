@@ -97,7 +97,7 @@ export default function SubscriptionStatistics({ revision }) {
             {[
               ['Aktif Premium', summary.active_premium], ['iyzico Premium', summary.active_paid],
               ['Admin tarafından Premium', summary.active_manual], ['Otomatik yenileme açık', summary.auto_renewing],
-              ['Yenileme durmuş', summary.renewal_stopped], ['3 gün içinde bitecek', summary.expiring_soon],
+              ['Tek seferlik Premium', summary.one_time], ['Yenileme durmuş', summary.renewal_stopped], ['3 gün içinde bitecek', summary.expiring_soon],
               ['Ek erişim süresinde', summary.in_grace], ['Tahsilatı bekleyen', summary.unpaid_memberships]
             ].map(([label, value]) => <div key={label}><dt className="text-xs text-gray-400 leading-5">{label}</dt><dd className="text-xl font-bold mt-1">{number(value)}</dd></div>)}
           </dl>

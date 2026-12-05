@@ -15,7 +15,7 @@ async function processSubscriptions() {
         // 4. Delete expired subscriptions older than 90 days from the admin list/history
         const deletedLegacy = await query(`
             DELETE FROM subscriptions
-            WHERE end_date IS NOT NULL
+            WHERE COALESCE(provider,'') NOT IN ('iyzico','iyzico_oneoff') AND end_date IS NOT NULL
               AND end_date < NOW() - INTERVAL '90 days'
               AND (
                     status = 'expired'

@@ -9,7 +9,11 @@ async function getSandboxPremium(userId) {
         JOIN users u ON u.id = m.user_id
         WHERE m.user_id = $1 AND u.role = 'admin' AND u.is_active
           AND m.mode = 'sandbox' AND m.reference_code IS NOT NULL AND m.paid_until > NOW()
-        ORDER BY m.paid_until DESC LIMIT 1
+        UNION ALL
+        SELECT o.id,o.completed_at,o.paid_until,NULL,'iyzico_sandbox_oneoff'
+        FROM iyzico_checkout_orders o JOIN users u ON u.id=o.user_id
+        WHERE o.user_id=$1 AND u.role='admin' AND u.is_active AND o.mode='sandbox' AND o.completed_at IS NOT NULL AND o.paid_until>NOW()
+        ORDER BY end_date DESC LIMIT 1
     `, [userId]);
     return rows[0] || null;
 }
