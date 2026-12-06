@@ -1,4 +1,5 @@
 const { query } = require('../db-v2');
+const { accessEnd } = require('./premium-access');
 
 const statisticsSql = `
     WITH months AS (
@@ -12,9 +13,9 @@ const statisticsSql = `
         SELECT user_id, paid_since AS starts_at, LEAST(paid_until + INTERVAL '72 hours', access_revoked_at) AS ends_at,
                'iyzico' AS source FROM iyzico_memberships WHERE mode='live' AND paid_until IS NOT NULL
         UNION ALL
-        SELECT user_id, start_date, CASE WHEN LOWER(status)='cancelled' THEN LEAST(end_date,cancelled_at) ELSE end_date END,
-               CASE WHEN provider='iyzico_oneoff' THEN 'iyzico' ELSE 'admin' END FROM subscriptions
-        WHERE (provider IN ('admin','iyzico_oneoff') OR (provider IS NULL AND provider_subscription_id IS NULL))
+        SELECT s.user_id, s.start_date, CASE WHEN LOWER(s.status)='cancelled' THEN LEAST(s.end_date,s.cancelled_at) ELSE ${accessEnd} END,
+               CASE WHEN s.provider='iyzico_oneoff' THEN 'iyzico' ELSE 'admin' END FROM subscriptions s
+        WHERE (s.provider IN ('admin','iyzico_oneoff') OR (s.provider IS NULL AND s.provider_subscription_id IS NULL))
     ), ended AS (
         SELECT DISTINCT a.user_id, a.ends_at, a.source FROM access_periods a
         WHERE a.ends_at<=NOW() AND NOT EXISTS (
@@ -62,7 +63,7 @@ const statisticsSql = `
             SELECT * FROM current_recurring
             UNION ALL
             SELECT s.user_id,s.end_date,false FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active
-            WHERE s.provider='iyzico_oneoff' AND s.status='active' AND s.end_date>NOW()
+            WHERE s.provider='iyzico_oneoff' AND s.status='active' AND (${accessEnd})>NOW()
         ) paid GROUP BY user_id
     ), current_manual AS (
         SELECT DISTINCT s.user_id FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active
@@ -82,7 +83,7 @@ const statisticsSql = `
                'in_grace',(SELECT COUNT(*)::int FROM current_paid WHERE paid_until<=NOW()),
                'auto_renewing',(SELECT COUNT(*)::int FROM current_paid WHERE auto_renew),
                'renewal_stopped',(SELECT COUNT(*)::int FROM current_recurring WHERE NOT auto_renew),
-               'one_time',(SELECT COUNT(DISTINCT s.user_id)::int FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active WHERE s.provider='iyzico_oneoff' AND s.status='active' AND s.end_date>NOW()),
+               'one_time',(SELECT COUNT(DISTINCT s.user_id)::int FROM subscriptions s JOIN users u ON u.id=s.user_id AND u.is_active WHERE s.provider='iyzico_oneoff' AND s.status='active' AND (${accessEnd})>NOW()),
                'expiring_soon',(SELECT COUNT(*)::int FROM current_paid WHERE paid_until>NOW() AND paid_until<=NOW()+INTERVAL '3 days'),
                'unpaid_memberships',(SELECT COUNT(DISTINCT m.user_id)::int FROM iyzico_memberships m JOIN users u ON u.id=m.user_id AND u.is_active WHERE m.mode='live' AND m.closed_at IS NULL AND m.access_revoked_at IS NULL AND m.provider_status='UNPAID'),
                'undated_payments',(SELECT COUNT(*)::int FROM confirmed WHERE paid_at IS NULL),

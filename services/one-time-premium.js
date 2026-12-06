@@ -52,13 +52,13 @@ async function grant(config,order,result) {
 async function availability(req,res) {
     const config=configFor(req);res.set('Cache-Control','no-store');
     if(!config)return res.json({enabled:false});
+    if(req.query?.resume!=='1')return res.json({enabled:true});
     try {
         const row=(await query(`SELECT * FROM iyzico_checkout_orders WHERE user_id=$1 AND mode=$2
             AND completed_at IS NULL AND token IS NOT NULL AND checkout_expires_at>NOW() ORDER BY created_at DESC LIMIT 1`,[req.user.id,config.mode])).rows[0];
         if(!row)return res.json({enabled:true});
         const current=await settle(config,row);
-        return res.json({enabled:true,checkout:current.completed_at?{orderId:row.id,completed:true,purchase:'one_time'}:
-            current.checkout_form_html?{html:current.checkout_form_html,orderId:row.id,purchase:'one_time'}:null});
+        return res.json({enabled:true,paymentConfirmed:Boolean(current.completed_at)});
     } catch {return res.status(503).json({error:'Tek seferlik ödeme durumu kontrol edilemedi.'});}
 }
 async function initialize(req,res) {

@@ -154,7 +154,8 @@ export default function Subscriptions() {
         const status = String(subscription?.status || '').toLowerCase()
         if (status === 'revoked' || status === 'expired') return status
         if (subscription.source !== 'iyzico' && ['cancelled', 'canceled'].includes(status)) return 'cancelled'
-        const endDate = subscription?.end_date ? new Date(subscription.end_date).getTime() : null
+        const paidEnd = subscription?.end_date ? new Date(subscription.end_date).getTime() : null
+        const endDate = paidEnd && subscription.provider === 'iyzico_oneoff' && status === 'active' ? paidEnd + 24 * 60 * 60 * 1000 : paidEnd
         if (endDate && endDate <= Date.now()) {
             return 'expired'
         }

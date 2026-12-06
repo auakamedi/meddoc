@@ -1441,9 +1441,11 @@ router.get('/me', async (req, res) => {
             subscription_days_remaining = Math.max(0, Math.ceil((endDate - now) / (1000 * 60 * 60 * 24)));
         }
 
+        const oneTimeProvider = ['iyzico_oneoff','iyzico_sandbox_oneoff'].includes(subscription_provider);
+        const oneTimeHistory = oneTimeProvider || (!hasActiveSubscription && (await query("SELECT 1 FROM subscriptions WHERE user_id=$1 AND provider='iyzico_oneoff' LIMIT 1",[user.id])).rowCount>0);
         const dailyQuiz = await dailyQuizStats(pool, user.id);
 
-        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, dailyQuiz, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_access_end_date: activeSub?.access_end_date || subscription_end_date, subscription_can_renew_now: (subscription_provider === 'iyzico' && subscription_days_remaining <= 3) || (!hasActiveSubscription && recurring.rows.some(row => row.paid_until && new Date(row.paid_until) <= new Date())), subscription_provider, subscription_manage_url, subscription_update_payment_url });
+        res.json({ user, hasActiveSubscription, subscription_auto_renews: recurring.rowCount > 0, dailyQuiz, subscription_started_at, subscription_end_date, subscription_cancelled, subscription_days_remaining, subscription_access_end_date: activeSub?.access_end_date || subscription_end_date, subscription_one_time_renewal: oneTimeHistory, subscription_can_renew_now: (oneTimeProvider && Date.parse(subscription_end_date)-Date.now() <= 72*60*60*1000) || (subscription_provider === 'iyzico' && subscription_days_remaining <= 3) || (!hasActiveSubscription && recurring.rows.some(row => row.paid_until && new Date(row.paid_until) <= new Date())), subscription_provider, subscription_manage_url, subscription_update_payment_url });
     } catch (err) {
         console.error('Me error:', err);
         res.status(401).json({ error: 'Ge\u00e7ersiz token' });

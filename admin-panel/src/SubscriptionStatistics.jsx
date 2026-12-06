@@ -104,7 +104,7 @@ export default function SubscriptionStatistics({ revision }) {
         </div>
         <div className="rounded-2xl border border-white/10 bg-dark-2 p-4 sm:p-5">
           <h3 className="font-semibold mb-2">Aylık abonelik hareketleri</h3>
-          <p className="text-xs text-gray-400 mb-4 leading-5">İptal talebi ve erişim bitişi ayrı sayılır. Ücretli üyeliklerde 3 günlük ek erişim süresi bittikten sonra Premium sona ermiş sayılır. Admin erişimlerinin süresi dolması da toplam bitişe dahildir. Aynı ayda aynı kişi bir kez sayılır. Geçmişe ait tekrar açma ve yenileme işlemleri mevcut kayıtların tarihleriyle sınırlıdır.</p>
+          <p className="text-xs text-gray-400 mb-4 leading-5">İptal talebi ve erişim bitişi ayrı sayılır. Aylık yenilemeli aboneliklerde 3 gün, tek seferlik Premiumda 1 gün ek erişim uygulanır. Ek erişim bittiğinde Premium sona ermiş sayılır. Admin erişimlerinin süresi dolması da toplam bitişe dahildir. Aynı ayda aynı kişi bir kez sayılır. Geçmişe ait tekrar açma ve yenileme işlemleri mevcut kayıtların tarihleriyle sınırlıdır.</p>
           {maxRevenue > 0 && <figure aria-label="Son 12 ayın brüt tahsilat grafiği" className="mb-5">
             <div className="flex items-end gap-1 sm:gap-2 h-32" aria-hidden="true">
               {statistics.months.map(row => <div key={row.month} className="flex-1 flex flex-col justify-end min-w-0 h-full gap-2" title={monthLabel(row.month) + ' · ' + money(row.revenue)}>

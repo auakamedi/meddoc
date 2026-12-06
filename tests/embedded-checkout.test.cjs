@@ -17,7 +17,7 @@ test('one-time checkout returns embeddable content for new and resumed forms wit
  m.require=id=>id==='../db-v2'?{query:sql,pool:{connect:async()=>({query:sql,release(){}})}}:id==='./iyzico'?{...iyzico,getConfig:()=>({mode:'live',secret:'fixture'}),request:async(config,url,payload)=>{if(url!==iyzico.INIT)return{status:'failure'};captured=payload;return{status:'success',conversationId:payload.conversationId,token:'fixture-token',checkoutFormContent:'<script>/* hosted provider form */</script>',tokenExpireTime:1800,paymentPageUrl:'https://cpp.iyzipay.com/?token=fixture'};}}:id==='./email'?{}:original(id);
  m._compile(fs.readFileSync(filename,'utf8'),filename);
  let result,code=200;const res={set(){return this},status(value){code=value;return this},json(body){result=body;return this},sendStatus(value){code=value;return this}};
- const req={user:{id:user.id,role:'user'},ip:'127.0.0.1',body:{identityNumber:'11111111111',gsmNumber:'+905350000000',address:'Test adresi',city:'İstanbul'}};
+ const req={query:{resume:'1'},user:{id:user.id,role:'user'},ip:'127.0.0.1',body:{identityNumber:'11111111111',gsmNumber:'+905350000000',address:'Test adresi',city:'İstanbul'}};
  await m.exports.initialize(req,res);assert.equal(code,200);assert.equal(result.purchase,'one_time');assert.match(result.html,/<script>/);assert.equal(result.paymentPageUrl,undefined);assert.equal(captured.buyer.surname,'Öztürk');
- await m.exports.availability(req,res);assert.equal(code,200);assert.equal(result.enabled,true);assert.match(result.checkout.html,/<script>/);assert.equal(result.checkout.paymentPageUrl,undefined);
+ await m.exports.availability(req,res);assert.equal(code,200);assert.equal(result.enabled,true);assert.equal(result.checkout,undefined);assert.equal(result.paymentConfirmed,false);
 });

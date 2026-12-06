@@ -38,11 +38,7 @@ router.get('/availability', authMiddleware, async (req, res) => {
               AND token IS NOT NULL AND checkout_form_html IS NOT NULL AND checkout_expires_at>NOW()`, [req.user.id, config.mode]);
         if (!pending) return res.json({enabled: true});
         const current = await settle(config, pending);
-        const checkout = !current.access_revoked_at && current.paid_until && new Date(current.paid_until) > new Date()
-            ? {orderId: current.id, completed: true}
-            : !current.closed_at && !current.reference_code && current.checkout_form_html && new Date(current.checkout_expires_at) > new Date()
-                ? {html: current.checkout_form_html, orderId: current.id} : null;
-        return res.json({enabled: true, checkout});
+        return res.json({enabled:true,paymentConfirmed:Boolean(!current.access_revoked_at && current.paid_until && new Date(current.paid_until)>new Date())});
     } catch {
         return res.status(503).json({error: 'Ödeme oturumu kontrol edilemedi.'});
     }

@@ -84,6 +84,12 @@ test('subscription statistics deduplicate payments and use actual Istanbul payme
             assert.equal(result.summary.expiring_soon, 0);
             assert.equal(result.summary.unpaid_memberships, 1);
             assert.equal(result.summary.undated_payments, 1);
+            await client.query("UPDATE subscriptions SET end_date=NOW()-INTERVAL '23 hours' WHERE provider='iyzico_oneoff'");
+            const graceStats=await getSubscriptionStatistics((...args)=>client.query(...args));
+            assert.equal(graceStats.summary.one_time,1);assert.equal(graceStats.summary.in_grace,2);
+            await client.query("UPDATE subscriptions SET end_date=NOW()-INTERVAL '25 hours' WHERE provider='iyzico_oneoff'");
+            const expiredStats=await getSubscriptionStatistics((...args)=>client.query(...args));
+            assert.equal(expiredStats.summary.one_time,0);assert.equal(expiredStats.summary.active_paid,2);
         } finally {
             await client.query('ROLLBACK');
             client.release();

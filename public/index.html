@@ -1546,6 +1546,12 @@
         #suspendedAccountDialog h2 { font-size: 21px; margin-bottom: 8px; }
         #suspendedAccountDialog p { margin-bottom: 18px; color: #c2cee9; }
         #suspendedAccountDialog .bi-shield-lock { color: #ffa5be; }
+        .premium-renewal-banner { display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px;margin-bottom:18px;border:1px solid #e3b75d66;border-radius:16px;background:linear-gradient(120deg,#d9a23118,#4361ee12); }
+        .premium-renewal-banner[hidden] { display:none; }
+        .premium-renewal-banner h3 { font-size:16px;font-weight:800;margin:0 0 5px; }
+        .premium-renewal-banner p { color:var(--text-dim);font-size:13px;margin:0; }
+        .premium-renewal-banner button { flex-shrink:0;min-height:44px; }
+        @media(max-width:520px) { .premium-renewal-banner { align-items:stretch;flex-direction:column; } }
         .renewal-reminder {
             position: fixed;
             inset: 0;
@@ -1687,6 +1693,10 @@
 
         <!-- HOME PAGE -->
         <div class="page active" id="page-home">
+            <section id="oneTimeRenewalBanner" class="premium-renewal-banner" aria-labelledby="oneTimeRenewalTitle" hidden>
+                <div><h3 id="oneTimeRenewalTitle">Premium yenileme zamanı</h3><p id="oneTimeRenewalText"></p></div>
+                <button type="button" class="btn-primary-custom" onclick="renewOneTimePremium()">Premiumu yenile</button>
+            </section>
             <section id="examCountdown" class="study-plan-card mb-3" hidden>
                 <div class="study-plan-content">
                     <span class="home-countdown-icon" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>
@@ -2249,7 +2259,7 @@
         <h2 id="renewalReminderTitle">Premium yenileme zamanı yaklaşıyor</h2>
         <p id="renewalReminderText"></p>
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn-primary-custom" onclick="document.getElementById('renewalReminder').close();showPage('profile')">Aboneliğimi yönet</button>
+            <button type="button" class="btn-primary-custom" id="renewalReminderAction" onclick="renewFromReminder()">Aboneliğimi yönet</button>
             <button type="button" class="btn-ghost" onclick="document.getElementById('renewalReminder').close()">Daha sonra</button>
         </div>
     </dialog>
@@ -2426,9 +2436,10 @@
             if (!(me.hasActiveSubscription && me.subscription_end_date)) {
                 premiumDaysRow.style.display = 'none';
                 premiumStartRow.style.display = 'none';
-                premiumCancelRow.style.display = me.subscription_auto_renews || canManageRenewal(me) ? 'block' : 'none';
+                premiumCancelRow.style.display = me.subscription_auto_renews || me.subscription_one_time_renewal || canManageRenewal(me) ? 'block' : 'none';
                 cancelInfo.innerHTML = '';
-                if (canManageRenewal(me)) cancelInfo.innerHTML = manualRenewButton;
+                if (me.subscription_one_time_renewal) cancelInfo.innerHTML = '<button type="button" class="btn-ghost" onclick="renewOneTimePremium()">Premiumu yenile</button>';
+                else if (canManageRenewal(me)) cancelInfo.innerHTML = manualRenewButton;
                 if (me.subscription_auto_renews) cancelInfo.insertAdjacentHTML('beforeend', '<button class="btn-ghost danger-button" onclick="cancelSubscription()">Otomatik yenilemeyi durdur</button>');
                 return;
             }
@@ -2456,7 +2467,12 @@
             const renewalAction = canManageRenewal(me) ? manualRenewButton : '';
 
             if (['iyzico_oneoff','iyzico_sandbox_oneoff'].includes(me.subscription_provider)) {
-                cancelInfo.innerHTML = '<div class="premium-payment-note">Tek seferlik Premium · Otomatik yenileme kapalı. Süre sonunda tekrar ücret çekilmez. <button class="btn-ghost" onclick="openUpgradeModal()">1 ay daha uzat</button></div>';
+                const due=Date.parse(me.subscription_end_date)-Date.now()<=renewalWindowMs;
+                const ending=Date.parse(me.subscription_end_date)<=Date.now();
+                const info=ending?'Ödenen Premium süren bitti. Ek erişimin '+accessEndDate.toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})+' tarihinde sona erecek; ardından hesabın Free olarak devam edecek.':'Tek seferlik Premium · Otomatik yenileme yok. '+(due?'Premium sürenin bitişi yaklaşıyor. ':'')+'Yenilediğinde kalan süren korunur.';
+                cancelInfo.replaceChildren();
+                const note=document.createElement('p');note.className='premium-payment-note';note.textContent=info;
+                const renew=document.createElement('button');renew.type='button';renew.className='btn-ghost';renew.textContent=due?'Premiumu yenile':'1 ay daha uzat';renew.onclick=renewOneTimePremium;cancelInfo.append(note,renew);
             } else if (!me.subscription_auto_renews && (me.subscription_user_cancelled || me.subscription_cancelled)) {
                 cancelInfo.innerHTML = `<div style="background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.3);border-radius:12px;padding:12px 16px;font-size:13px">
                     <i class="bi bi-info-circle" style="color:var(--warning);margin-right:6px"></i>
@@ -3557,10 +3573,13 @@
         }
 
         // UPGRADE MODAL
-        function openUpgradeModal() {
+        function openUpgradeModal(purchase) {
             if (accountSuspended) return;
             document.getElementById('upgradeModal').style.display = 'flex';
-            refreshPremiumPayment();
+            if(purchase==='one_time'||purchase==='recurring'){
+                const option=document.querySelector('input[name="premiumPurchase"][value="'+purchase+'"]');
+                option.checked=true;option.dispatchEvent(new Event('change'));
+            }else refreshPremiumPayment();
         }
         function closeUpgradeModal() { document.getElementById('upgradeModal').style.display = 'none'; }
 
@@ -3857,23 +3876,39 @@
                 (me?.subscription_provider === 'iyzico' && end - now <= renewalWindowMs));
         }
 
+        function renewOneTimePremium() {
+            document.getElementById('renewalReminder').close();
+            openUpgradeModal('one_time');
+        }
+        function renewFromReminder() {
+            document.getElementById('renewalReminder').close();
+            if(['iyzico_oneoff','iyzico_sandbox_oneoff'].includes(userData?.subscription_provider))renewOneTimePremium();
+            else showPage('profile');
+        }
         function maybeShowRenewalReminder() {
-            if (!userData?.hasActiveSubscription || userData.subscription_provider !== 'iyzico'
-                || accountSuspended || document.hidden || !document.getElementById('page-home').classList.contains('active')) return;
-            const endDate = new Date(userData.subscription_end_date);
-            const remaining = endDate - Date.now();
-            if (!(remaining > 0 && remaining <= renewalWindowMs)) return;
-            const key = 'premium-renewal-reminder:' + userData.user.id;
-            const period = endDate.toISOString();
-            if (renewalReminderKey === period || localStorage.getItem(key) === period) return;
-            const reminder = document.getElementById('renewalReminder');
-            if (document.querySelector('dialog[open]') || document.getElementById('upgradeModal').style.display === 'flex') return;
-            const date = endDate.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
-            document.getElementById('renewalReminderText').textContent = 'Ödenen Premium döneminiz ' + date
-                + ' tarihinde sona eriyor. Yenileme durumunu Profilim bölümünden kontrol edebilirsiniz.';
-            reminder.showModal();
-            renewalReminderKey = period;
-            localStorage.setItem(key, period);
+            const once=['iyzico_oneoff','iyzico_sandbox_oneoff'].includes(userData?.subscription_provider);
+            const endDate=new Date(userData?.subscription_end_date),remaining=endDate-Date.now();
+            const accessEnd=Date.parse(userData?.subscription_access_end_date||userData?.subscription_end_date);
+            const eligible=Boolean(userData?.hasActiveSubscription&&!accountSuspended&&Number.isFinite(remaining)&&remaining<=renewalWindowMs&&(remaining>0||(once&&accessEnd>Date.now())));
+            const banner=document.getElementById('oneTimeRenewalBanner');banner.hidden=!(once&&eligible);
+            if(once&&eligible){
+                document.getElementById('oneTimeRenewalTitle').textContent=remaining>0?'Premiumunun bitmesine '+Math.ceil(remaining/86400000)+' gün kaldı':'Premium süren doldu · Yenileyerek devam et';
+                document.getElementById('oneTimeRenewalText').textContent=remaining>0?'Yenilersen kalan sürene bir ay eklenir. Otomatik ücret çekilmez.':'Bir günlük ek erişimin bitince hesabın Free olarak devam edecek. Otomatik ücret çekilmez.';
+            }
+            if(!eligible||(!once&&userData.subscription_provider!=='iyzico')||document.hidden||!document.getElementById('page-home').classList.contains('active'))return;
+            const key='premium-renewal-reminder:'+userData.user.id;
+            const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
+            const period=endDate.toISOString()+(once?':'+today:'');
+            let dismissed=false;try{dismissed=localStorage.getItem(key)===period;}catch{}
+            if(renewalReminderKey===period||dismissed)return;
+            const reminder=document.getElementById('renewalReminder');
+            if(document.querySelector('dialog[open]')||document.getElementById('upgradeModal').style.display==='flex')return;
+            const date=endDate.toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'});
+            document.getElementById('renewalReminderText').textContent=once
+                ? (remaining>0?'Premium süren '+date+' tarihinde bitiyor. Yenileyerek kalan sürene bir ay ekleyebilirsin.':'Ödenen Premium süren bitti. Bir günlük ek erişimin sonunda Free hesaba geçeceksin. Premiumu yenileyerek devam edebilirsin.')
+                : 'Ödenen Premium döneminiz '+date+' tarihinde sona eriyor. Yenileme durumunu Profilim bölümünden kontrol edebilirsiniz.';
+            document.getElementById('renewalReminderAction').textContent=once?'Premiumu yenile':'Aboneliğimi yönet';
+            reminder.showModal();renewalReminderKey=period;try{localStorage.setItem(key,period);}catch{}
         }
 
         async function renewSubscription(button) {
@@ -4955,7 +4990,7 @@
             };
             updatePurchaseInfo();
             refreshPremiumPayment = async () => {
-                if (!frame.hidden) return;
+                clearTimeout(checkoutTimer);expectedOrder=null;frame.onload=null;frame.hidden=true;frame.removeAttribute('src');
                 checkoutStep.hidden = true;
                 form.hidden = true;
                 notice.hidden = false;
@@ -4966,9 +5001,13 @@
                 }
                 const requestedPurchase=purchaseType();
                 try {
-                    const { enabled, checkout } = await API('/api/payment/iyzico/availability?resume=1&purchase=' + requestedPurchase, { noModal: true, signal: AbortSignal.timeout(12000) });
+                    const { enabled, paymentConfirmed } = await API('/api/payment/iyzico/availability?resume=1&purchase=' + requestedPurchase, { noModal: true, signal: AbortSignal.timeout(12000) });
                     if(requestedPurchase!==purchaseType())return;
-                    if (checkout) return showCheckout(checkout);
+                    // Reconcile confirmed payments, but never force an unfinished checkout on the user.
+                    if(paymentConfirmed){
+                        notice.textContent='Önceki ödemen onaylandı. Premium bilgilerini güncelleyebilirsin. ';
+                        const view=document.createElement('button');view.type='button';view.className='btn-ghost';view.textContent='Premiumu aç';view.onclick=()=>location.reload();notice.append(view);return;
+                    }
                     form.hidden = !enabled;
                     notice.hidden = enabled;
                     notice.textContent = 'Premium aboneliği şu anda satın alınamıyor.';
