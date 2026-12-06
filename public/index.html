@@ -1508,7 +1508,8 @@
             color: #83edcc;
         }
         @media (max-height: 790px) {
-            .sidebar-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sidebar-links { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+            #sidebar .nav-link-custom { min-height: 34px; padding-block: 3px; }
             #sidebar .nav-link-custom {
                 gap: 5px;
                 padding-inline: 6px;
@@ -1530,6 +1531,8 @@
         }
         @media (max-width: 768px) {
             body:has(#sidebar.open) { overflow: hidden; }
+            #sidebar { overflow-y: auto; overscroll-behavior: contain; }
+            #sidebar .sidebar-links { grid-template-columns: minmax(0, 1fr); flex-shrink: 0; }
         }
         #suspendedAccountDialog {
             position: fixed;

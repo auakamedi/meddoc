@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Search, Edit, Ban, CheckCircle, X, UserPlus, Trash2, Key, RefreshCw } from 'lucide-react'
 import api from '../api'
 import { Link } from 'react-router-dom'
@@ -9,6 +9,10 @@ export default function UserManagement() {
     const [page, setPage] = useState(1)
     const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState('')
+    const [appliedSearch, setAppliedSearch] = useState('')
+    const requestId = useRef(0)
+    const pageSize = 20
+    const totalPages = Math.max(1, Math.ceil(total / pageSize))
     const [roleFilter, setRoleFilter] = useState('all')
     const [modal, setModal] = useState(null) // 'add' | 'edit' | 'reset'
     const [form, setForm] = useState({})
@@ -18,19 +22,23 @@ export default function UserManagement() {
     const [resetStatus, setResetStatus] = useState('')
     const [resetSending, setResetSending] = useState(false)
 
-    useEffect(() => { loadUsers() }, [page, roleFilter])
+    useEffect(() => { loadUsers() }, [page, roleFilter, appliedSearch])
     useEffect(() => { loadUniversities() }, [])
 
     async function loadUsers() {
+        const currentRequest = ++requestId.current
         setLoading(true)
         try {
-            const { data } = await api.get('/users', { params: { page, limit: 50, search, filter: roleFilter } })
+            const { data } = await api.get('/users', { params: { page, limit: pageSize, search: appliedSearch, filter: roleFilter } })
+            if (currentRequest !== requestId.current) return
             setUsers(data.data || [])
             setTotal(data.total || 0)
+            const lastPage = Math.max(1, Math.ceil((data.total || 0) / pageSize))
+            if (page > lastPage) setPage(lastPage)
         } catch (err) {
             console.error(err)
         } finally {
-            setLoading(false)
+            if (currentRequest === requestId.current) setLoading(false)
         }
     }
 
@@ -134,6 +142,11 @@ export default function UserManagement() {
         return String(plan || '').toLowerCase().startsWith('premium')
     }
 
+    function applySearch() {
+        setPage(1)
+        if (appliedSearch === search.trim() && page === 1) loadUsers()
+        else setAppliedSearch(search.trim())
+    }
     function changeFilter(filter) {
         setPage(1)
         setRoleFilter(filter)
@@ -155,12 +168,12 @@ export default function UserManagement() {
                     <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                         value={search} onChange={e => setSearch(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && loadUsers()}
+                        onKeyDown={e => e.key === 'Enter' && applySearch()}
                         placeholder="İsim veya e-posta ile ara..."
                         className="w-full pl-11 pr-4 py-3 bg-dark-2 border border-white/10 rounded-xl text-white placeholder:text-gray-500 focus:border-primary focus:outline-none"
                     />
                 </div>
-                <button onClick={loadUsers} className="bg-dark-2 border border-white/10 px-4 py-3 rounded-xl text-gray-400 hover:text-white transition-all w-full sm:w-auto flex items-center justify-center">
+                <button onClick={applySearch} className="bg-dark-2 border border-white/10 px-4 py-3 rounded-xl text-gray-400 hover:text-white transition-all w-full sm:w-auto flex items-center justify-center">
                     <RefreshCw size={18} />
                 </button>
             </div>
@@ -300,6 +313,14 @@ export default function UserManagement() {
                 )}
             </div>
 
+            <nav aria-label="Kullanıcı sayfaları" className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-gray-400">{total ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, total)} / {total} kullanıcı</p>
+                <div className="flex flex-wrap items-center gap-3">
+                    <button disabled={loading || page <= 1} onClick={() => setPage(p => p - 1)} className="px-4 py-2 rounded-xl border border-white/10 disabled:opacity-40">Önceki</button>
+                    <label className="text-sm flex items-center gap-2">Sayfa <input aria-label="Sayfa numarası" type="number" min="1" max={totalPages} value={page} onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= totalPages) setPage(n) }} className="w-16 px-2 py-2 rounded-lg bg-dark border border-white/10" /> / {totalPages}</label>
+                    <button disabled={loading || page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-4 py-2 rounded-xl border border-white/10 disabled:opacity-40">Sonraki</button>
+                </div>
+            </nav>
             {(modal === 'add' || modal === 'edit') && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
                     <div className="bg-dark-2 rounded-2xl border border-white/10 p-5 sm:p-8 w-full max-w-lg max-h-[90vh] overflow-y-auto">

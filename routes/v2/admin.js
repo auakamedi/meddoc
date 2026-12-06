@@ -424,7 +424,7 @@ const managedIyzicoMembership = `m.reference_code IS NOT NULL
 router.get('/users', async (req, res) => {
     try {
         const page = parsePage(req.query.page, 1);
-        const limit = parsePage(req.query.limit, 50);
+        const limit = Math.min(100, parsePage(req.query.limit, 20));
         const offset = (page - 1) * limit;
         const search = String(req.query.search || '').trim();
 
@@ -474,7 +474,7 @@ router.get('/users', async (req, res) => {
                    CASE WHEN ${premium} THEN 'premium' ELSE 'free' END AS plan,
                    s_iyzico.managed AS payment_managed, u.university_id, u.department_id
             ${usersFrom}
-            ORDER BY u.created_at DESC
+            ORDER BY u.created_at DESC, u.id DESC
             LIMIT $${params.length + 1} OFFSET $${params.length + 2}
         `;
 
