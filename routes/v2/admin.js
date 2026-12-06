@@ -791,16 +791,16 @@ router.get('/subscriptions', async (req, res) => {
                 SELECT s.id, s.user_id, s.plan, s.status, s.start_date,
                        CASE WHEN LOWER(s.status) IN ('cancelled', 'canceled') AND s.provider IS DISTINCT FROM 'iyzico'
                             THEN LEAST(s.end_date, s.cancelled_at) ELSE s.end_date END AS end_date, s.created_at,
-                       'legacy' AS source, NULL::text AS mode, false AS auto_renew,
+                       CASE WHEN s.provider='iyzico_oneoff' THEN 'oneoff' ELSE 'legacy' END AS source, NULL::text AS mode, false AS auto_renew,
                        CASE WHEN s.provider = 'admin' OR (s.provider IS NULL AND LOWER(s.plan) = 'premium'
-                         AND s.provider_subscription_id IS NULL) THEN 'admin' ELSE s.provider END AS provider
+                         AND s.provider_subscription_id IS NULL) THEN 'admin' ELSE s.provider END AS provider, (${accessEnd}) AS access_end_date
                 FROM subscriptions s
                 WHERE NOT EXISTS (
                     SELECT 1 FROM iyzico_memberships m WHERE m.reference_code::text = s.provider_subscription_id
                 )
                 UNION ALL
                 SELECT s.id, s.user_id, p.name, s.status, s.starts_at, s.expires_at, s.created_at,
-                       'v2', NULL, false, NULL::text
+                       'v2', NULL, false, NULL::text, s.expires_at
                 FROM user_subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
                 WHERE NOT EXISTS (
                     SELECT 1 FROM iyzico_memberships m WHERE m.reference_code::text = s.payment_provider_id
@@ -815,7 +815,7 @@ router.get('/subscriptions', async (req, res) => {
                             WHEN m.paid_until <= NOW() AND LOWER(m.provider_status) IN ('active','unpaid')
                             THEN 'expired' ELSE LOWER(m.provider_status) END,
                        COALESCE(m.paid_since, mirror.start_date), LEAST(m.paid_until, m.access_revoked_at),
-                       m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL, 'iyzico'
+                       m.checkout_expires_at, 'iyzico', m.mode, m.closed_at IS NULL, 'iyzico', LEAST(m.paid_until + ${gracePeriod}, m.access_revoked_at)
                 FROM iyzico_memberships m JOIN subscription_plans p ON p.id = m.plan_id
                 LEFT JOIN LATERAL (
                     SELECT s.start_date FROM subscriptions s WHERE s.provider_subscription_id = m.reference_code::text
@@ -846,7 +846,10 @@ router.get('/subscriptions', async (req, res) => {
                        r.source = 'iyzico' AND r.auto_renew AND r.mode = $4 AS can_cancel,
                        r.status = 'revoked' AND r.mode = $4 AND EXISTS (
                            SELECT 1 FROM iyzico_memberships m WHERE m.id = r.id AND m.paid_until > NOW()
-                       ) AS can_restore
+                       ) OR (r.source='oneoff' AND r.status IN ('cancelled','expired') AND EXISTS (
+                           SELECT 1 FROM iyzico_checkout_orders o JOIN subscriptions s ON s.provider_subscription_id=o.id::text
+                           WHERE s.id=r.id AND o.mode='live' AND o.completed_at IS NOT NULL AND o.paid_until>NOW()
+                       )) AS can_restore
                 ${from} ORDER BY r.created_at DESC NULLS LAST, r.id LIMIT $2 OFFSET $3
             `, [`%${search}%`, limit, offset, iyzico.getConfig()?.mode || null]),
             query(`${subscriptions} SELECT COUNT(*)::int AS count ${from}`, [`%${search}%`])
@@ -866,6 +869,14 @@ router.get('/subscriptions', async (req, res) => {
 
 router.post(['/subscriptions/:id/cancel-renewal', '/subscriptions/:id/cancel-access', '/subscriptions/:id/restore-access', '/subscriptions/:id/sync'], async (req, res) => {
     try {
+        const oneOff = (await query("SELECT id FROM subscriptions WHERE id=$1 AND provider='iyzico_oneoff'",[req.params.id])).rows[0];
+        if(oneOff) {
+            const action=req.path.split('/').pop();
+            if(!['cancel-access','restore-access'].includes(action))return res.status(400).json({error:'Tek seferlik üyelikte otomatik yenileme bulunmaz.'});
+            const result=await require('../../services/one-time-admin').manageOneTimeAccess(oneOff.id,action);
+            if(!result.rowCount)return res.status(409).json({error:'İşlem uygulanamadı veya geri açılabilecek ücretli süre kalmadı.'});
+            return res.json({success:true});
+        }
         const { rows: [membership] } = await query(`
             SELECT * FROM iyzico_memberships
             WHERE id = $1 AND mode = 'live' AND reference_code IS NOT NULL
@@ -926,7 +937,7 @@ router.put('/subscriptions/:id', async (req, res) => {
         const updated = await query(`
             WITH original AS MATERIALIZED (
                 SELECT id, user_id, start_date FROM subscriptions
-                WHERE id = $1 AND COALESCE(provider, '') <> 'iyzico'
+                WHERE id = $1 AND COALESCE(provider, '') NOT IN ('iyzico','iyzico_oneoff')
                 FOR UPDATE
             ), changed AS (
                 UPDATE subscriptions s

@@ -38,6 +38,15 @@ test('checkout redirects are restricted to the matching iyzico HTTPS origin', ()
     assert.equal(iyzico.checkoutUrl('http://cpp.iyzipay.com/','live'),null);
 });
 
+test('subscription webhook V3 uses merchant then secret, unlike checkout webhook V3',()=>{
+    const fields=['12345','subscription.order.success','subscription-id','order-id','customer-id'];
+    const expected=mac(fields[0]+secret+fields.slice(1).join(''));
+    assert.equal(iyzico.verifySubscriptionWebhook(secret,expected,fields),true);
+    assert.equal(iyzico.verifySubscriptionWebhook(secret,mac(secret+fields.join('')),fields),false);
+    assert.equal(iyzico.verifySubscriptionWebhook(secret,expected,[...fields.slice(0,4),'different-customer']),false);
+    assert.equal(iyzico.verifySubscriptionWebhook(secret,expected,[...fields.slice(0,4),null]),false);
+});
+
 test('recurring plan and paid periods reject wrong intervals, prices and failed orders', () => {
     const {validPlan,successfulPeriods}=require('../routes/v2/payment');
     const plan={referenceCode:order.id,currencyCode:'TRY',price:49.9,paymentInterval:'MONTHLY',paymentIntervalCount:1,

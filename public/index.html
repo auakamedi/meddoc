@@ -5115,7 +5115,8 @@
                         ? (order.sandbox ? 'iyzico test ödemesi doğrulandı. Sandbox Premium erişiminiz aktif.' : 'Ödemeniz doğrulandı. Premium erişiminiz güncellendi.')
                         : 'Ödeme henüz doğrulanmadı. Premium durumunuzu biraz sonra kontrol edin.';
                     showToast(message, order.completed ? 'success' : 'warning');
-                }).catch(() => {});
+                    if(order.completed)location.reload();
+                }).catch(() => showToast('Ödeme sonucu şu anda alınamadı. Tekrar ödeme yapmadan önce Profilim’den durumunu kontrol et veya destekle iletişime geç.','warning'));
             }
         }
 

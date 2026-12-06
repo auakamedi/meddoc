@@ -5,7 +5,7 @@ const {query, pool} = require('../../db-v2');
 const {authMiddleware} = require('../../middleware/v2/auth');
 const iyzico = require('../../services/iyzico');
 const oneTime = require('../../services/one-time-premium');
-const {sendPaymentReceipt,hasMailConfig} = require('../../services/email');
+
 
 const router = express.Router();
 const notifications = express.Router();
@@ -95,6 +95,7 @@ async function sync(config, membership, detail, lockedClient) {
                     continue;
                 }
                 if (order.startPeriod > Date.now() - 86400000) receipts.push(order.referenceCode);
+                await client.query("INSERT INTO payment_receipts(user_id,provider,reference,amount) VALUES($1,'iyzico',$2,$3) ON CONFLICT DO NOTHING",[row.user_id,order.referenceCode,row.amount]);
                 const paymentId = successfulAttempt?.paymentId ?? null;
                 await client.query(`INSERT INTO payments(user_id,iyzi_payment_id,paid_price,currency,status,provider,provider_order_id,provider_subscription_id,paid_at)
                     VALUES($1,$2,$3,'TRY','SUCCESS','iyzico',$4,$5,$6)`,[row.user_id,paymentId,row.amount,order.referenceCode,row.reference_code,paidAt]);
@@ -112,12 +113,7 @@ async function sync(config, membership, detail, lockedClient) {
             }
         }
         await client.query('COMMIT');
-        if (receipts.length && hasMailConfig()) {
-            void query('SELECT email FROM users WHERE id=$1',[row.user_id]).then(async ({rows}) => {
-                if (!rows[0]?.email) return;
-                for (const reference of receipts) await sendPaymentReceipt({to:rows[0].email,amount:row.amount,reference,processedAt:new Date()});
-            }).catch(error => console.error('Premium receipt delivery failed:',error.code || error.name));
-        }
+        if(receipts.length)void require('../../services/payment-receipts').flushPaymentReceipts().catch(error=>console.error('Receipt queue:',error.code||error.name));
         return row;
     } catch (error) {
         await client.query('ROLLBACK');
@@ -145,7 +141,7 @@ async function settle(config, membership) {
     return sync(config,membership,detail);
 }
 
-router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), async (req,res) => {
+router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5,keyGenerator:req=>req.user.id}), async (req,res) => {
     if (req.body?.purchase === 'one_time') return oneTime.initialize(req,res);
     if (req.body?.purchase && req.body.purchase !== 'recurring') return res.status(400).json({error:'Geçersiz ödeme seçeneği.'});
     const config = configuration();
@@ -183,6 +179,8 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
             }
             if (!current.reference_code) await query('UPDATE iyzico_memberships SET closed_at=NOW(),checkout_form_html=NULL WHERE id=$1 AND reference_code IS NULL AND checkout_expires_at<=NOW()',[current.id]);
         }
+        const remainingPaid=(await query("SELECT 1 FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND closed_at IS NOT NULL AND access_revoked_at IS NULL AND paid_until>NOW() LIMIT 1",[user.id,config.mode])).rowCount;
+        if(remainingPaid)return res.status(409).json({error:'Ödenmiş abonelik süreniz devam ediyor. Yeni otomatik aboneliği dönem bitince başlatabilirsiniz; tek seferlik uzatma kalan sürenize eklenir.'});
         const settings = (await query("SELECT p.id,s.value FROM subscription_plans p JOIN settings s ON s.key='monthly_price' WHERE LOWER(p.name)='premium' AND p.is_active=true ORDER BY p.created_at,p.id LIMIT 1")).rows[0];
         const price = iyzico.amount(settings?.value);
         const plan = await iyzico.request(config,'/v2/subscription/pricing-plans/'+config.pricingCode);
@@ -191,7 +189,7 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5}), 
         }
         const id = randomUUID();
         const inserted = await query(`INSERT INTO iyzico_memberships(id,user_id,plan_id,pricing_code,amount,mode,checkout_expires_at)
-            VALUES($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '1 hour') ON CONFLICT DO NOTHING RETURNING id`,[id,user.id,settings.id,config.pricingCode,price,config.mode]);
+            VALUES($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '1 minute') ON CONFLICT DO NOTHING RETURNING id`,[id,user.id,settings.id,config.pricingCode,price,config.mode]);
         if (!inserted.rowCount) return res.status(409).json({error:'Devam eden bir ödeme oturumunuz var.'});
         reserved = id;
         const billingAddress={contactName:user.first_name+' '+user.last_name,city:city.trim(),country:'Turkey',address:address.trim()};
@@ -230,7 +228,7 @@ router.get('/orders/:id',authMiddleware,async(req,res)=>{
     } catch {return res.sendStatus(503);}
 });
 
-router.post('/renew', authMiddleware, rateLimit({windowMs:60000, limit:4}), async (req, res) => {
+router.post('/renew', authMiddleware, rateLimit({windowMs:60000, limit:4,keyGenerator:req=>req.user.id}), async (req, res) => {
     const config = configuration();
     if (!enabled(config, req)) return res.status(503).json({error:'iyzico yenilemesi şu anda kullanılamıyor.'});
 
@@ -332,7 +330,7 @@ notifications.post('/webhook',parseNotification,async(req,res)=>{
     const config=configuration();
     if(!config)return res.sendStatus(503);
     const {iyziEventType,orderReferenceCode,subscriptionReferenceCode,customerReferenceCode}=req.body||{};
-    if(!iyzico.verifyWebhook(config.secret,req.get('X-IYZ-SIGNATURE-V3'),[config.merchant,iyziEventType,subscriptionReferenceCode,orderReferenceCode,customerReferenceCode]))return res.sendStatus(401);
+    if(!iyzico.verifySubscriptionWebhook(config.secret,req.get('X-IYZ-SIGNATURE-V3'),[config.merchant,iyziEventType,subscriptionReferenceCode,orderReferenceCode,customerReferenceCode]))return res.sendStatus(401);
     if(!['subscription.order.success','subscription.order.failure'].includes(iyziEventType))return res.sendStatus(204);
     if(![subscriptionReferenceCode,customerReferenceCode,orderReferenceCode].every(value=>uuid.test(value||'')))return res.sendStatus(400);
     try {

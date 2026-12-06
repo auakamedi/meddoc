@@ -73,6 +73,14 @@ function verifyWebhook(secret, signature, values) {
     return timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(mac(secret, secret + values.join('')), 'hex'));
 }
 
+function verifySubscriptionWebhook(secret, signature, values) {
+    if (!/^[0-9a-f]{64}$/i.test(signature || '') || values.length !== 5
+        || values.some(value => !['string','number'].includes(typeof value))) return false;
+    const [merchant,...fields]=values;
+    // Subscription V3 differs from Checkout Form: merchant ID precedes the secret.
+    return timingSafeEqual(Buffer.from(signature,'hex'),Buffer.from(mac(secret,String(merchant)+secret+fields.join('')),'hex'));
+}
+
 function checkoutUrl(value, mode) {
     const host = mode === 'sandbox' ? 'sandbox-cpp.iyzipay.com' : 'cpp.iyzipay.com';
     try {
@@ -81,4 +89,4 @@ function checkoutUrl(value, mode) {
     } catch { return null; }
 }
 
-module.exports = { INIT, RETRIEVE, getConfig, request, amount, validResult, checkoutUrl, authorization, verifySignature, verifyWebhook };
+module.exports = { INIT, RETRIEVE, getConfig, request, amount, validResult, checkoutUrl, authorization, verifySignature, verifyWebhook, verifySubscriptionWebhook };

@@ -17,11 +17,15 @@ export default function Subscriptions() {
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
 
-    useEffect(() => { loadData() }, [page, search])
+    useEffect(() => {
+        loadData()
+        const timer=setInterval(() => {if(!document.hidden)loadData(true)},30000)
+        return () => clearInterval(timer)
+    }, [page, search])
     useEffect(() => { setSearchInput(search) }, [search])
 
-    async function loadData() {
-        setLoading(true)
+    async function loadData(silent=false) {
+        if(!silent)setLoading(true)
         setError('')
         try {
             const [plansRes, subsRes] = await Promise.all([
@@ -59,7 +63,6 @@ export default function Subscriptions() {
 
     function paymentLabel(subscription) {
         const status = getSubscriptionStatus(subscription)
-        if (status === 'cancelled' || status === 'revoked' || status === 'expired') return '—'
         if (subscription.provider === 'iyzico_oneoff') return 'iyzico · Tek seferlik Premium'
         if (subscription.source === 'iyzico') return 'iyzico · Otomatik abonelik'
         if (subscription.provider === 'admin') return 'Admin tarafından Premium'
@@ -67,6 +70,13 @@ export default function Subscriptions() {
     }
 
     function paymentActions(subscription) {
+        if (subscription.source === 'oneoff') return (
+            <div className="flex flex-wrap justify-end gap-3 text-xs">
+                <span className="text-gray-400">Tek ödeme · Yenileme yok</span>
+                {subscription.can_restore && <button disabled={busy} onClick={() => managePayment(subscription,'restore-access')} className="text-emerald-400">Kalan Ücretli Süreyi Geri Aç</button>}
+                {getSubscriptionStatus(subscription)==='active' && <button disabled={busy} onClick={() => managePayment(subscription,'cancel-access')} className="text-red-400">Erişimi Hemen İptal Et</button>}
+            </div>
+        )
         if (subscription.source !== 'iyzico') return null
         return (
             <div className="flex flex-wrap justify-end gap-3 text-xs">
@@ -155,7 +165,7 @@ export default function Subscriptions() {
         if (status === 'revoked' || status === 'expired') return status
         if (subscription.source !== 'iyzico' && ['cancelled', 'canceled'].includes(status)) return 'cancelled'
         const paidEnd = subscription?.end_date ? new Date(subscription.end_date).getTime() : null
-        const endDate = paidEnd && subscription.provider === 'iyzico_oneoff' && status === 'active' ? paidEnd + 24 * 60 * 60 * 1000 : paidEnd
+        const endDate = subscription.access_end_date ? new Date(subscription.access_end_date).getTime() : paidEnd && subscription.provider === 'iyzico_oneoff' && status === 'active' ? paidEnd + 24 * 60 * 60 * 1000 : paidEnd
         if (endDate && endDate <= Date.now()) {
             return 'expired'
         }

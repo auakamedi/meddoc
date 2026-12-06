@@ -5,6 +5,7 @@ test('one-time verified payments are idempotent, extend one calendar month and d
  try{
  await client.query(`CREATE TEMP TABLE users(id UUID PRIMARY KEY,email TEXT);
  CREATE TEMP TABLE subscriptions(id UUID DEFAULT gen_random_uuid(),user_id UUID,plan TEXT,status TEXT,start_date TIMESTAMPTZ,end_date TIMESTAMPTZ,auto_renew BOOLEAN,provider TEXT,provider_subscription_id TEXT);
+ CREATE TEMP TABLE payment_receipts(user_id UUID,provider TEXT,reference TEXT,amount NUMERIC,UNIQUE(provider,reference));
  CREATE TEMP TABLE payments(user_id UUID,iyzi_payment_id TEXT,paid_price NUMERIC,currency TEXT,status TEXT,provider TEXT,provider_order_id TEXT,provider_subscription_id TEXT,paid_at TIMESTAMPTZ);
  CREATE TEMP TABLE iyzico_checkout_orders(id UUID PRIMARY KEY,user_id UUID,plan_id UUID,amount NUMERIC,mode TEXT,token TEXT,payment_id TEXT UNIQUE,completed_at TIMESTAMPTZ,paid_until TIMESTAMPTZ,checkout_form_html TEXT);`);
  const user=randomUUID(),id=randomUUID();await client.query('INSERT INTO users(id) VALUES($1)',[user]);await client.query("INSERT INTO iyzico_checkout_orders(id,user_id,amount,mode,token) VALUES($1,$2,49.99,'live','token-test')",[id,user]);

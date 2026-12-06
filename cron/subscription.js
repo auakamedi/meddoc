@@ -46,6 +46,13 @@ async function processSubscriptions() {
 function startSubscriptionCron() {
     console.log('[BACKUP CRON] Disabled. Backups are manual-only from the admin panel.');
 
+    const reconcile = () => require('../services/payment-reconciliation').reconcilePayments()
+        .then(result => { if(result.checked || result.failed) console.log('[PAYMENT SYNC]',JSON.stringify(result)); })
+        .catch(error => console.error('[PAYMENT SYNC]',error.code || error.name));
+    cron.schedule('*/5 * * * *', reconcile, {timezone:'Europe/Istanbul',noOverlap:true});
+    void reconcile();
+    cron.schedule('* * * * *', () => require('../services/payment-receipts').flushPaymentReceipts().catch(error=>console.error('[PAYMENT RECEIPT]',error.code||error.name)), {timezone:'Europe/Istanbul',noOverlap:true});
+
     // Run daily at 00:05
     cron.schedule('5 0 * * *', () => {
         processSubscriptions();

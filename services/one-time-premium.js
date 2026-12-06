@@ -1,7 +1,7 @@
 const {randomUUID} = require('node:crypto');
 const {query,pool} = require('../db-v2');
 const iyzico = require('./iyzico');
-const {sendPaymentReceipt,hasMailConfig} = require('./email');
+
 const tokenPattern=/^[A-Za-z0-9_-]{1,255}$/;
 const configFor = req => { const config=iyzico.getConfig(); return config && (config.mode==='live'||req.user.role==='admin') ? config : null; };
 function validateBilling(body={}) {
@@ -36,6 +36,7 @@ async function grant(config,order,result) {
                     VALUES($1,$2,$3,'TRY','SUCCESS','iyzico_oneoff',$2,$4,NOW())`,[row.user_id,result.paymentId,row.amount,row.id]);
                 await client.query(`INSERT INTO subscriptions(user_id,plan,status,start_date,end_date,auto_renew,provider,provider_subscription_id)
                     VALUES($1,'premium','active',$2,$3,false,'iyzico_oneoff',$4)`,[row.user_id,period.starts_at,period.ends_at,row.id]);
+                await client.query("INSERT INTO payment_receipts(user_id,provider,reference,amount) VALUES($1,'iyzico_oneoff',$2,$3) ON CONFLICT DO NOTHING",[row.user_id,result.paymentId,row.amount]);
                 // The compat subscription is the entitlement authority for this purchase.
                 // Do not create a second manual-looking row in the V2 mirror.
             }
@@ -43,10 +44,7 @@ async function grant(config,order,result) {
         }
         await client.query('COMMIT');
     } catch(error) { await client.query('ROLLBACK');throw error; } finally { client.release(); }
-    if(granted && config.mode==='live' && hasMailConfig()) {
-        void query('SELECT email FROM users WHERE id=$1',[row.user_id]).then(({rows})=>rows[0]?.email && sendPaymentReceipt({to:rows[0].email,amount:row.amount,reference:row.payment_id,processedAt:row.completed_at}))
-            .catch(error=>console.error('One-time receipt delivery failed:',error.code||error.name));
-    }
+    if(granted && config.mode==='live')void require('./payment-receipts').flushPaymentReceipts().catch(error=>console.error('Receipt queue:',error.code||error.name));
     return row;
 }
 async function availability(req,res) {
