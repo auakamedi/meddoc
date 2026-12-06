@@ -58,7 +58,7 @@ async function availability(req,res) {
         if(!row)return res.json({enabled:true});
         const current=await settle(config,row);
         return res.json({enabled:true,checkout:current.completed_at?{orderId:row.id,completed:true,purchase:'one_time'}:
-            current.checkout_form_html?{html:current.checkout_form_html,paymentPageUrl:current.payment_page_url,orderId:row.id,purchase:'one_time'}:null});
+            current.checkout_form_html?{html:current.checkout_form_html,orderId:row.id,purchase:'one_time'}:null});
     } catch {return res.status(503).json({error:'Tek seferlik ödeme durumu kontrol edilemedi.'});}
 }
 async function initialize(req,res) {
@@ -75,7 +75,7 @@ async function initialize(req,res) {
         if(recurring){await client.query('ROLLBACK');return res.status(409).json({error:'Otomatik yenilenen aboneliğiniz var. Tek seferlik ödeme için önce Profilim’den otomatik yenilemeyi durdurun.'});}
         const pending=(await client.query(`SELECT * FROM iyzico_checkout_orders WHERE user_id=$1 AND mode=$2 AND completed_at IS NULL
             AND checkout_expires_at>NOW() ORDER BY created_at DESC LIMIT 1`,[user.id,config.mode])).rows[0];
-        if(pending){await client.query('COMMIT');return pending.checkout_form_html?res.json({html:pending.checkout_form_html,paymentPageUrl:pending.payment_page_url,orderId:pending.id,purchase:'one_time'}):res.status(409).json({error:'Ödeme formu hazırlanıyor. Birkaç saniye sonra tekrar deneyin.'});}
+        if(pending){await client.query('COMMIT');return pending.checkout_form_html?res.json({html:pending.checkout_form_html,orderId:pending.id,purchase:'one_time'}):res.status(409).json({error:'Ödeme formu hazırlanıyor. Birkaç saniye sonra tekrar deneyin.'});}
         const plan=(await client.query("SELECT p.id,s.value FROM subscription_plans p JOIN settings s ON s.key='monthly_price' WHERE LOWER(p.name)='premium' AND p.is_active ORDER BY p.created_at,p.id LIMIT 1")).rows[0];
         const price=iyzico.amount(plan?.value);if(!price||Number(price)<=0)throw Error('Invalid Premium price');
         reserved=randomUUID();
@@ -93,11 +93,10 @@ async function initialize(req,res) {
             basketItems:[{id:plan.id,name:'1 Aylık Premium · Tek Seferlik',category1:'Eğitim',itemType:'VIRTUAL',price}]});
         if(result.status!=='success'||result.conversationId!==reserved||typeof result.token!=='string'||!tokenPattern.test(result.token)||typeof result.checkoutFormContent!=='string'||!result.checkoutFormContent)throw Error('Checkout initialization failed');
         const paymentPageUrl=iyzico.checkoutUrl(result.paymentPageUrl,config.mode);
-        if(!paymentPageUrl)throw Error('Invalid secure checkout URL');
         const seconds=Number(result.tokenExpireTime);
         await query(`UPDATE iyzico_checkout_orders SET token=$2,checkout_form_html=$3,checkout_expires_at=NOW()+make_interval(secs=>$4),payment_page_url=$5 WHERE id=$1`,
             [reserved,result.token,result.checkoutFormContent,Number.isFinite(seconds)&&seconds>0?seconds:1800,paymentPageUrl]);
-        return res.set('Cache-Control','no-store').json({html:result.checkoutFormContent,paymentPageUrl,orderId:reserved,purchase:'one_time'});
+        return res.set('Cache-Control','no-store').json({html:result.checkoutFormContent,orderId:reserved,purchase:'one_time'});
     } catch(error) {
         if(client)await client.query('ROLLBACK').catch(()=>{});
         if(reserved)await query('UPDATE iyzico_checkout_orders SET checkout_expires_at=NOW() WHERE id=$1 AND token IS NULL',[reserved]).catch(()=>{});

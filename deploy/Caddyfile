@@ -27,7 +27,7 @@ www.{$DOMAIN} {
             header_down -X-Frame-Options
             header_down Cache-Control "no-store"
             header_down Referrer-Policy "no-referrer"
-            header_down Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' https://*.iyzipay.com; worker-src blob:; style-src 'unsafe-inline' https://*.iyzipay.com; font-src https://cdn.iyzipay.com; img-src data: https:; connect-src https://*.iyzipay.com; frame-src https://*.iyzipay.com; form-action https://*.iyzipay.com https://{$DOMAIN}; frame-ancestors https://{$DOMAIN}; base-uri 'none'"
+            header_down Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' https://*.iyzipay.com; worker-src blob:; style-src 'unsafe-inline' https://*.iyzipay.com; font-src https://cdn.iyzipay.com; img-src data: https:; connect-src https://*.iyzipay.com; frame-src https:; form-action https:; frame-ancestors https://{$DOMAIN}; base-uri 'none'"
         }
     }
     handle {

@@ -4985,10 +4985,6 @@
                     window.location.assign('/?paymentOrder=' + encodeURIComponent(result.orderId));
                     return;
                 }
-                if (result.purchase==='one_time' && result.paymentPageUrl) {
-                    notice.hidden=false;notice.textContent='iyzico güvenli ödeme sayfasına yönlendiriliyorsun…';
-                    window.location.assign(result.paymentPageUrl);return;
-                }
                 if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
                 expectedOrder = result.orderId;
                 form.reset();
