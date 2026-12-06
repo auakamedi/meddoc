@@ -37,8 +37,9 @@ router.get('/availability', authMiddleware, async (req, res) => {
             WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL AND reference_code IS NULL
               AND token IS NOT NULL AND checkout_form_html IS NOT NULL AND checkout_expires_at>NOW()`, [req.user.id, config.mode]);
         if (!pending) return res.json({enabled: true});
-        const current = await settle(config, pending);
-        return res.json({enabled:true,paymentConfirmed:Boolean(!current.access_revoked_at && current.paid_until && new Date(current.paid_until)>new Date())});
+        // An unused hosted-checkout token is not a payment record. Avoid detail
+        // lookups until the user returns from iyzico or a signed webhook arrives.
+        return res.json({enabled:true});
     } catch {
         return res.status(503).json({error: 'Ödeme oturumu kontrol edilemedi.'});
     }
@@ -161,7 +162,9 @@ router.post('/initialize', authMiddleware, rateLimit({windowMs:60000,limit:5,key
         if(prepaid)return res.status(409).json({error:'Tek seferlik Premium süreniz devam ediyor. Otomatik aboneliği mevcut ücretli dönem bittiğinde başlatabilirsiniz; şimdi tek seferlik süre uzatabilirsiniz.'});
         const existing = (await query('SELECT * FROM iyzico_memberships WHERE user_id=$1 AND mode=$2 AND closed_at IS NULL',[user.id,config.mode])).rows[0];
         if (existing) {
-            const current = await settle(config,existing);
+            // Only query provider subscription details once a subscription has a
+            // reference code; pending checkout tokens can produce iyzico 5122 errors.
+            const current = existing.reference_code ? await settle(config,existing) : existing;
             if (!current.access_revoked_at && current.paid_until && new Date(current.paid_until) > new Date()) {
                 return res.set('Cache-Control','no-store').json({orderId:current.id,completed:true});
             }

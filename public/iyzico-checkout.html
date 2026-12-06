@@ -12,7 +12,7 @@
 <body>
     <div id="iyzipay-checkout-form" class="responsive"></div>
     <script>
-        const merchantOrigin = 'https://' + location.hostname.slice(4);
+        const merchantOrigin = location.origin;
         const checkout = document.getElementById('iyzipay-checkout-form');
 
         function receiveCheckout(event) {
@@ -25,7 +25,16 @@
                 parent.postMessage({ iyzicoCheckoutLoaded: true }, merchantOrigin);
             });
             observer.observe(checkout, { childList: true, subtree: true });
-            document.body.append(document.createRange().createContextualFragment(event.data.iyzicoCheckout));
+            const fragment = document.createRange().createContextualFragment(event.data.iyzicoCheckout);
+            // Scripts parsed into a DocumentFragment are inert. Recreate them as live
+            // script elements so iyzico can actually initialize its hosted card form.
+            for (const parsed of fragment.querySelectorAll('script')) {
+                const active = document.createElement('script');
+                for (const attribute of parsed.attributes) active.setAttribute(attribute.name, attribute.value);
+                active.textContent = parsed.textContent;
+                parsed.replaceWith(active);
+            }
+            checkout.append(fragment);
         }
 
         window.addEventListener('message', receiveCheckout);

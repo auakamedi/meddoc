@@ -5018,7 +5018,7 @@
                     notice.textContent = 'Ödeme kontrolü tamamlanamadı. Pencereyi yeniden açarak tekrar dene. Sorun sürerse destek ekibine yaz.';
                 }
             };
-            const checkoutOrigin = 'https://www.' + window.location.hostname;
+            const checkoutOrigin = window.location.origin;
             let expectedOrder;
             let checkoutTimer;
 

@@ -55,8 +55,9 @@ async function availability(req,res) {
         const row=(await query(`SELECT * FROM iyzico_checkout_orders WHERE user_id=$1 AND mode=$2
             AND completed_at IS NULL AND token IS NOT NULL AND checkout_expires_at>NOW() ORDER BY created_at DESC LIMIT 1`,[req.user.id,config.mode])).rows[0];
         if(!row)return res.json({enabled:true});
-        const current=await settle(config,row);
-        return res.json({enabled:true,paymentConfirmed:Boolean(current.completed_at)});
+        // Opening the Premium dialog is not a payment attempt. An unused iyzico
+        // checkout token has no payment record yet and detail lookup returns 5122.
+        return res.json({enabled:true});
     } catch {return res.status(503).json({error:'Tek seferlik ödeme durumu kontrol edilemedi.'});}
 }
 async function initialize(req,res) {

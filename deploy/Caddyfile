@@ -8,28 +8,28 @@
     }
 
     @paymentCallback path /api/payment/iyzico/callback
+    @checkout path /iyzico-checkout.html
     @otherPages not path /api/payment/iyzico/callback
     header @otherPages X-Frame-Options "SAMEORIGIN"
     header @paymentCallback Content-Security-Policy "frame-ancestors https://{$DOMAIN}"
 
-    reverse_proxy app:3000 {
-        header_down Content-Security-Policy "frame-src 'self'" "frame-src 'self' https://www.{$DOMAIN}"
+    handle @checkout {
+        reverse_proxy app:3000 {
+            header_down -Content-Security-Policy
+            header_down Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' https://*.iyzipay.com; worker-src blob:; style-src 'unsafe-inline' https://*.iyzipay.com; font-src https://cdn.iyzipay.com; img-src data: https:; connect-src https://*.iyzipay.com; frame-src https:; form-action https:; frame-ancestors 'self'; base-uri 'none'"
+            header_down Cache-Control "no-store"
+            header_down Referrer-Policy "no-referrer"
+        }
+    }
+
+    handle {
+        reverse_proxy app:3000 {
+            header_down Content-Security-Policy "frame-src 'self'" "frame-src 'self' https://{$DOMAIN} https://*.iyzipay.com"
+        }
     }
 }
 
 www.{$DOMAIN} {
-    @checkout {
-        method GET HEAD
-        path /iyzico-checkout.html
-    }
-    handle @checkout {
-        reverse_proxy app:3000 {
-            header_down -X-Frame-Options
-            header_down Cache-Control "no-store"
-            header_down Referrer-Policy "no-referrer"
-            header_down Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' https://*.iyzipay.com; worker-src blob:; style-src 'unsafe-inline' https://*.iyzipay.com; font-src https://cdn.iyzipay.com; img-src data: https:; connect-src https://*.iyzipay.com; frame-src https:; form-action https:; frame-ancestors https://{$DOMAIN}; base-uri 'none'"
-        }
-    }
     handle {
         redir https://{$DOMAIN}{uri} 308
     }

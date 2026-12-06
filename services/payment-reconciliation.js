@@ -10,11 +10,12 @@ async function reconcilePayments() {
     try {
         locked=(await client.query('SELECT pg_try_advisory_lock(87124913) AS locked')).rows[0].locked;
         if(!locked)return {skipped:true};
-        const oneTime=require('./one-time-premium');
         const recurring=require('../routes/v2/payment');
         for(const [table,condition,settle] of [
-            ['iyzico_checkout_orders',"completed_at IS NULL AND token IS NOT NULL AND created_at>NOW()-INTERVAL '7 days'",oneTime.settle],
-            ['iyzico_memberships',"access_revoked_at IS NULL AND ((reference_code IS NOT NULL AND (closed_at IS NULL OR paid_until>NOW()-INTERVAL '7 days')) OR (reference_code IS NULL AND token IS NOT NULL AND checkout_expires_at>NOW()-INTERVAL '7 days'))",recurring.settle]
+            // A hosted checkout token is not a payment record. iyzico returns 5122
+            // for detail lookups until the customer submits the form. Browser returns
+            // and signed webhooks settle these; only real subscriptions are polled here.
+            ['iyzico_memberships',"access_revoked_at IS NULL AND reference_code IS NOT NULL AND (closed_at IS NULL OR paid_until>NOW()-INTERVAL '7 days')",recurring.settle]
         ]) {
             const {rows}=await query(`SELECT * FROM ${table} WHERE mode=$1 AND (${condition})
                 AND (reconciled_at IS NULL OR reconciled_at<NOW()-INTERVAL '5 minutes')
