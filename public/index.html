@@ -1132,19 +1132,6 @@
         .premium-payment-error { color: #ffb0bc; font-size: 12px; margin-top: 6px; }
         #premiumPaymentNotice { margin-top: 8px; }
 
-        #premiumCheckoutFrame {
-            display: block;
-            width: 100%;
-            height: clamp(440px, 68vh, 660px);
-            height: clamp(440px, 68dvh, 660px);
-            margin-top: 14px;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            background: #fff;
-        }
-        #premiumCheckoutFrame[hidden] { display: none; }
-        #premiumCheckoutStatus { margin-top: 12px; }
-
         .camp-form {
             display: grid;
             gap: 16px;
@@ -2308,11 +2295,6 @@
                 <p id="premiumPaymentError" class="premium-payment-error" role="alert" hidden></p>
                 <button type="submit" class="btn-primary-custom" aria-describedby="premiumRenewalNote"><i class="bi bi-lock" aria-hidden="true"></i> iyzico ile ödemeye geç</button>
             </form>
-            <section id="premiumCheckoutStep" class="premium-payment-form" aria-labelledby="premiumCheckoutTitle" hidden>
-                <h3 id="premiumCheckoutTitle">Kart bilgileri</h3>
-                <p id="premiumCheckoutStatus" class="premium-payment-note" role="status"></p>
-                <iframe id="premiumCheckoutFrame" title="iyzico güvenli ödeme formu" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" hidden></iframe>
-            </section>
         </div>
     </div>
 
@@ -4980,9 +4962,6 @@
         function setupPremiumPayment() {
             const form = document.getElementById('premiumPaymentForm');
             const notice = document.getElementById('premiumPaymentNotice');
-            const frame = document.getElementById('premiumCheckoutFrame');
-            const checkoutStep = document.getElementById('premiumCheckoutStep');
-            const checkoutStatus = document.getElementById('premiumCheckoutStatus');
             const purchaseType = () => document.querySelector('input[name="premiumPurchase"]:checked')?.value || 'one_time';
             const updatePurchaseInfo = () => {
                 const once=purchaseType()==='one_time';
@@ -4993,8 +4972,6 @@
             };
             updatePurchaseInfo();
             refreshPremiumPayment = async () => {
-                clearTimeout(checkoutTimer);expectedOrder=null;frame.onload=null;frame.hidden=true;frame.removeAttribute('src');
-                checkoutStep.hidden = true;
                 form.hidden = true;
                 notice.hidden = false;
                 notice.textContent = 'Ödeme durumu kontrol ediliyor…';
@@ -5018,9 +4995,6 @@
                     notice.textContent = 'Ödeme kontrolü tamamlanamadı. Pencereyi yeniden açarak tekrar dene. Sorun sürerse destek ekibine yaz.';
                 }
             };
-            const checkoutOrigin = window.location.origin;
-            let expectedOrder;
-            let checkoutTimer;
 
             function showCheckout(result) {
                 if (result.completed && result.orderId) {
@@ -5028,43 +5002,15 @@
                     return;
                 }
                 if (!result.html || !result.orderId) throw new Error('Ödeme formu açılamadı.');
-                expectedOrder = result.orderId;
-                form.reset();
-                form.hidden = true;
-                notice.hidden = true;
-                checkoutStep.hidden = false;
-                checkoutStatus.textContent = 'iyzico kart formu yükleniyor…';
-                frame.onload = () => {
-                    frame.onload = null;
-                    frame.contentWindow.postMessage({ iyzicoCheckout: result.html }, checkoutOrigin);
-                };
-                clearTimeout(checkoutTimer);
-                checkoutTimer = setTimeout(() => {
-                    frame.onload = null;
-                    frame.hidden = true;
-                    frame.removeAttribute('src');
-                    checkoutStatus.textContent = 'Kart alanları yüklenemedi.';
-                    const retry = document.createElement('button');
-                    retry.type = 'button';
-                    retry.className = 'btn-ghost';
-                    retry.textContent = 'Ödeme formunu tekrar aç';
-                    retry.onclick = refreshPremiumPayment;
-                    checkoutStatus.append(retry);
-                }, 15000);
-                frame.src = checkoutOrigin + '/iyzico-checkout.html';
-                frame.hidden = false;
+                // Run Checkout Form as a top-level same-site page. The bank's 3DS
+                // challenge cannot reliably open inside the sandboxed modal iframe.
+                sessionStorage.setItem('meddocIyzicoCheckout', JSON.stringify({
+                    html: result.html,
+                    orderId: result.orderId,
+                    purchase: purchaseType()
+                }));
+                window.location.assign('/iyzico-checkout.html');
             }
-
-            window.addEventListener('message', event => {
-                if (event.source !== frame.contentWindow) return;
-                if (event.origin === checkoutOrigin && event.data?.iyzicoCheckoutLoaded === true) {
-                    clearTimeout(checkoutTimer);
-                    checkoutStatus.textContent = purchaseType()==='one_time' ? 'Banka veya kredi kartınızla tek sefer ödeme yapın. Otomatik yenileme yoktur.' : 'Kredi kartınızı girin ve aylık otomatik aboneliğinizi onaylayın.';
-                }
-                if (event.origin === window.location.origin && expectedOrder && event.data?.iyzicoOrder === expectedOrder) {
-                    window.location.assign('/?paymentOrder=' + encodeURIComponent(expectedOrder));
-                }
-            });
             form.onsubmit = async event => {
                 event.preventDefault();
                 const button = form.querySelector('button');
@@ -5102,7 +5048,6 @@
                 }
             };
             document.querySelectorAll('input[name="premiumPurchase"]').forEach(input=>input.addEventListener('change',()=>{
-                clearTimeout(checkoutTimer);expectedOrder=null;frame.onload=null;frame.hidden=true;frame.removeAttribute('src');
                 updatePurchaseInfo();refreshPremiumPayment();
             }));
             const url = new URL(window.location.href);

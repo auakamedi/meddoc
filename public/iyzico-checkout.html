@@ -4,30 +4,58 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>iyzico ödeme formu</title>
+    <title>Güvenli Ödeme · Açık ve Uzaktan Akademi</title>
     <style>
-        body { margin: 0; background: #fff; }
+        :root { color-scheme: dark; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #1c2b4a, #0b1220 68%); color: #eef2ff; }
+        header { width: min(760px, 100%); margin: 0 auto; padding: 22px 20px 14px; }
+        header strong { font-size: 17px; }
+        header p { margin: 5px 0 0; color: #aab7d2; font-size: 13px; }
+        main { width: min(760px, 100%); margin: 0 auto; padding: 12px 16px 32px; }
+        #checkoutMessage { margin: 0 0 12px; color: #aab7d2; font-size: 13px; }
+        #iyzipay-checkout-form { min-height: 380px; overflow: hidden; border-radius: 16px; background: white; }
+        #checkoutError { display: none; padding: 24px; border: 1px solid #3a4964; border-radius: 14px; background: #151e30; color: #ffd1d7; line-height: 1.6; }
+        #checkoutError a { color: #aebcff; }
+        @media (max-width: 520px) { header { padding: 18px 16px 12px; } main { padding: 8px 10px 20px; } }
     </style>
 </head>
 <body>
-    <div id="iyzipay-checkout-form" class="responsive"></div>
+    <header>
+        <strong>Açık ve Uzaktan Akademi</strong>
+        <p>Güvenli ödeme · Kart bilgileriniz iyzico tarafından korunur</p>
+    </header>
+    <main>
+        <p id="checkoutMessage">Ödeme sayfası hazırlanıyor…</p>
+        <div id="checkoutError" role="alert"></div>
+        <div id="iyzipay-checkout-form" class="responsive"></div>
+    </main>
     <script>
-        const merchantOrigin = location.origin;
         const checkout = document.getElementById('iyzipay-checkout-form');
-
-        function receiveCheckout(event) {
-            if (event.origin !== merchantOrigin || event.source !== parent
-                || typeof event.data?.iyzicoCheckout !== 'string') return;
-            window.removeEventListener('message', receiveCheckout);
-            const observer = new MutationObserver(() => {
-                if (!checkout.querySelector('input, iframe')) return;
-                observer.disconnect();
-                parent.postMessage({ iyzicoCheckoutLoaded: true }, merchantOrigin);
-            });
-            observer.observe(checkout, { childList: true, subtree: true });
-            const fragment = document.createRange().createContextualFragment(event.data.iyzicoCheckout);
+        const message = document.getElementById('checkoutMessage');
+        const error = document.getElementById('checkoutError');
+        let session;
+        try {
+            session = JSON.parse(sessionStorage.getItem('meddocIyzicoCheckout') || 'null');
+            sessionStorage.removeItem('meddocIyzicoCheckout');
+        } catch { session = null; }
+        if (!session || typeof session.html !== 'string' || !session.orderId) {
+            checkout.hidden = true;
+            message.hidden = true;
+            error.style.display = 'block';
+            error.textContent = 'Ödeme oturumu bulunamadı veya süresi doldu. Güvenli biçimde yeniden başlamak için ';
+            const link = document.createElement('a');
+            link.href = '/';
+            link.textContent = 'ana sayfaya dönün';
+            error.append(link);
+            error.append('.');
+        } else {
+            message.textContent = session.purchase === 'one_time'
+                ? 'Tek seferlik 1 aylık Premium ödemesi'
+                : 'Aylık otomatik Premium aboneliği';
+            const fragment = document.createRange().createContextualFragment(session.html);
             // Scripts parsed into a DocumentFragment are inert. Recreate them as live
-            // script elements so iyzico can actually initialize its hosted card form.
+            // script elements so iyzico can initialize its hosted card form.
             for (const parsed of fragment.querySelectorAll('script')) {
                 const active = document.createElement('script');
                 for (const attribute of parsed.attributes) active.setAttribute(attribute.name, attribute.value);
@@ -36,8 +64,6 @@
             }
             checkout.append(fragment);
         }
-
-        window.addEventListener('message', receiveCheckout);
     </script>
 </body>
 </html>
