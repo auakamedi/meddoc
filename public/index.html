@@ -1092,6 +1092,16 @@
         #pwPrice { color: #fff; font-size: clamp(18px, 5vw, 25px); font-weight: 900; }
         #premiumLimitTitle { font-size: clamp(17px, 4.5vw, 22px); line-height: 1.15; margin: 6px 0 4px; }
         #premiumDaySummary, .premium-payment-note { color: #bfc9e4; font-size: 12px; line-height: 1.35; margin: 0; }
+        .profile-name-form { margin-bottom:18px;padding:16px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(125deg,#4361ee12,#06d6a008); }
+        .profile-name-form h3 { font-size:15px;margin:0 0 5px;font-weight:800; }
+        .profile-name-form p { font-size:12px;color:var(--text-dim);margin:0 0 12px;line-height:1.5; }
+        .profile-name-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+        .profile-name-fields label { font-size:12px;font-weight:700; }
+        .profile-name-fields input { display:block;width:100%;min-width:0;margin-top:5px;border:1px solid var(--border);border-radius:9px;background:var(--dark);color:var(--text);padding:10px;font:inherit;min-height:44px; }
+        .profile-name-form button { width:100%;margin:12px 0 8px;min-height:44px; }
+        .profile-name-form button:disabled { opacity:.6;cursor:wait; }
+        #profileNameStatus { margin:0; }
+        @media(max-width:380px) { .profile-name-fields { grid-template-columns:1fr; } }
         .premium-purchase-options { border:0;padding:0;margin:12px 0 6px;display:grid;gap:7px; }
         .premium-purchase-option { display:flex;gap:9px;align-items:flex-start;border:1px solid #a7adf23b;border-radius:12px;padding:9px 11px;cursor:pointer;background:#ffffff05; }
         .premium-purchase-option:has(input:checked) { border-color:#67e8c7;background:#18b69a14; }
@@ -2089,6 +2099,16 @@
                         <div style="color:var(--text-muted);font-size:13px" id="profileEmail">&mdash;</div>
                     </div>
                 </div>
+                <form id="profileNameForm" class="profile-name-form" aria-labelledby="profileNameFormTitle">
+                    <h3 id="profileNameFormTitle">Ad soyad bilgilerin</h3>
+                    <p>Ödeme formunda bu bilgiler kullanılır. Adını ve soyadını ayrı alanlara yaz.</p>
+                    <div class="profile-name-fields">
+                        <label for="profileFirstName">Ad<input id="profileFirstName" name="first_name" autocomplete="given-name" maxlength="100" required></label>
+                        <label for="profileLastName">Soyad<input id="profileLastName" name="last_name" autocomplete="family-name" maxlength="100" required></label>
+                    </div>
+                    <button type="submit" class="btn-primary-custom">Bilgilerimi kaydet</button>
+                    <p id="profileNameStatus" role="status" aria-live="polite"></p>
+                </form>
                 <div style="display:grid;gap:16px">
                     <div
                         style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)">
@@ -3193,6 +3213,8 @@
                 // Profile
                 document.getElementById('profileAvatar').textContent = initials;
                 document.getElementById('profileName').textContent = me.user.name || '\u2014';
+                document.getElementById('profileFirstName').value=me.user.first_name||'';
+                document.getElementById('profileLastName').value=me.user.last_name||'';
                 document.getElementById('profileEmail').textContent = me.user.email;
                 document.getElementById('profileSchool').textContent = uniName;
                 document.getElementById('profileDept').textContent = deptName;
@@ -4894,6 +4916,27 @@
             }
         }
 
+        function openProfileNameEditor() {
+            closeUpgradeModal();showPage('profile');
+            document.getElementById('profileFirstName').focus();
+        }
+        document.getElementById('profileNameForm').addEventListener('submit',async event=>{
+            event.preventDefault();
+            const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('profileNameStatus');
+            button.disabled=true;status.textContent='Kaydediliyor…';status.style.color='var(--text-dim)';
+            try {
+                const {user}=await API('/api/profile',{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+                if(userData?.user)userData.user={...userData.user,...user};
+                try {const saved=JSON.parse(localStorage.getItem('user')||'{}');localStorage.setItem('user',JSON.stringify({...saved,...user}));}catch{};
+                form.elements.first_name.value=user.first_name;form.elements.last_name.value=user.last_name;
+                document.getElementById('profileName').textContent=user.name;document.getElementById('userName').textContent=user.name;
+                const initials=[user.first_name[0],user.last_name[0]].join('').toLocaleUpperCase('tr');
+                document.getElementById('profileAvatar').textContent=initials;document.getElementById('userAvatar').textContent=initials;
+                status.style.color='var(--success)';status.textContent='Ad soyad bilgilerin kaydedildi. Ödemelerde bu bilgiler kullanılacak.';
+            }catch(error){status.style.color='var(--danger)';status.textContent=error.message;}
+            finally{button.disabled=false;}
+        });
+
         let refreshPremiumPayment;
 
         function setupPremiumPayment() {
@@ -4917,6 +4960,10 @@
                 form.hidden = true;
                 notice.hidden = false;
                 notice.textContent = 'Ödeme durumu kontrol ediliyor…';
+                if(userData?.user && (!userData.user.first_name?.trim()||!userData.user.last_name?.trim())) {
+                    notice.textContent='Ödeme için önce adını ve soyadını tamamla. ';
+                    const edit=document.createElement('button');edit.type='button';edit.className='btn-ghost';edit.textContent='Profil bilgilerimi düzenle';edit.onclick=openProfileNameEditor;notice.append(edit);return;
+                }
                 const requestedPurchase=purchaseType();
                 try {
                     const { enabled, checkout } = await API('/api/payment/iyzico/availability?resume=1&purchase=' + requestedPurchase, { noModal: true, signal: AbortSignal.timeout(12000) });
