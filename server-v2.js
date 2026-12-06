@@ -78,6 +78,17 @@ app.use(helmet({
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
 
+// The iyzico checkout document is embedded by the same-origin Premium modal.
+// Helmet's site-wide frame-ancestors 'none' must not block that one document.
+app.use((req, res, next) => {
+    if (req.path === '/iyzico-checkout.html') {
+        res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-inline' https://*.iyzipay.com; worker-src blob:; style-src 'unsafe-inline' https://*.iyzipay.com; font-src https://cdn.iyzipay.com; img-src data: https:; connect-src https://*.iyzipay.com; frame-src https:; form-action https:; frame-ancestors 'self'; base-uri 'none'");
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+    }
+    next();
+});
+
 app.use((req, res, next) => {
     res.setHeader('Permissions-Policy', 'accelerometer=(), autoplay=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
