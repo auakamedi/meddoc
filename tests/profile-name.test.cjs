@@ -1,4 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),express=require('express'),jwt=require('jsonwebtoken');
+process.env.JWT_SECRET='profile-test-only-secret';
 const {config}=require('../config');
 test('profile names validate Turkish names, scope updates to the signed-in active account and ignore privileged fields',async()=>{
  const file=path.resolve(__dirname,'../routes/v2/profile.js'),m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));const original=m.require.bind(m);let calls=[],active=true;
